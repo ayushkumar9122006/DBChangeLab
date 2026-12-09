@@ -67,9 +67,9 @@ async def test_password_policy(client: httpx.AsyncClient) -> None:
         json={"email": "p@example.com", "password": "aaaaaaaaaaaaaaaa", "display_name": "P"},
     )
     assert repetitive.status_code == 400
+    weak = "xyz-patrick-12345"  # gitleaks:allow (synthetic test value)
     contains_email = await client.post(
-        REGISTER,
-        json={"email": "patrick@example.com", "password": "xyz-patrick-12345", "display_name": "P"},
+        REGISTER, json={"email": "patrick@example.com", "password": weak, "display_name": "P"}
     )
     assert contains_email.status_code == 400
 

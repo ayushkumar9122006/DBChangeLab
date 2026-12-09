@@ -35,9 +35,10 @@ class TestRedaction:
             ("postgresql://admin:s3cr3t-pw@db:5432/app", "s3cr3t-pw"),
             ("mongodb+srv://u:hunter2hunter2@cluster0.example.net/db", "hunter2hunter2"),
             ("connect failed password=topsecret host=x", "topsecret"),
-            ("api_key: 'abcd1234efgh'", "abcd1234efgh"),
+            # Synthetic, non-functional values used to test redaction.
+            ("api_key: 'abcd1234efgh'", "abcd1234efgh"),  # gitleaks:allow
             ("Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.e30.sig", "eyJhbGciOiJIUzI1NiJ9"),
-            ("key AKIAABCDEFGHIJKLMNOP used", "AKIAABCDEFGHIJKLMNOP"),
+            ("key AKIAABCDEFGHIJKLMNOP used", "AKIAABCDEFGHIJKLMNOP"),  # gitleaks:allow
             ("token ghp_" + "a" * 36, "ghp_" + "a" * 36),
             ("-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----", "MIIE"),
         ],
@@ -114,6 +115,8 @@ class TestSettings:
 
         secret_file = Path(str(tmp_path)) / "db_url"
         secret_file.write_text("postgresql+asyncpg://u:p@h/db\n")
+        # A directly set variable takes precedence over its *_FILE variant.
+        monkeypatch.delenv("DBCL_DATABASE_URL", raising=False)
         monkeypatch.setenv("DBCL_DATABASE_URL_FILE", str(secret_file))
         assert Settings().database_url.get_secret_value() == "postgresql+asyncpg://u:p@h/db"
 

@@ -2,7 +2,8 @@
 
 All backend settings are environment variables prefixed with `DBCL_` (defined in
 `backend/app/core/config.py`). Any setting can instead be read from a file by setting
-`DBCL_<NAME>_FILE=/path/to/file`, which suits Docker and Kubernetes secrets.
+`DBCL_<NAME>_FILE=/path/to/file`, which suits Docker and Kubernetes secrets. If both `DBCL_<NAME>` and `DBCL_<NAME>_FILE` are set, the
+direct variable wins.
 
 ## Backend
 
