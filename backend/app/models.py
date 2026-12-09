@@ -1,0 +1,15 @@
+"""Import every ORM model so metadata is complete (used by Alembic and tests)."""
+
+from importlib import import_module
+
+MODEL_MODULES = (
+    "app.auth.models",
+    "app.organizations.models",
+    "app.projects.models",
+    "app.audit.models",
+)
+
+
+def load_all_models() -> None:
+    for module in MODEL_MODULES:
+        import_module(module)

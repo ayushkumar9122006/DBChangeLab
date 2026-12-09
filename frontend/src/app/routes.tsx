@@ -1,0 +1,45 @@
+import { Navigate, type RouteObject } from "react-router";
+import { LoginPage } from "../features/auth/LoginPage";
+import { RegisterPage } from "../features/auth/RegisterPage";
+import { RequireAuth } from "../features/auth/RequireAuth";
+import { CreateOrganizationPage } from "../features/organizations/CreateOrganizationPage";
+import { HomeRedirect } from "../features/organizations/HomeRedirect";
+import { OverviewPage } from "../features/overview/OverviewPage";
+import { ProjectDetailPage } from "../features/projects/ProjectDetailPage";
+import { ProjectsPage } from "../features/projects/ProjectsPage";
+import { AuditLogPage } from "../features/settings/AuditLogPage";
+import { MembersPage } from "../features/settings/MembersPage";
+import { SettingsLayout } from "../features/settings/SettingsLayout";
+import { AppShell } from "./AppShell";
+import { NotFoundPage } from "./NotFoundPage";
+
+export const routes: RouteObject[] = [
+  { path: "/login", element: <LoginPage /> },
+  { path: "/register", element: <RegisterPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      { path: "/", element: <HomeRedirect /> },
+      { path: "/onboarding", element: <CreateOrganizationPage /> },
+      {
+        path: "/orgs/:orgId",
+        element: <AppShell />,
+        children: [
+          { index: true, element: <OverviewPage /> },
+          { path: "projects", element: <ProjectsPage /> },
+          { path: "projects/:projectId", element: <ProjectDetailPage /> },
+          {
+            path: "settings",
+            element: <SettingsLayout />,
+            children: [
+              { index: true, element: <Navigate to="members" replace /> },
+              { path: "members", element: <MembersPage /> },
+              { path: "audit", element: <AuditLogPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  { path: "*", element: <NotFoundPage /> },
+];

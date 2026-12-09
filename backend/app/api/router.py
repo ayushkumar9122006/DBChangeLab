@@ -1,0 +1,16 @@
+from fastapi import APIRouter
+
+from app.audit.router import router as audit_router
+from app.auth.router import router as auth_router
+from app.organizations.router import router as organizations_router
+from app.projects.router import router as projects_router
+
+api_v1 = APIRouter(prefix="/api/v1")
+api_v1.include_router(auth_router)
+api_v1.include_router(organizations_router)
+api_v1.include_router(projects_router)
+api_v1.include_router(audit_router)
+
+# Endpoints that intentionally require no authentication. Every other /api/v1 route
+# must depend on authentication or a permission (enforced by tests).
+PUBLIC_ENDPOINTS = frozenset({("POST", "/api/v1/auth/register"), ("POST", "/api/v1/auth/login")})

@@ -1,0 +1,62 @@
+"""Role-based access control: roles, permissions and the role → permission mapping.
+
+Permissions are the unit of authorization checked by the backend. Roles are
+bundles of permissions. New permissions are added as features land; a role never
+implicitly gains access to a feature that is not listed here.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    OWNER = "owner"
+    ADMIN = "admin"
+    MAINTAINER = "maintainer"
+    ANALYST = "analyst"
+    VIEWER = "viewer"
+
+
+class Permission(StrEnum):
+    ORG_READ = "org.read"
+    ORG_UPDATE = "org.update"
+    MEMBERS_READ = "members.read"
+    MEMBERS_MANAGE = "members.manage"
+    PROJECT_READ = "project.read"
+    PROJECT_CREATE = "project.create"
+    PROJECT_UPDATE = "project.update"
+    PROJECT_DELETE = "project.delete"
+    AUDIT_READ = "audit.read"
+
+
+_VIEWER = frozenset({Permission.ORG_READ, Permission.MEMBERS_READ, Permission.PROJECT_READ})
+_ANALYST = _VIEWER
+_MAINTAINER = _ANALYST | {Permission.PROJECT_CREATE, Permission.PROJECT_UPDATE}
+_ADMIN = _MAINTAINER | {
+    Permission.PROJECT_DELETE,
+    Permission.MEMBERS_MANAGE,
+    Permission.ORG_UPDATE,
+    Permission.AUDIT_READ,
+}
+_OWNER = _ADMIN
+
+ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
+    Role.VIEWER: _VIEWER,
+    Role.ANALYST: _ANALYST,
+    Role.MAINTAINER: frozenset(_MAINTAINER),
+    Role.ADMIN: frozenset(_ADMIN),
+    Role.OWNER: frozenset(_OWNER),
+}
+
+ROLE_RANK: dict[Role, int] = {
+    Role.VIEWER: 0,
+    Role.ANALYST: 1,
+    Role.MAINTAINER: 2,
+    Role.ADMIN: 3,
+    Role.OWNER: 4,
+}
+
+
+def has_permission(role: Role, permission: Permission) -> bool:
+    return permission in ROLE_PERMISSIONS[role]

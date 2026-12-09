@@ -1,7 +1,6 @@
 # DBChangeLab — Phase 0 Architecture and Implementation Report
 
-> **Status:** Phase 0 (planning only). No product code has been written.
-> **Approval required:** Yes. Implementation (Phase 1) starts only after review and approval of this document, including the decisions in §14.
+> **Status:** Approved on 2026-12-09, including all recommended decisions in §14. Decisions are recorded as ADRs in [`adr/`](adr/); deviations made during implementation are recorded there too (ADR 0011, 0012).
 > **Date:** 2026-12-09
 
 ---

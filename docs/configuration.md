@@ -1,0 +1,63 @@
+# Configuration reference
+
+All backend settings are environment variables prefixed with `DBCL_` (defined in
+`backend/app/core/config.py`). Any setting can instead be read from a file by setting
+`DBCL_<NAME>_FILE=/path/to/file`, which suits Docker and Kubernetes secrets.
+
+## Backend
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_ENVIRONMENT` | `development` | `development`, `test`, `staging` or `production`. `production` disables the interactive API docs and refuses unsafe settings (see below). |
+| `DBCL_SERVICE_NAME` | `dbchangelab-api` | Used in logs, traces and the PostgreSQL `application_name`. |
+| `DBCL_LOG_LEVEL` | `INFO` | Python log level. |
+| `DBCL_LOG_JSON` | `true` | JSON log lines (set `false` for human-readable development output). |
+| `DBCL_DATABASE_URL` | `postgresql+asyncpg://dbchangelab:dbchangelab@localhost:5432/dbchangelab` | **Secret.** Internal metadata database (SQLAlchemy URL, asyncpg driver). The user must own the schema (it runs migrations) and be allowed to `SET ROLE` to the application role. |
+| `DBCL_DATABASE_APP_ROLE` | `dbchangelab_app` | Role every application connection assumes so row-level security applies. Created by migration `0002`. Required in production. |
+| `DBCL_DATABASE_POOL_SIZE` | `10` | Connection pool size per API worker process. |
+| `DBCL_DATABASE_MAX_OVERFLOW` | `10` | Extra connections allowed above the pool size. |
+| `DBCL_DATABASE_STATEMENT_TIMEOUT_MS` | `15000` | Server-side statement timeout for API connections. |
+| `DBCL_REDIS_URL` | `redis://localhost:6379/0` | **Secret.** Redis for rate limiting and (by default) the Celery broker. |
+| `DBCL_CELERY_BROKER_URL` | unset | **Secret.** Separate broker URL; defaults to `DBCL_REDIS_URL`. |
+| `DBCL_SESSION_TTL_HOURS` | `168` | Absolute session lifetime. |
+| `DBCL_SESSION_IDLE_TIMEOUT_HOURS` | `24` | Sessions unused for this long are rejected. |
+| `DBCL_COOKIE_SECURE` | `true` | Send cookies only over HTTPS. Must be `true` in production; `false` only for plain-HTTP local development. |
+| `DBCL_COOKIE_DOMAIN` | unset | Cookie domain, if the app is served across subdomains. |
+| `DBCL_SESSION_COOKIE_NAME` / `DBCL_CSRF_COOKIE_NAME` / `DBCL_CSRF_HEADER_NAME` | `dbcl_session` / `dbcl_csrf` / `X-CSRF-Token` | Cookie and header names. |
+| `DBCL_CORS_ALLOWED_ORIGINS` | `[]` | JSON list of origins. Leave empty for the recommended same-origin deployment. |
+| `DBCL_RATE_LIMIT_BACKEND` | `redis` | `redis` or `memory` (tests only; refused in production). |
+| `DBCL_LOGIN_RATE_LIMIT_PER_MINUTE` | `10` | Login attempts per email per minute (per IP: 3×). |
+| `DBCL_REGISTER_RATE_LIMIT_PER_HOUR` | `20` | Registrations per IP per hour. |
+| `DBCL_OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector base URL (e.g. `http://otel-collector:4318`). Tracing is off when unset. |
+
+Container-only variables (backend image):
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_API_WORKERS` | `2` | uvicorn worker processes per API container. |
+| `DBCL_FORWARDED_ALLOW_IPS` | `*` | Addresses trusted to send `X-Forwarded-*` headers. Restrict to the reverse proxy's addresses when the API is reachable by anything else. |
+
+### Production guards
+
+With `DBCL_ENVIRONMENT=production` the backend refuses to start if `DBCL_COOKIE_SECURE=false`,
+`DBCL_DATABASE_APP_ROLE` is empty, or `DBCL_RATE_LIMIT_BACKEND=memory`.
+
+## Tests
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_TEST_DATABASE_URL` | `postgresql+asyncpg://dbchangelab:dbchangelab@localhost:5432/dbchangelab_test` | Database **dropped and recreated** by the test suite. Its name must end in `_test`. |
+| `DBCL_TEST_REDIS_URL` | `redis://localhost:6379/15` | Redis database used (and flushed) by Redis integration tests. |
+
+## Docker Compose (`.env`)
+
+| Variable | Default | Description |
+|---|---|---|
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `dbchangelab` | Internal PostgreSQL credentials. Change the password for anything but local use. |
+| `WEB_PORT` / `API_PORT` / `POSTGRES_PORT` / `REDIS_PORT` | `8080` / `8000` / `5432` / `6379` | Host ports, bound to `127.0.0.1` only. |
+
+## Frontend (development server)
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_API_PROXY_TARGET` | `http://localhost:8000` | Backend the Vite dev server proxies `/api` to. |

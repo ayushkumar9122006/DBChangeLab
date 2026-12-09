@@ -1,0 +1,73 @@
+"""FastAPI application factory (the ``api`` process role)."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from redis.asyncio import Redis
+
+from app import __version__
+from app.api.content_type import JsonContentTypeMiddleware
+from app.api.errors import install_error_handlers
+from app.api.health import router as health_router
+from app.api.router import api_v1
+from app.core.config import Settings, get_settings
+from app.core.db import Database
+from app.core.ratelimit import MemoryRateLimiter, RateLimiter, RedisRateLimiter
+from app.observability.logging import configure_logging, get_logger
+from app.observability.middleware import RequestContextMiddleware
+from app.observability.telemetry import configure_tracing
+
+log = get_logger(__name__)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level, json=settings.log_json)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        database = Database(settings)
+        limiter: RateLimiter = (
+            RedisRateLimiter(Redis.from_url(settings.redis_url.get_secret_value()))
+            if settings.rate_limit_backend == "redis"
+            else MemoryRateLimiter()
+        )
+        app.state.database = database
+        app.state.rate_limiter = limiter
+        log.info("startup", environment=settings.environment, version=__version__)
+        try:
+            yield
+        finally:
+            await limiter.close()
+            await database.dispose()
+            log.info("shutdown")
+
+    docs_enabled = settings.environment != "production"
+    app = FastAPI(
+        title="DBChangeLab API",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url="/api/docs" if docs_enabled else None,
+        redoc_url="/api/redoc" if docs_enabled else None,
+        openapi_url="/api/openapi.json" if docs_enabled else None,
+    )
+    app.state.settings = settings
+    install_error_handlers(app)
+    app.add_middleware(JsonContentTypeMiddleware)
+    if settings.cors_allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_allowed_origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+            allow_headers=["content-type", settings.csrf_header_name, "x-request-id"],
+        )
+    app.add_middleware(RequestContextMiddleware)
+    app.include_router(health_router)
+    app.include_router(api_v1)
+    configure_tracing(app, settings)
+    return app

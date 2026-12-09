@@ -1,0 +1,50 @@
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+
+export const server = setupServer();
+
+export const user = {
+  id: "0190a000-0000-7000-8000-000000000001",
+  email: "alice@example.com",
+  display_name: "Alice",
+  created_at: "2026-01-01T00:00:00Z",
+};
+
+export const ORG_ID = "0190a000-0000-7000-8000-0000000000aa";
+
+const allPermissions = [
+  "audit.read", "members.manage", "members.read", "org.read", "org.update",
+  "project.create", "project.delete", "project.read", "project.update",
+];
+
+export function org(role: string, permissions: string[] = allPermissions) {
+  return {
+    id: ORG_ID,
+    name: "Acme",
+    slug: "acme",
+    created_at: "2026-01-01T00:00:00Z",
+    role,
+    permissions,
+  };
+}
+
+export function problem(status: number, code: string, detail: string) {
+  return HttpResponse.json(
+    { type: `https://dbchangelab.dev/problems/${code}`, title: detail, status, detail, code },
+    { status, headers: { "content-type": "application/problem+json" } },
+  );
+}
+
+/** Handlers for a signed-in user who belongs to one organization with ``role``. */
+export function signedIn(role = "owner", permissions?: string[]) {
+  const o = org(role, permissions);
+  return [
+    http.get("*/api/v1/auth/me", () => HttpResponse.json(user)),
+    http.get("*/api/v1/organizations", () => HttpResponse.json([o])),
+    http.get(`*/api/v1/organizations/${ORG_ID}`, () => HttpResponse.json(o)),
+  ];
+}
+
+export const signedOut = [
+  http.get("*/api/v1/auth/me", () => problem(401, "authentication_required", "Authentication required")),
+];

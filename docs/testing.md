@@ -1,0 +1,63 @@
+# Testing guide
+
+## Principles
+
+- Integration tests run against **real** PostgreSQL and Redis, with the real migrations and the
+  real non-privileged application role, so row-level security is exercised exactly as in
+  production. Nothing in the backend suite mocks the database.
+- Mocked tests are never counted as evidence that a database connector works. From Phase 2, every
+  connector must pass a shared conformance suite against real instances.
+- Security properties have explicit tests (cross-tenant access, CSRF, session revocation, audit
+  immutability, secret redaction, route protection).
+
+## Backend (`backend/tests`)
+
+Requires PostgreSQL and Redis (for example `docker compose up -d postgres redis`). The suite drops
+and recreates `DBCL_TEST_DATABASE_URL` (its name must end in `_test`), applies all migrations, and
+truncates tables between tests.
+
+```bash
+cd backend && uv run pytest -q
+```
+
+Unit tests only (no services needed):
+
+```bash
+cd backend && uv run pytest -q -m unit
+```
+
+| File | Covers |
+|---|---|
+| `test_unit_core.py` | UUIDv7, redaction patterns, password hashing, role/permission model, settings guards |
+| `test_auth.py` | Registration, password policy, login, cookie flags, hashed storage, CSRF, logout, rate limiting, content-type enforcement |
+| `test_organizations.py` | Organization lifecycle, membership rules, owner protections, permission denials (audited) |
+| `test_projects.py` | Project CRUD, slugs, pagination, role matrix |
+| `test_tenancy.py` | IDOR attempts on every org-scoped endpoint; RLS read/write isolation; application role privileges; no context leakage between transactions; append-only audit |
+| `test_audit.py` | Audit trail content and access control, failed-login auditing without storing emails |
+| `test_platform.py` | Problem-details errors, request ids, security headers, health/readiness, **every route is either explicitly public or requires authentication/permission** |
+| `test_infra_integrations.py` | Redis rate limiter against real Redis; Celery task registration |
+
+## Frontend (`frontend/tests`)
+
+Vitest + Testing Library, with the API mocked at the network level by MSW (the real API client,
+including its CSRF middleware, runs in the tests).
+
+```bash
+cd frontend && pnpm test
+```
+
+## End-to-end smoke test
+
+Against a running stack:
+
+```bash
+scripts/smoke-test.sh http://127.0.0.1:8080
+```
+
+CI runs it against a freshly built Docker Compose stack.
+
+## Not yet covered
+
+- Browser end-to-end tests (Playwright) of the full UI are planned once the Change Impact Lab
+  workflow exists; Phase 1 relies on component tests plus the API smoke test.
+- Performance tests are planned from Phase 3 (discovery) onward.

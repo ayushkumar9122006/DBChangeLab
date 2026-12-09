@@ -1,0 +1,32 @@
+/**
+ * Main navigation. Sections whose backend does not exist yet are listed as
+ * "planned" with the roadmap phase that delivers them: they are visible so the
+ * product structure is discoverable, but never pretend to work.
+ */
+export interface NavItem {
+  label: string;
+  /** Path relative to /orgs/:orgId; undefined when not implemented yet. */
+  path?: string;
+  plannedPhase?: number;
+}
+
+export const NAV_ITEMS: NavItem[] = [
+  { label: "Overview", path: "" },
+  { label: "Projects", path: "projects" },
+  { label: "Database Connections", plannedPhase: 2 },
+  { label: "Database Explorer", plannedPhase: 3 },
+  { label: "Schema Intelligence", plannedPhase: 3 },
+  { label: "Dependency Graph", plannedPhase: 5 },
+  { label: "Change Impact Lab", plannedPhase: 6 },
+  { label: "Compatibility Simulator", plannedPhase: 7 },
+  { label: "Data Contracts", plannedPhase: 8 },
+  { label: "Workload Intelligence", plannedPhase: 9 },
+  { label: "Experiments & Benchmarks", plannedPhase: 10 },
+  { label: "Failure Rehearsal", plannedPhase: 11 },
+  { label: "Deployment Risk", plannedPhase: 12 },
+  { label: "Post-Deployment Verification", plannedPhase: 13 },
+  { label: "Change Passports", plannedPhase: 14 },
+  { label: "GitHub Integration", plannedPhase: 4 },
+  { label: "AI Assistant", plannedPhase: 15 },
+  { label: "Settings & Security", path: "settings" },
+];

@@ -1,0 +1,95 @@
+"""Typed platform configuration.
+
+All configuration comes from environment variables prefixed with ``DBCL_``. Any
+setting can alternatively be read from a file by setting ``DBCL_<NAME>_FILE``
+(Docker/Kubernetes secrets convention).
+"""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Environment = Literal["development", "test", "staging", "production"]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="DBCL_", env_file=None, extra="ignore")
+
+    environment: Environment = "development"
+    service_name: str = "dbchangelab-api"
+    log_level: str = "INFO"
+    log_json: bool = True
+
+    # Internal metadata database (DBChangeLab's own PostgreSQL; never a customer database).
+    database_url: SecretStr = SecretStr(
+        "postgresql+asyncpg://dbchangelab:dbchangelab@localhost:5432/dbchangelab"
+    )
+    database_app_role: str = Field(
+        "dbchangelab_app",
+        description="Role assumed (SET ROLE) by application connections so that "
+        "row-level security applies. Empty string disables (not allowed in production).",
+    )
+    database_pool_size: int = 10
+    database_max_overflow: int = 10
+    database_statement_timeout_ms: int = 15_000
+
+    redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
+    celery_broker_url: SecretStr | None = None
+
+    # Sessions / cookies
+    session_cookie_name: str = "dbcl_session"
+    csrf_cookie_name: str = "dbcl_csrf"
+    csrf_header_name: str = "X-CSRF-Token"
+    session_ttl_hours: int = Field(168, ge=1, le=24 * 90)
+    session_idle_timeout_hours: int = Field(24, ge=1)
+    cookie_secure: bool = True
+    cookie_domain: str | None = None
+
+    # CORS: only needed when the SPA is served from a different origin.
+    cors_allowed_origins: list[str] = []
+
+    # Rate limiting
+    rate_limit_backend: Literal["redis", "memory"] = "redis"
+    login_rate_limit_per_minute: int = 10
+    register_rate_limit_per_hour: int = 20
+
+    # Observability
+    otel_exporter_otlp_endpoint: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _read_file_secrets(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            return data
+        for key, value in os.environ.items():
+            if key.startswith("DBCL_") and key.endswith("_FILE"):
+                field = key[len("DBCL_") : -len("_FILE")].lower()
+                if field in cls.model_fields and field not in data:
+                    data[field] = Path(value).read_text(encoding="utf-8").strip()
+        return data
+
+    @model_validator(mode="after")
+    def _production_guards(self) -> Settings:
+        if self.environment == "production":
+            if not self.database_app_role:
+                raise ValueError("DBCL_DATABASE_APP_ROLE must be set in production")
+            if not self.cookie_secure:
+                raise ValueError("DBCL_COOKIE_SECURE must be true in production")
+            if self.rate_limit_backend != "redis":
+                raise ValueError("DBCL_RATE_LIMIT_BACKEND must be 'redis' in production")
+        return self
+
+    @property
+    def broker_url(self) -> str:
+        return (self.celery_broker_url or self.redis_url).get_secret_value()
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
