@@ -71,8 +71,11 @@ leak between pooled transactions; audit rows cannot be updated or deleted; CSRF 
 their session; a revoked session cannot be replayed; every API route is either explicitly public or
 protected.
 
-The GitHub Actions workflow is committed but its first run happens after this push; its results are
-not part of the evidence above (all of its steps were run locally).
+GitHub Actions: the first run exposed two CI-only problems, both fixed: a settings test that
+depended on `DBCL_DATABASE_URL` being unset, and gitleaks flagging the synthetic secrets used by the
+redaction tests (now annotated line by line, not allow-listed by file). The second run passed every
+job: backend on Python 3.12 and 3.13, frontend, the Docker Compose smoke test, and dependency and
+secret scanning.
 
 ## 5. Real integrations verified
 
