@@ -17,6 +17,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "test", "staging", "production"]
 
+# Well-known development key-encryption key shipped in docker-compose.yml so the local
+# stack works out of the box. Refused in production. base64("dbchangelab-insecure-dev-kek-32b")
+INSECURE_DEV_KEK = "ZGJjaGFuZ2VsYWItaW5zZWN1cmUtZGV2LWtlay0zMmI="  # gitleaks:allow
+DEFAULT_BLOCKED_NETWORKS = ["169.254.0.0/16", "fe80::/10", "fd00:ec2::254/128", "0.0.0.0/8"]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="DBCL_", env_file=None, extra="ignore")
@@ -62,6 +67,27 @@ class Settings(BaseSettings):
     # Observability
     otel_exporter_otlp_endpoint: str | None = None
 
+    # Secret storage (envelope encryption of external database credentials).
+    # KEK: base64-encoded 32 random bytes. Without it, connection secrets cannot be stored.
+    secrets_kek: SecretStr | None = None
+    secrets_kek_id: str = Field("local-1", pattern=r"^[A-Za-z0-9._-]{1,64}$")
+    # Retired KEKs still needed to unwrap existing data keys: "id:base64,id:base64".
+    secrets_previous_keks: SecretStr | None = None
+
+    # External database connections
+    connection_blocked_networks: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_BLOCKED_NETWORKS),
+        description="CIDR ranges DBChangeLab must never connect to (SSRF protection).",
+    )
+    sqlite_allowed_dirs: list[str] = Field(
+        default_factory=list,
+        description="Directories SQLite connections may read from. Empty disables SQLite.",
+    )
+    connection_test_timeout_s: int = Field(60, ge=5, le=300)
+    connection_operation_timeout_s: int = Field(30, ge=1, le=300)
+    connection_test_concurrency: int = Field(8, ge=1, le=64)
+    connection_test_rate_per_minute: int = Field(30, ge=1)
+
     @model_validator(mode="before")
     @classmethod
     def _read_file_secrets(cls, data: object) -> object:
@@ -83,6 +109,8 @@ class Settings(BaseSettings):
                 raise ValueError("DBCL_COOKIE_SECURE must be true in production")
             if self.rate_limit_backend != "redis":
                 raise ValueError("DBCL_RATE_LIMIT_BACKEND must be 'redis' in production")
+            if self.secrets_kek and self.secrets_kek.get_secret_value() == INSECURE_DEV_KEK:
+                raise ValueError("the development DBCL_SECRETS_KEK must not be used in production")
         return self
 
     @property

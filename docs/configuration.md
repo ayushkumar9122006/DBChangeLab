@@ -38,10 +38,25 @@ Container-only variables (backend image):
 | `DBCL_API_WORKERS` | `2` | uvicorn worker processes per API container. |
 | `DBCL_FORWARDED_ALLOW_IPS` | `*` | Addresses trusted to send `X-Forwarded-*` headers. Restrict to the reverse proxy's addresses when the API is reachable by anything else. |
 
+### External database connections and secret storage
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_SECRETS_KEK` | unset | Key-encryption key (base64 of 32 random bytes) for stored credentials. Unset: secrets cannot be stored (503). The compose file supplies a well-known **development** key that production refuses. |
+| `DBCL_SECRETS_KEK_ID` | `local-1` | Identifier recorded with each wrapped data key. Change it when rotating. |
+| `DBCL_SECRETS_PREVIOUS_KEKS` | unset | Retired keys still needed to unwrap existing data keys: `id:base64,id:base64`. |
+| `DBCL_CONNECTION_BLOCKED_NETWORKS` | link-local, metadata, `0.0.0.0/8` | JSON list of CIDR ranges connections may never reach. |
+| `DBCL_SQLITE_ALLOWED_DIRS` | `[]` | JSON list of directories SQLite connections may read. Empty disables SQLite. |
+| `DBCL_CONNECTION_TEST_TIMEOUT_S` | `60` | Overall deadline for one connection test. |
+| `DBCL_CONNECTION_OPERATION_TIMEOUT_S` | `30` | Upper bound for any adapter operation timeout. |
+| `DBCL_CONNECTION_TEST_CONCURRENCY` | `8` | Concurrent outbound connection tests per API process. |
+| `DBCL_CONNECTION_TEST_RATE_PER_MINUTE` | `30` | Tests per minute, per organization and per user. |
+
 ### Production guards
 
 With `DBCL_ENVIRONMENT=production` the backend refuses to start if `DBCL_COOKIE_SECURE=false`,
-`DBCL_DATABASE_APP_ROLE` is empty, or `DBCL_RATE_LIMIT_BACKEND=memory`.
+`DBCL_DATABASE_APP_ROLE` is empty, `DBCL_RATE_LIMIT_BACKEND=memory`, or `DBCL_SECRETS_KEK` is
+the development key.
 
 ## Tests
 
@@ -56,6 +71,15 @@ With `DBCL_ENVIRONMENT=production` the backend refuses to start if `DBCL_COOKIE_
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `dbchangelab` | Internal PostgreSQL credentials. Change the password for anything but local use. |
 | `WEB_PORT` / `API_PORT` / `POSTGRES_PORT` / `REDIS_PORT` | `8080` / `8000` / `5432` / `6379` | Host ports, bound to `127.0.0.1` only. |
+
+## Connector conformance suite
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_CONFORMANCE_TARGETS` | all | Comma-separated target prefixes, e.g. `postgresql-16,redis`. |
+| `DBCL_CONFORMANCE_REQUIRE_ALL` | unset | `1` fails (instead of skipping) when a target is unreachable. CI sets it. |
+| `DBCL_CONFORMANCE_HOST` | `localhost` | Host of the conformance containers. |
+| `DBCL_CONFORMANCE_EVIDENCE` | `connectors/build/conformance/evidence.json` | Evidence output file. |
 
 ## Frontend (development server)
 

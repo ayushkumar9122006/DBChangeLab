@@ -13,7 +13,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: "Overview", path: "" },
   { label: "Projects", path: "projects" },
-  { label: "Database Connections", plannedPhase: 2 },
+  { label: "Database Connections", path: "connections" },
   { label: "Database Explorer", plannedPhase: 3 },
   { label: "Schema Intelligence", plannedPhase: 3 },
   { label: "Dependency Graph", plannedPhase: 5 },

@@ -2,6 +2,9 @@ import { Navigate, type RouteObject } from "react-router";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { RequireAuth } from "../features/auth/RequireAuth";
+import { ConnectionDetailPage } from "../features/connections/ConnectionDetailPage";
+import { ConnectionsPage } from "../features/connections/ConnectionsPage";
+import { NewConnectionPage } from "../features/connections/NewConnectionPage";
 import { CreateOrganizationPage } from "../features/organizations/CreateOrganizationPage";
 import { HomeRedirect } from "../features/organizations/HomeRedirect";
 import { OverviewPage } from "../features/overview/OverviewPage";
@@ -28,6 +31,12 @@ export const routes: RouteObject[] = [
           { index: true, element: <OverviewPage /> },
           { path: "projects", element: <ProjectsPage /> },
           { path: "projects/:projectId", element: <ProjectDetailPage /> },
+          { path: "connections", element: <ConnectionsPage /> },
+          { path: "connections/new", element: <NewConnectionPage /> },
+          {
+            path: "connections/:projectId/:connectionId",
+            element: <ConnectionDetailPage />,
+          },
           {
             path: "settings",
             element: <SettingsLayout />,

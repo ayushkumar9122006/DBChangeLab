@@ -37,13 +37,32 @@ code="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -H 'content-type: appli
 echo "create organization and project"
 ORG_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
   -d '{"name":"Smoke Org"}' "$BASE/api/v1/organizations" | json '["id"]')"
-curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
-  -d '{"name":"Smoke Project"}' "$BASE/api/v1/organizations/$ORG_ID/projects" >/dev/null
+PROJECT_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+  -d '{"name":"Smoke Project"}' "$BASE/api/v1/organizations/$ORG_ID/projects" | json '["id"]')"
+
+echo "adapter catalogue"
+available="$(curl -fsS -b "$JAR" "$BASE/api/v1/adapters" \
+  | python3 -c 'import json,sys; print(",".join(sorted(a["id"] for a in json.load(sys.stdin)["items"] if a["status"]=="available")))')"
+[ "$available" = "mongodb,mysql,postgresql,redis,sqlite" ] || fail "unexpected adapters: $available"
+
+echo "save and test a real connection (the stack's own PostgreSQL server as a target)"
+PG_USER="${POSTGRES_USER:-dbchangelab}"
+PG_PASSWORD="${POSTGRES_PASSWORD:-dbchangelab}"
+CONN_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+  -d "{\"name\":\"smoke-pg\",\"adapter_id\":\"postgresql\",\"environment\":\"development\",\"config\":{\"host\":\"postgres\",\"database\":\"postgres\",\"username\":\"$PG_USER\",\"sslmode\":\"disable\"},\"secrets\":{\"password\":\"$PG_PASSWORD\"}}" \
+  "$BASE/api/v1/organizations/$ORG_ID/projects/$PROJECT_ID/connections" | json '["id"]')"
+result="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -X POST \
+  "$BASE/api/v1/organizations/$ORG_ID/projects/$PROJECT_ID/connections/$CONN_ID/test")"
+[ "$(printf '%s' "$result" | json '["ok"]')" = "True" ] || fail "connection test failed: $result"
+# (Skipped when the password equals the user name, which legitimately appears as the account.)
+if [ "$PG_PASSWORD" != "$PG_USER" ]; then
+  case "$result" in *"$PG_PASSWORD"*) fail "connection test result contains the password" ;; esac
+fi
 
 echo "audit trail"
 actions="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/audit-events" \
   | json '["items"][0]["action"]')"
-[ "$actions" = "project.create" ] || fail "unexpected latest audit action: $actions"
+[ "$actions" = "connection.test" ] || fail "unexpected latest audit action: $actions"
 
 echo "logout invalidates the session"
 curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -X POST "$BASE/api/v1/auth/logout" >/dev/null

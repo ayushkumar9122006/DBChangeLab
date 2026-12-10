@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/adapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Adapters */
+        get: operations["list_adapters_api_v1_adapters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -151,6 +168,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/connections/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Unsaved Connection
+         * @description Test connection settings before saving them. Nothing is stored except an audit event.
+         */
+        post: operations["test_unsaved_connection_api_v1_organizations__org_id__connections_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/members": {
         parameters: {
             query?: never;
@@ -224,10 +261,116 @@ export interface paths {
         patch: operations["update_project_api_v1_organizations__org_id__projects__project_id__patch"];
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Connections */
+        get: operations["list_connections_api_v1_organizations__org_id__projects__project_id__connections_get"];
+        put?: never;
+        /** Create Connection */
+        post: operations["create_connection_api_v1_organizations__org_id__projects__project_id__connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Connection */
+        get: operations["get_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Connection */
+        delete: operations["delete_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Connection */
+        patch: operations["update_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Saved Connection */
+        post: operations["test_saved_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdapterList */
+        AdapterList: {
+            /** Items */
+            items: components["schemas"]["AdapterOut"][];
+            /** Sdk Version */
+            sdk_version: string;
+        };
+        /** AdapterOut */
+        AdapterOut: {
+            /** Capabilities */
+            capabilities: components["schemas"]["CapabilityOut"][];
+            /** Config Schema */
+            config_schema: {
+                [key: string]: unknown;
+            } | null;
+            /** Description */
+            description: string | null;
+            /** Disabled Reason */
+            disabled_reason?: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Documentation Url */
+            documentation_url: string | null;
+            /** Driver */
+            driver: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Enabled
+             * @description False when platform policy disables the adapter.
+             */
+            enabled: boolean;
+            /** Engine */
+            engine: string | null;
+            /** Family */
+            family: string | null;
+            /** Id */
+            id: string;
+            /** Query Languages */
+            query_languages: string[];
+            /** Secret Fields */
+            secret_fields: string[];
+            /** Status */
+            status: string;
+            /** Unavailable Reason */
+            unavailable_reason: string | null;
+            /**
+             * Verified Versions
+             * @description Engine versions on which the conformance suite passed for this release.
+             */
+            verified_versions: string[];
+        };
         /** AuditEventOut */
         AuditEventOut: {
             /** Action */
@@ -259,6 +402,153 @@ export interface components {
             /** Resource Type */
             resource_type: string | null;
         };
+        /** CapabilityOut */
+        CapabilityOut: {
+            /** Conditions */
+            conditions: {
+                [key: string]: string;
+            }[];
+            /** Description */
+            description: string;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Level */
+            level: string;
+            /** Limitations */
+            limitations: string[];
+            /** Planned Phase */
+            planned_phase: number | null;
+            /** Title */
+            title: string;
+        };
+        /** ConnectionCreate */
+        ConnectionCreate: {
+            /** Adapter Id */
+            adapter_id: string;
+            /**
+             * Config
+             * @description Non-secret configuration (adapter schema).
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            environment: components["schemas"]["EnvironmentClass"];
+            /** Name */
+            name: string;
+            /**
+             * Secrets
+             * @description Secret fields; write-only, never returned.
+             */
+            secrets?: {
+                [key: string]: string;
+            };
+        };
+        /** ConnectionOut */
+        ConnectionOut: {
+            /** Adapter Id */
+            adapter_id: string;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            environment: components["schemas"]["EnvironmentClass"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Test Ok */
+            last_test_ok: boolean | null;
+            /** Last Test Result */
+            last_test_result: {
+                [key: string]: unknown;
+            } | null;
+            /** Last Tested At */
+            last_tested_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Secret Fields
+             * @description Names of secrets that are set (never values).
+             */
+            secret_fields: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ConnectionTestOut */
+        ConnectionTestOut: {
+            /** Adapter Id */
+            adapter_id: string;
+            /** Capabilities */
+            capabilities?: components["schemas"]["CapabilityOut"][] | null;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Error */
+            error?: {
+                [key: string]: unknown;
+            } | null;
+            /** Health */
+            health?: {
+                [key: string]: unknown;
+            } | null;
+            /** Ok */
+            ok: boolean;
+            /** Permissions */
+            permissions?: {
+                [key: string]: unknown;
+            } | null;
+            /** Server */
+            server?: {
+                [key: string]: unknown;
+            } | null;
+            /** Warnings */
+            warnings?: string[];
+        };
+        /** ConnectionUpdate */
+        ConnectionUpdate: {
+            /**
+             * Config
+             * @description Full replacement of the non-secret configuration. Changing it requires re-entering every stored secret in the same request.
+             */
+            config?: {
+                [key: string]: unknown;
+            } | null;
+            environment?: components["schemas"]["EnvironmentClass"] | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Secrets
+             * @description Secrets to set (string) or clear (null). Omitted secrets are kept.
+             */
+            secrets?: {
+                [key: string]: string | null;
+            } | null;
+        };
+        /**
+         * EnvironmentClass
+         * @enum {string}
+         */
+        EnvironmentClass: "development" | "test" | "staging" | "production";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -351,6 +641,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[ConnectionOut] */
+        Page_ConnectionOut_: {
+            /** Items */
+            items: components["schemas"]["ConnectionOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[ProjectOut] */
         Page_ProjectOut_: {
             /** Items */
@@ -362,7 +659,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production";
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -428,6 +725,19 @@ export interface components {
          * @enum {string}
          */
         Role: "owner" | "admin" | "maintainer" | "analyst" | "viewer";
+        /** UnsavedConnectionTest */
+        UnsavedConnectionTest: {
+            /** Adapter Id */
+            adapter_id: string;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Secrets */
+            secrets?: {
+                [key: string]: string;
+            };
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -467,6 +777,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_adapters_api_v1_adapters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdapterList"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -730,6 +1060,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEventOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_unsaved_connection_api_v1_organizations__org_id__connections_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnsavedConnectionTest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionTestOut"];
                 };
             };
             /** @description Validation Error */
@@ -1030,6 +1395,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_connections_api_v1_organizations__org_id__projects__project_id__connections_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ConnectionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_connection_api_v1_organizations__org_id__projects__project_id__connections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                connection_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                connection_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                connection_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_saved_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                connection_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionTestOut"];
                 };
             };
             /** @description Validation Error */

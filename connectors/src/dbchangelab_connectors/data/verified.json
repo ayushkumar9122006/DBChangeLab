@@ -1,0 +1,359 @@
+{
+  "adapters": {
+    "mongodb": {
+      "capabilities": {
+        "adapter.registration": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "capabilities.effective": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "connection.basic": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "connection.read_only_guard": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "connection.read_only_session": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "connection.timeouts": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "connection.tls": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "engine.transactional_ddl": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "engine.transactions": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "permissions.probe": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "query.read": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "server.health": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "server.version": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ]
+      },
+      "versions": [
+        "6.0",
+        "7.0",
+        "8.0"
+      ]
+    },
+    "mysql": {
+      "capabilities": {
+        "adapter.registration": [
+          "8.0",
+          "8.4"
+        ],
+        "capabilities.effective": [
+          "8.0",
+          "8.4"
+        ],
+        "connection.basic": [
+          "8.0",
+          "8.4"
+        ],
+        "connection.read_only_guard": [
+          "8.0",
+          "8.4"
+        ],
+        "connection.read_only_session": [
+          "8.0",
+          "8.4"
+        ],
+        "connection.timeouts": [
+          "8.0",
+          "8.4"
+        ],
+        "connection.tls": [
+          "8.0",
+          "8.4"
+        ],
+        "engine.transactional_ddl": [
+          "8.0",
+          "8.4"
+        ],
+        "engine.transactions": [
+          "8.0",
+          "8.4"
+        ],
+        "permissions.probe": [
+          "8.0",
+          "8.4"
+        ],
+        "query.read": [
+          "8.0",
+          "8.4"
+        ],
+        "server.health": [
+          "8.0",
+          "8.4"
+        ],
+        "server.version": [
+          "8.0",
+          "8.4"
+        ]
+      },
+      "versions": [
+        "8.0",
+        "8.4"
+      ]
+    },
+    "postgresql": {
+      "capabilities": {
+        "adapter.registration": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "capabilities.effective": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "connection.basic": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "connection.read_only_guard": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "connection.read_only_session": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "connection.timeouts": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "connection.tls": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "engine.transactional_ddl": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "engine.transactions": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "permissions.probe": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "query.read": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "server.health": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "server.version": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ]
+      },
+      "versions": [
+        "13",
+        "14",
+        "15",
+        "16",
+        "17"
+      ]
+    },
+    "redis": {
+      "capabilities": {
+        "adapter.registration": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "capabilities.effective": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "connection.basic": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "connection.read_only_guard": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "connection.read_only_session": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "connection.timeouts": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "connection.tls": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "engine.transactional_ddl": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "engine.transactions": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "permissions.probe": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "query.read": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "server.health": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "server.version": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ]
+      },
+      "versions": [
+        "6.2",
+        "7.2",
+        "7.4"
+      ]
+    },
+    "sqlite": {
+      "capabilities": {
+        "adapter.registration": [
+          "3.53.1"
+        ],
+        "capabilities.effective": [
+          "3.53.1"
+        ],
+        "connection.basic": [
+          "3.53.1"
+        ],
+        "connection.read_only_guard": [
+          "3.53.1"
+        ],
+        "connection.read_only_session": [
+          "3.53.1"
+        ],
+        "connection.timeouts": [
+          "3.53.1"
+        ],
+        "engine.transactional_ddl": [
+          "3.53.1"
+        ],
+        "engine.transactions": [
+          "3.53.1"
+        ],
+        "permissions.probe": [
+          "3.53.1"
+        ],
+        "query.read": [
+          "3.53.1"
+        ],
+        "server.health": [
+          "3.53.1"
+        ],
+        "server.version": [
+          "3.53.1"
+        ]
+      },
+      "versions": [
+        "3.53.1"
+      ]
+    }
+  },
+  "generated_at": "2026-12-10T05:18:52+00:00",
+  "sdk_version": "1.0"
+}

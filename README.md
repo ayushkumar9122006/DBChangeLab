@@ -8,8 +8,9 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 1 (core foundation) complete, awaiting review.**
-> No database connector exists yet, and none of the change-intelligence features are implemented.
+> **Status: Phase 2 (universal adapter foundation) complete, awaiting review.**
+> Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing
+> and read-only access. None of the change-intelligence features are implemented yet.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
 
@@ -21,9 +22,15 @@ analytical, graph and time-series), without forcing them into a single relationa
   viewer), and projects.
 - Tenant isolation, enforced in the service layer **and** by PostgreSQL row-level security.
 - An append-only audit log of security-relevant actions, viewable by organization admins.
+- Database connections for PostgreSQL, MySQL, SQLite, MongoDB and Redis: a pluggable adapter
+  SDK with engine-specific capabilities, read-only sessions enforced on the server where the
+  engine allows it, TLS, SSRF protection, envelope-encrypted credentials and connection tests
+  that report version, permissions and effective capabilities. Every claimed engine version is
+  verified by a conformance suite against real instances.
 - A React web app for all of the above. Sections that are not built yet are shown as *planned*,
   with the roadmap phase that delivers them.
-- Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and about 80 automated tests.
+- Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 400 automated tests
+  (including about 220 against real database instances).
 
 ## Quick start (Docker)
 
@@ -50,12 +57,13 @@ Behind a TLS-intercepting corporate proxy, image builds need that proxy's CA bun
 | Path | Contents |
 |---|---|
 | `backend/` | FastAPI modular monolith (API, worker and migration roles), Alembic migrations, tests |
+| `connectors/` | Adapter SDK, database connectors, conformance suite and its test containers |
 | `frontend/` | React + TypeScript + Vite single-page app, tests |
 | `infrastructure/docker/` | Container images and the nginx configuration |
 | `scripts/` | Smoke test and developer scripts |
 | `docs/` | Architecture, decisions, guides, phase reports |
 
-`connectors/`, `demo/` and deployment manifests arrive in later phases; they are not created as
+`demo/` and deployment manifests arrive in later phases; they are not created as
 empty placeholders.
 
 ## Documentation
@@ -66,6 +74,7 @@ empty placeholders.
 - [Development guide](docs/development.md) · [Testing guide](docs/testing.md)
 - [Configuration reference](docs/configuration.md)
 - [Security model](docs/security.md)
+- [Supported databases](docs/database-support-matrix.md) · [Adapter development](docs/adapter-development.md)
 - [Phase reports](docs/reports/)
 - [Contributing](CONTRIBUTING.md)
 

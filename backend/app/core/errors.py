@@ -58,3 +58,9 @@ class RateLimited(AppError):
 
 class ServiceUnavailable(AppError):
     status, code, title = 503, "service_unavailable", "Service unavailable"
+
+
+class InvalidInput(AppError):
+    """Semantically invalid input that passed schema validation (e.g. adapter config)."""
+
+    status, code, title = 422, "invalid_input", "Invalid input"

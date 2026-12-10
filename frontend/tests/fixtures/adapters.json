@@ -1,0 +1,924 @@
+{
+ "sdk_version": "1.0",
+ "items": [
+  {
+   "id": "mongodb",
+   "status": "available",
+   "unavailable_reason": null,
+   "display_name": "MongoDB",
+   "family": "document",
+   "engine": "mongodb",
+   "description": "MongoDB 6.0-8.0 via PyMongo.",
+   "documentation_url": "https://www.mongodb.com/docs/manual/",
+   "query_languages": [
+    "mongodb-query",
+    "aggregation-pipeline"
+   ],
+   "driver": {
+    "package": "pymongo",
+    "license": "Apache-2.0",
+    "version": null
+   },
+   "config_schema": {
+    "$defs": {
+     "AuthMechanism": {
+      "enum": [
+       "DEFAULT",
+       "SCRAM-SHA-256",
+       "SCRAM-SHA-1"
+      ],
+      "title": "AuthMechanism",
+      "type": "string"
+     },
+     "ReadPreference": {
+      "enum": [
+       "primary",
+       "primaryPreferred",
+       "secondary",
+       "secondaryPreferred",
+       "nearest"
+      ],
+      "title": "ReadPreference",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "properties": {
+     "connect_timeout_s": {
+      "default": 10,
+      "maximum": 60,
+      "minimum": 1,
+      "title": "Connect timeout (s)",
+      "type": "integer",
+      "x-ui-group": "Advanced",
+      "x-ui-order": 90
+     },
+     "host": {
+      "maxLength": 253,
+      "minLength": 1,
+      "title": "Host",
+      "type": "string",
+      "x-ui-group": "Connection",
+      "x-ui-order": 10
+     },
+     "port": {
+      "default": 27017,
+      "maximum": 65535,
+      "minimum": 1,
+      "title": "Port",
+      "type": "integer",
+      "x-ui-group": "Connection",
+      "x-ui-order": 20
+     },
+     "database": {
+      "maxLength": 63,
+      "minLength": 1,
+      "title": "Database",
+      "type": "string",
+      "x-ui-group": "Connection",
+      "x-ui-order": 30
+     },
+     "replica_set": {
+      "anyOf": [
+       {
+        "maxLength": 128,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Leave empty for a direct connection to a single server or mongos.",
+      "title": "Replica set name",
+      "x-ui-group": "Connection",
+      "x-ui-order": 40
+     },
+     "read_preference": {
+      "$ref": "#/$defs/ReadPreference",
+      "default": "secondaryPreferred",
+      "title": "Read preference",
+      "x-ui-group": "Connection",
+      "x-ui-order": 50
+     },
+     "username": {
+      "anyOf": [
+       {
+        "maxLength": 255,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Username",
+      "x-ui-group": "Authentication",
+      "x-ui-order": 10
+     },
+     "password": {
+      "anyOf": [
+       {
+        "format": "password",
+        "type": "string",
+        "writeOnly": true,
+        "x-secret": true
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Password",
+      "x-ui-group": "Authentication",
+      "x-ui-order": 20
+     },
+     "auth_source": {
+      "default": "admin",
+      "maxLength": 63,
+      "title": "Authentication database",
+      "type": "string",
+      "x-ui-group": "Authentication",
+      "x-ui-order": 30
+     },
+     "auth_mechanism": {
+      "$ref": "#/$defs/AuthMechanism",
+      "default": "DEFAULT",
+      "title": "Mechanism",
+      "x-ui-group": "Authentication",
+      "x-ui-order": 40
+     },
+     "tls": {
+      "default": true,
+      "title": "Use TLS",
+      "type": "boolean",
+      "x-ui-group": "TLS",
+      "x-ui-order": 10
+     },
+     "ca_certificate": {
+      "anyOf": [
+       {
+        "maxLength": 65536,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "PEM-encoded CA certificate used to verify the server.",
+      "title": "CA certificate (PEM)",
+      "x-ui-group": "TLS",
+      "x-ui-order": 30,
+      "x-ui-widget": "textarea"
+     },
+     "operation_timeout_s": {
+      "default": 30,
+      "maximum": 600,
+      "minimum": 1,
+      "title": "Operation timeout (s)",
+      "type": "integer",
+      "x-ui-group": "Advanced",
+      "x-ui-order": 10
+     }
+    },
+    "required": [
+     "host",
+     "database"
+    ],
+    "title": "MongoConfig",
+    "type": "object",
+    "x-ui-groups": [
+     "Connection",
+     "Authentication",
+     "TLS",
+     "Advanced"
+    ]
+   },
+   "secret_fields": [
+    "password"
+   ],
+   "capabilities": [
+    {
+     "key": "connection.basic",
+     "title": "Connect and authenticate",
+     "description": "Establish an authenticated connection with the engine's native driver.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [
+      "SRV (mongodb+srv) discovery is not supported yet."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "connection.tls",
+     "title": "TLS",
+     "description": "Encrypted connections with certificate verification.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [
+      "Client certificates (X.509 auth) are not configurable yet."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "connection.timeouts",
+     "title": "Timeouts",
+     "description": "Connect and operation timeouts enforced by the driver or server.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "connection.read_only_session",
+     "title": "Server-enforced read-only session",
+     "description": "The engine itself rejects writes for DBChangeLab's session, regardless of the adapter.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "partial",
+     "limitations": [
+      "MongoDB has no read-only session mode. Writes are prevented only when the account's roles are read-only (checked by the permission probe) and by the adapter guard."
+     ],
+     "conditions": [
+      {
+       "kind": "privilege",
+       "value": "read-only roles",
+       "description": "The account must not hold write actions."
+      }
+     ]
+    },
+    {
+     "key": "connection.read_only_guard",
+     "title": "Adapter read-only guard",
+     "description": "The adapter refuses write operations before they reach the engine.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [
+      "Only find, aggregate without $out/$merge/server-side JavaScript, and allow-listed read-only commands are exposed."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "server.version",
+     "title": "Version detection",
+     "description": "Detect engine, version and flavour.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "server.health",
+     "title": "Health check",
+     "description": "Round-trip health check with latency.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "permissions.probe",
+     "title": "Permission detection",
+     "description": "Report what the connected account can do and what DBChangeLab features need.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "query.read",
+     "title": "Bounded read queries",
+     "description": "Run read-only queries/commands with row and time limits.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "connection.ssh_tunnel",
+     "title": "SSH tunnel",
+     "description": "Connect through an SSH bastion.",
+     "kind": "feature",
+     "planned_phase": 17,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 17)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "connection.cloud_auth",
+     "title": "Cloud IAM authentication",
+     "description": "AWS/GCP/Azure identity-based authentication.",
+     "kind": "feature",
+     "planned_phase": 16,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 16)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "metadata.discovery",
+     "title": "Metadata discovery",
+     "description": "Discover native objects.",
+     "kind": "feature",
+     "planned_phase": 3,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 3)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "schema.snapshot",
+     "title": "Schema snapshots",
+     "description": "Capture versioned snapshots.",
+     "kind": "feature",
+     "planned_phase": 3,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 3)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "schema.fingerprint",
+     "title": "Schema fingerprints",
+     "description": "Canonical fingerprints.",
+     "kind": "feature",
+     "planned_phase": 3,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 3)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "schema.diff",
+     "title": "Schema diff",
+     "description": "Compare snapshots.",
+     "kind": "feature",
+     "planned_phase": 3,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 3)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "change.parse",
+     "title": "Change parsing",
+     "description": "Parse migrations into change operations.",
+     "kind": "feature",
+     "planned_phase": 6,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 6)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "contracts.execute",
+     "title": "Data contracts",
+     "description": "Execute data contracts natively.",
+     "kind": "feature",
+     "planned_phase": 8,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 8)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "workload.capture",
+     "title": "Workload capture",
+     "description": "Read workload statistics.",
+     "kind": "feature",
+     "planned_phase": 9,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 9)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "plan.explain",
+     "title": "Query plans",
+     "description": "Native explain plans.",
+     "kind": "feature",
+     "planned_phase": 9,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 9)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "index.analysis",
+     "title": "Index analysis",
+     "description": "Index usage and redundancy.",
+     "kind": "feature",
+     "planned_phase": 9,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 9)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "experiment.isolation",
+     "title": "Isolated experiments",
+     "description": "Run experiments safely.",
+     "kind": "feature",
+     "planned_phase": 10,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 10)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "failure.injection",
+     "title": "Failure rehearsal",
+     "description": "Controlled failure scenarios.",
+     "kind": "feature",
+     "planned_phase": 11,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 11)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "engine.transactions",
+     "title": "Transactions",
+     "description": "The engine supports multi-operation transactions with rollback.",
+     "kind": "engine",
+     "planned_phase": null,
+     "level": "partial",
+     "limitations": [
+      "Multi-document transactions need a replica set or sharded cluster (not a standalone server)."
+     ],
+     "conditions": [
+      {
+       "kind": "topology",
+       "value": "replica_set|sharded",
+       "description": "Not available on standalone servers."
+      }
+     ]
+    },
+    {
+     "key": "engine.transactional_ddl",
+     "title": "Transactional DDL",
+     "description": "Schema changes can be rolled back inside a transaction.",
+     "kind": "engine",
+     "planned_phase": null,
+     "level": "unsupported",
+     "limitations": [
+      "Index builds and most collection DDL cannot be rolled back in a transaction."
+     ],
+     "conditions": []
+    }
+   ],
+   "verified_versions": [],
+   "enabled": true,
+   "disabled_reason": null
+  },
+  {
+   "id": "postgresql",
+   "status": "available",
+   "unavailable_reason": null,
+   "display_name": "PostgreSQL",
+   "family": "relational",
+   "engine": "postgresql",
+   "description": "PostgreSQL 13-17 via psycopg 3 (libpq).",
+   "documentation_url": "https://www.postgresql.org/docs/",
+   "query_languages": [
+    "sql"
+   ],
+   "driver": {
+    "package": "psycopg",
+    "license": "LGPL-3.0",
+    "version": null
+   },
+   "config_schema": {
+    "$defs": {
+     "SslMode": {
+      "enum": [
+       "disable",
+       "prefer",
+       "require",
+       "verify-ca",
+       "verify-full"
+      ],
+      "title": "SslMode",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "properties": {
+     "connect_timeout_s": {
+      "default": 10,
+      "maximum": 60,
+      "minimum": 1,
+      "title": "Connect timeout (s)",
+      "type": "integer",
+      "x-ui-group": "Advanced",
+      "x-ui-order": 90
+     },
+     "host": {
+      "maxLength": 253,
+      "minLength": 1,
+      "title": "Host",
+      "type": "string",
+      "x-ui-group": "Connection",
+      "x-ui-order": 10
+     },
+     "port": {
+      "default": 5432,
+      "maximum": 65535,
+      "minimum": 1,
+      "title": "Port",
+      "type": "integer",
+      "x-ui-group": "Connection",
+      "x-ui-order": 20
+     },
+     "database": {
+      "maxLength": 63,
+      "minLength": 1,
+      "title": "Database",
+      "type": "string",
+      "x-ui-group": "Connection",
+      "x-ui-order": 30
+     },
+     "username": {
+      "maxLength": 63,
+      "minLength": 1,
+      "title": "Username",
+      "type": "string",
+      "x-ui-group": "Authentication",
+      "x-ui-order": 10
+     },
+     "password": {
+      "anyOf": [
+       {
+        "format": "password",
+        "type": "string",
+        "writeOnly": true,
+        "x-secret": true
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Password",
+      "x-ui-group": "Authentication",
+      "x-ui-order": 20
+     },
+     "sslmode": {
+      "$ref": "#/$defs/SslMode",
+      "default": "verify-full",
+      "description": "verify-full is recommended; 'prefer' and 'disable' send credentials and data unencrypted when the server does not use TLS.",
+      "title": "TLS mode",
+      "x-ui-group": "TLS",
+      "x-ui-order": 10
+     },
+     "ca_certificate": {
+      "anyOf": [
+       {
+        "maxLength": 65536,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "PEM-encoded CA certificate used to verify the server.",
+      "title": "CA certificate (PEM)",
+      "x-ui-group": "TLS",
+      "x-ui-order": 30,
+      "x-ui-widget": "textarea"
+     },
+     "statement_timeout_s": {
+      "default": 30,
+      "maximum": 600,
+      "minimum": 1,
+      "title": "Statement timeout (s)",
+      "type": "integer",
+      "x-ui-group": "Advanced",
+      "x-ui-order": 10
+     }
+    },
+    "required": [
+     "host",
+     "database",
+     "username"
+    ],
+    "title": "PostgresConfig",
+    "type": "object",
+    "x-ui-groups": [
+     "Connection",
+     "Authentication",
+     "TLS",
+     "Advanced"
+    ]
+   },
+   "secret_fields": [
+    "password"
+   ],
+   "capabilities": [
+    {
+     "key": "connection.basic",
+     "title": "Connect and authenticate",
+     "description": "Establish an authenticated connection with the engine's native driver.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "connection.tls",
+     "title": "TLS",
+     "description": "Encrypted connections with certificate verification.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [
+      "Client certificates (mTLS) are not configurable yet."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "connection.timeouts",
+     "title": "Timeouts",
+     "description": "Connect and operation timeouts enforced by the driver or server.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "connection.read_only_session",
+     "title": "Server-enforced read-only session",
+     "description": "The engine itself rejects writes for DBChangeLab's session, regardless of the adapter.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [
+      "Read-only transactions still allow writes to temporary tables and side effects of functions that bypass the transaction (e.g. dblink to another server)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "connection.read_only_guard",
+     "title": "Adapter read-only guard",
+     "description": "The adapter refuses write operations before they reach the engine.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [
+      "Side effects of user-defined functions called from SELECT cannot be detected statically; the server-side read-only transaction rejects them."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "server.version",
+     "title": "Version detection",
+     "description": "Detect engine, version and flavour.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "server.health",
+     "title": "Health check",
+     "description": "Round-trip health check with latency.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "permissions.probe",
+     "title": "Permission detection",
+     "description": "Report what the connected account can do and what DBChangeLab features need.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "query.read",
+     "title": "Bounded read queries",
+     "description": "Run read-only queries/commands with row and time limits.",
+     "kind": "feature",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "connection.ssh_tunnel",
+     "title": "SSH tunnel",
+     "description": "Connect through an SSH bastion.",
+     "kind": "feature",
+     "planned_phase": 17,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 17)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "connection.cloud_auth",
+     "title": "Cloud IAM authentication",
+     "description": "AWS/GCP/Azure identity-based authentication.",
+     "kind": "feature",
+     "planned_phase": 16,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 16)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "metadata.discovery",
+     "title": "Metadata discovery",
+     "description": "Discover native objects.",
+     "kind": "feature",
+     "planned_phase": 3,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 3)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "schema.snapshot",
+     "title": "Schema snapshots",
+     "description": "Capture versioned snapshots.",
+     "kind": "feature",
+     "planned_phase": 3,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 3)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "schema.fingerprint",
+     "title": "Schema fingerprints",
+     "description": "Canonical fingerprints.",
+     "kind": "feature",
+     "planned_phase": 3,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 3)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "schema.diff",
+     "title": "Schema diff",
+     "description": "Compare snapshots.",
+     "kind": "feature",
+     "planned_phase": 3,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 3)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "change.parse",
+     "title": "Change parsing",
+     "description": "Parse migrations into change operations.",
+     "kind": "feature",
+     "planned_phase": 6,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 6)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "contracts.execute",
+     "title": "Data contracts",
+     "description": "Execute data contracts natively.",
+     "kind": "feature",
+     "planned_phase": 8,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 8)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "workload.capture",
+     "title": "Workload capture",
+     "description": "Read workload statistics.",
+     "kind": "feature",
+     "planned_phase": 9,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 9)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "plan.explain",
+     "title": "Query plans",
+     "description": "Native explain plans.",
+     "kind": "feature",
+     "planned_phase": 9,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 9)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "index.analysis",
+     "title": "Index analysis",
+     "description": "Index usage and redundancy.",
+     "kind": "feature",
+     "planned_phase": 9,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 9)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "experiment.isolation",
+     "title": "Isolated experiments",
+     "description": "Run experiments safely.",
+     "kind": "feature",
+     "planned_phase": 10,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 10)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "failure.injection",
+     "title": "Failure rehearsal",
+     "description": "Controlled failure scenarios.",
+     "kind": "feature",
+     "planned_phase": 11,
+     "level": "unsupported",
+     "limitations": [
+      "Not implemented yet (planned for roadmap phase 11)."
+     ],
+     "conditions": []
+    },
+    {
+     "key": "engine.transactions",
+     "title": "Transactions",
+     "description": "The engine supports multi-operation transactions with rollback.",
+     "kind": "engine",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [],
+     "conditions": []
+    },
+    {
+     "key": "engine.transactional_ddl",
+     "title": "Transactional DDL",
+     "description": "Schema changes can be rolled back inside a transaction.",
+     "kind": "engine",
+     "planned_phase": null,
+     "level": "supported",
+     "limitations": [
+      "Some commands cannot run inside a transaction block, e.g. CREATE INDEX CONCURRENTLY, VACUUM and ALTER SYSTEM."
+     ],
+     "conditions": []
+    }
+   ],
+   "verified_versions": [
+    "16.11"
+   ],
+   "enabled": true,
+   "disabled_reason": null
+  }
+ ]
+}

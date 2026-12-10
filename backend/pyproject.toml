@@ -94,17 +94,23 @@ source_modules = ["app"]
 forbidden_modules = [
     "psycopg", "psycopg2", "pymysql", "MySQLdb", "pymongo", "motor", "cassandra",
     "neo4j", "elasticsearch", "opensearchpy", "clickhouse_connect", "snowflake",
-    "oracledb", "pyodbc", "pymssql", "duckdb",
+    "oracledb", "pyodbc", "pymssql", "duckdb", "sqlite3",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Domain modules do not depend on the API composition layer"
 type = "forbidden"
-source_modules = ["app.auth", "app.organizations", "app.projects", "app.audit", "app.core"]
+source_modules = [
+    "app.auth", "app.organizations", "app.projects", "app.audit", "app.core", "app.vault",
+    "app.connections",
+]
 forbidden_modules = ["app.api", "app.main"]
 
 [[tool.importlinter.contracts]]
 name = "Core does not depend on domain modules"
 type = "forbidden"
 source_modules = ["app.core"]
-forbidden_modules = ["app.auth", "app.organizations", "app.projects", "app.audit", "app.jobs"]
+forbidden_modules = [
+    "app.auth", "app.organizations", "app.projects", "app.audit", "app.jobs", "app.vault",
+    "app.connections",
+]

@@ -1,11 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { z } from "zod";
 import {
   Button,
   Card,
-  EmptyState,
   ErrorBanner,
   Field,
   Input,
@@ -72,10 +71,20 @@ export function ProjectDetailPage() {
             <p className="text-sm text-slate-400">{p.description || "No description."}</p>
           )}
         </Card>
-        <EmptyState
-          title="No database connections or repositories"
-          description="Connecting databases (phase 2) and repositories (phase 4) is not implemented yet."
-        />
+        <Card className="p-4">
+          <h2 className="text-sm font-medium text-slate-300">Database connections</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Read-only connections to this project&apos;s databases.
+          </p>
+          <Link to={`/orgs/${orgId}/connections?project=${p.id}`}>
+            <Button variant="secondary" className="mt-3">
+              Manage connections
+            </Button>
+          </Link>
+          <p className="mt-4 text-xs text-slate-500">
+            Repository integration is planned for roadmap phase 4.
+          </p>
+        </Card>
       </div>
       {canDelete ? (
         <Card className="mt-6 border-rose-500/30 p-4">

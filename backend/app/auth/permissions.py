@@ -28,12 +28,29 @@ class Permission(StrEnum):
     PROJECT_UPDATE = "project.update"
     PROJECT_DELETE = "project.delete"
     AUDIT_READ = "audit.read"
+    CONNECTION_READ = "connection.read"
+    CONNECTION_TEST = "connection.test"
+    CONNECTION_MANAGE = "connection.manage"
+    # Creating or changing connections classified as production.
+    CONNECTION_MANAGE_PRODUCTION = "connection.manage_production"
 
 
-_VIEWER = frozenset({Permission.ORG_READ, Permission.MEMBERS_READ, Permission.PROJECT_READ})
-_ANALYST = _VIEWER
-_MAINTAINER = _ANALYST | {Permission.PROJECT_CREATE, Permission.PROJECT_UPDATE}
+_VIEWER = frozenset(
+    {
+        Permission.ORG_READ,
+        Permission.MEMBERS_READ,
+        Permission.PROJECT_READ,
+        Permission.CONNECTION_READ,
+    }
+)
+_ANALYST = _VIEWER | {Permission.CONNECTION_TEST}
+_MAINTAINER = _ANALYST | {
+    Permission.PROJECT_CREATE,
+    Permission.PROJECT_UPDATE,
+    Permission.CONNECTION_MANAGE,
+}
 _ADMIN = _MAINTAINER | {
+    Permission.CONNECTION_MANAGE_PRODUCTION,
     Permission.PROJECT_DELETE,
     Permission.MEMBERS_MANAGE,
     Permission.ORG_UPDATE,
@@ -43,7 +60,7 @@ _OWNER = _ADMIN
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.VIEWER: _VIEWER,
-    Role.ANALYST: _ANALYST,
+    Role.ANALYST: frozenset(_ANALYST),
     Role.MAINTAINER: frozenset(_MAINTAINER),
     Role.ADMIN: frozenset(_ADMIN),
     Role.OWNER: frozenset(_OWNER),

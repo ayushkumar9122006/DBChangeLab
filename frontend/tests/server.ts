@@ -15,6 +15,7 @@ export const ORG_ID = "0190a000-0000-7000-8000-0000000000aa";
 const allPermissions = [
   "audit.read", "members.manage", "members.read", "org.read", "org.update",
   "project.create", "project.delete", "project.read", "project.update",
+  "connection.read", "connection.test", "connection.manage", "connection.manage_production",
 ];
 
 export function org(role: string, permissions: string[] = allPermissions) {

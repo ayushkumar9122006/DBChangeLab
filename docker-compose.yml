@@ -16,6 +16,12 @@ x-backend-env: &backend-env
   DBCL_COOKIE_SECURE: ${DBCL_COOKIE_SECURE:-false}
   DBCL_LOG_LEVEL: ${DBCL_LOG_LEVEL:-INFO}
   DBCL_OTEL_EXPORTER_OTLP_ENDPOINT: ${DBCL_OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  # Key-encryption key for stored database credentials. The default is a well-known
+  # DEVELOPMENT key (refused when DBCL_ENVIRONMENT=production). Generate a real one with
+  #   python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"
+  DBCL_SECRETS_KEK: ${DBCL_SECRETS_KEK:-ZGJjaGFuZ2VsYWItaW5zZWN1cmUtZGV2LWtlay0zMmI=}  # gitleaks:allow
+  # Directories SQLite connections may read (inside the container). Empty disables SQLite.
+  DBCL_SQLITE_ALLOWED_DIRS: ${DBCL_SQLITE_ALLOWED_DIRS:-[]}
 
 services:
   postgres:

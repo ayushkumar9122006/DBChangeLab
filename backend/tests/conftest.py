@@ -9,7 +9,9 @@ row-level security is exercised exactly as in production.
 from __future__ import annotations
 
 import asyncio
+import base64
 import os
+import tempfile
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -31,7 +33,13 @@ TEST_DB_URL = os.environ.get(
 )
 TEST_REDIS_URL = os.environ.get("DBCL_TEST_REDIS_URL", "redis://localhost:6379/15")
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TABLES = "audit_events, user_sessions, projects, memberships, organizations, users"
+TABLES = (
+    "connection_secrets, database_connections, org_data_keys, audit_events, user_sessions, "
+    "projects, memberships, organizations, users"
+)
+# Per-session random key-encryption key for the tests.
+TEST_KEK = base64.b64encode(os.urandom(32)).decode()
+SQLITE_DIR = tempfile.mkdtemp(prefix="dbcl-test-sqlite-")
 
 
 async def _recreate_database(url: str) -> None:
@@ -66,6 +74,9 @@ def settings(migrated_database: str) -> Settings:
         cookie_secure=False,
         log_json=False,
         log_level="WARNING",
+        secrets_kek=TEST_KEK,  # type: ignore[arg-type]
+        sqlite_allowed_dirs=[SQLITE_DIR],
+        connection_test_timeout_s=20,
     )
 
 

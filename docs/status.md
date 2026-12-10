@@ -1,12 +1,12 @@
 # Implementation status
 
-Last updated: Phase 1 (2026-12-09). Only what is listed as **done** exists and is tested.
+Last updated: Phase 2 (2026-12-10). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Architecture and planning | Done (approved) |
-| 1 | Core foundation | **Done, awaiting review** |
-| 2 | Universal adapter foundation + PostgreSQL, MySQL, SQLite, MongoDB, Redis connectors | Not started |
+| 1 | Core foundation | Done (approved) |
+| 2 | Universal adapter foundation + PostgreSQL, MySQL, SQLite, MongoDB, Redis connectors | **Done, awaiting review** |
 | 3 | Discovery and schema intelligence | Not started |
 | 4 | Application source analysis, GitHub integration | Not started |
 | 5 | Application–database dependency graph | Not started |
@@ -41,9 +41,24 @@ Last updated: Phase 1 (2026-12-09). Only what is listed as **done** exists and i
 | Celery worker role | ✅ (`ping` task only) | n/a | ✅ |
 | Docker Compose stack, CI | ✅ | ✅ | Smoke-tested |
 
+## Phase 2 capabilities
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Adapter SDK: contract, capability catalogue (declared/proven/effective), JSON-Schema configs, normalised redacted errors | ✅ | n/a | ✅ unit |
+| Entry-point registry with per-adapter failure isolation | ✅ | ✅ catalogue | ✅ |
+| PostgreSQL 13–17, MySQL 8.0/8.4, SQLite, MongoDB 6.0–8.0, Redis 6.2–7.4 adapters (connect, TLS, timeouts, read-only enforcement, version, health, permission probe, bounded reads) | ✅ | ✅ | ✅ conformance against real containers |
+| SSRF policy (metadata/link-local ranges blocked) and SQLite directory allow-list | ✅ | n/a | ✅ |
+| Project-scoped connections with environment classes; production connections need admin | ✅ | ✅ | ✅ |
+| Envelope encryption of credentials (per-org data keys, AES-256-GCM, KEK rotation support) | ✅ | ✅ write-only fields | ✅ |
+| Connection tests (saved and unsaved) with results stored and audited | ✅ | ✅ | ✅ |
+| Generated support matrix and verified versions from conformance evidence | ✅ | ✅ shown per adapter | CI job |
+
 ## Not implemented yet (by design, later phases)
 
-Database connections and connectors, schema discovery, source analysis, dependency graph,
+Schema discovery and snapshots (Phase 3), SSH tunnels, cloud IAM authentication, client
+certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, automated
+KEK re-wrapping, MariaDB verification, source analysis, dependency graph,
 migration analysis, compatibility, data contracts, workloads, experiments, failure rehearsal,
 risk, verification, Change Passports, GitHub integration, AI assistant, email invitations,
 password reset, GitHub/OIDC sign-in, user-visible background job tracking, object storage,

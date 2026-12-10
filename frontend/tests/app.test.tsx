@@ -24,8 +24,9 @@ describe("application shell", () => {
     renderAt(`/orgs/${ORG_ID}`);
     const nav = await screen.findByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Projects" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: /Database Connections/ })).toBeNull();
-    const planned = within(nav).getByText("Database Connections").closest("[aria-disabled]");
+    expect(within(nav).getByRole("link", { name: "Database Connections" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: /Database Explorer/ })).toBeNull();
+    const planned = within(nav).getByText("Database Explorer").closest("[aria-disabled]");
     expect(planned).toHaveAttribute("aria-disabled", "true");
   });
 

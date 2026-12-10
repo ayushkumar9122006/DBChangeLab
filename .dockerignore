@@ -10,3 +10,5 @@
 !.env.example
 .git
 docs
+connectors/tests
+connectors/build

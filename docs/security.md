@@ -1,4 +1,4 @@
-# Security model (as implemented in Phase 1)
+# Security model (as implemented in Phase 2)
 
 This document describes controls that exist in the code today. Planned controls from the Phase 0
 architecture (secret encryption for database credentials, connector read-only enforcement,
@@ -83,16 +83,43 @@ in production. Containers run as non-root users; host ports bind to `127.0.0.1`.
 CI runs `pip-audit` on locked Python dependencies, `pnpm audit` on production JavaScript
 dependencies, and gitleaks secret scanning over the git history.
 
-## Known gaps (Phase 1)
+## External database connections (Phase 2)
+
+- **Credentials:** envelope encryption (ADR 0014). Secrets are write-only in the API, never
+  logged, never in audit details (only field names), never in test results or error messages
+  (adapter errors are redacted against the known secret values). Changing a connection's
+  target settings requires re-entering every stored secret in the same request, so stored
+  credentials can never be redirected to another host.
+- **Read-only sessions:** layered server-side and client-side protection (ADR 0016); write
+  modes do not exist yet.
+- **SSRF:** before connecting, the host is resolved and refused if any address falls in
+  `DBCL_CONNECTION_BLOCKED_NETWORKS` (default: link-local incl. cloud metadata `169.254.0.0/16`,
+  `fe80::/10`, AWS IPv6 metadata, `0.0.0.0/8`). Private ranges stay allowed because internal
+  databases are the normal case; operators can block more. Known limitation: the driver resolves
+  the name again, so DNS rebinding between the check and the connection is not prevented.
+- **SQLite:** disabled unless `DBCL_SQLITE_ALLOWED_DIRS` is set; paths are resolved (symlinks
+  included) and must stay inside an allowed directory; `ATTACH` and extension loading are denied.
+- **Authorization:** viewers read connections; analysts can also test; maintainers manage
+  non-production connections; only admins/owners can create, change or delete production ones.
+  Connection tests are rate limited per organization and per user.
+- **Resource limits:** bounded thread pool, overall test deadline, driver connect and operation
+  timeouts, row limits on reads.
+- **TLS:** verify-full / verify_identity are the defaults; weaker modes are labelled in the form
+  and an unencrypted connection lowers the effective `connection.tls` capability.
+
+## Known gaps (Phase 2)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.
 - No session listing UI (sessions can be revoked all at once).
 - Rate limits are fixed-window per process configuration; no global abuse detection.
 - Registration is open; there is no invitation-only mode yet.
-- Planned for later phases: envelope encryption of external database credentials (Phase 2),
-  connector read-only enforcement (Phase 2), environment classes and production safety guards
-  for experiments (Phases 10–11), GitHub App least-privilege integration (Phase 4).
+- KEK rotation keeps old keys for unwrapping but does not re-wrap existing data keys yet; no
+  cloud KMS provider yet.
+- No client-certificate (mTLS) authentication for external databases yet.
+- DNS rebinding is not mitigated by the host policy (see above).
+- Planned for later phases: production safety guards for experiments (Phases 10–11), GitHub App
+  least-privilege integration (Phase 4).
 
 ## Reporting a vulnerability
 

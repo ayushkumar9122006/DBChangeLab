@@ -37,6 +37,29 @@ cd backend && uv run pytest -q -m unit
 | `test_platform.py` | Problem-details errors, request ids, security headers, health/readiness, **every route is either explicitly public or requires authentication/permission** |
 | `test_infra_integrations.py` | Redis rate limiter against real Redis; Celery task registration |
 
+## Connectors (`connectors/tests`)
+
+- `tests/unit`: SDK behaviour without databases (guards, policies, configs, registry, redaction).
+- `tests/conformance`: one shared suite run against **real** instances of every claimed engine
+  version (PostgreSQL 13–17, MySQL 8.0/8.4, MongoDB 6.0/7.0/8.0, Redis 6.2/7.2/7.4, SQLite):
+  connection and version, TLS with a verified certificate and with a wrong CA, normalised and
+  redacted authentication errors, connect and operation timeouts, reads, the adapter guard,
+  server-side read-only enforcement with the guard bypassed, the permission probe, effective
+  capabilities never exceeding declared ones, and engine traits (transactional DDL etc.).
+  Each test records the capabilities it proves; the evidence drives the support matrix.
+
+```bash
+connectors/tests/containers/gen-certs.sh
+```
+
+```bash
+docker compose -f connectors/tests/containers/compose.yml up -d --wait
+```
+
+```bash
+cd connectors && uv run pytest
+```
+
 ## Frontend (`frontend/tests`)
 
 Vitest + Testing Library, with the API mocked at the network level by MSW (the real API client,

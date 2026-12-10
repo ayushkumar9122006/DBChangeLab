@@ -2,3 +2,22 @@
 
 Short records of decisions approved in Phase 0 or taken during implementation.
 New decisions get the next number; superseded records are kept and marked.
+
+| ADR | Decision |
+|---|---|
+| [0001](0001-licence.md) | Licence |
+| [0002](0002-background-jobs.md) | Background jobs |
+| [0003](0003-synchronous-adapter-contract.md) | Synchronous adapter contract |
+| [0004](0004-connectors-as-a-separate-package.md) | Connectors as a separate package |
+| [0005](0005-authentication.md) | Authentication |
+| [0006](0006-tenant-isolation.md) | Tenant isolation |
+| [0007](0007-python-baseline.md) | Python baseline |
+| [0008](0008-tooling.md) | Tooling |
+| [0009](0009-charts.md) | Charts |
+| [0010](0010-ai-provider.md) | AI provider |
+| [0011](0011-api-process.md) | API process |
+| [0012](0012-commit-before-response.md) | Commit before response |
+| [0013](0013-capability-model.md) | Three-layer capability model |
+| [0014](0014-envelope-encryption.md) | Envelope encryption of credentials |
+| [0015](0015-connection-tests-in-api.md) | Connection tests in the API, outside request transactions |
+| [0016](0016-read-only-layers.md) | Layered read-only protection |

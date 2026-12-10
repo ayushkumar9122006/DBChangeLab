@@ -14,12 +14,15 @@ from app.api.content_type import JsonContentTypeMiddleware
 from app.api.errors import install_error_handlers
 from app.api.health import router as health_router
 from app.api.router import api_v1
-from app.core.config import Settings, get_settings
+from app.connections.runner import ConnectorRuntime
+from app.core.config import INSECURE_DEV_KEK, Settings, get_settings
 from app.core.db import Database
 from app.core.ratelimit import MemoryRateLimiter, RateLimiter, RedisRateLimiter
 from app.observability.logging import configure_logging, get_logger
 from app.observability.middleware import RequestContextMiddleware
 from app.observability.telemetry import configure_tracing
+from app.vault.crypto import provider_from_settings
+from app.vault.service import Vault
 
 log = get_logger(__name__)
 
@@ -36,12 +39,37 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if settings.rate_limit_backend == "redis"
             else MemoryRateLimiter()
         )
+        runtime = ConnectorRuntime(settings)
         app.state.database = database
         app.state.rate_limiter = limiter
-        log.info("startup", environment=settings.environment, version=__version__)
+        app.state.connector_runtime = runtime
+        app.state.vault = Vault(
+            provider_from_settings(
+                settings.secrets_kek.get_secret_value() if settings.secrets_kek else None,
+                settings.secrets_kek_id,
+                settings.secrets_previous_keks.get_secret_value()
+                if settings.secrets_previous_keks
+                else None,
+            )
+        )
+        adapters = {r.id: r.status for r in runtime.registry.all()}
+        log.info(
+            "startup",
+            environment=settings.environment,
+            version=__version__,
+            adapters=adapters,
+            secret_storage=app.state.vault.configured,
+        )
+        if settings.secrets_kek and settings.secrets_kek.get_secret_value() == INSECURE_DEV_KEK:
+            log.warning(
+                "insecure_development_kek",
+                detail="DBCL_SECRETS_KEK is the "
+                "well-known development key; never use it outside local development",
+            )
         try:
             yield
         finally:
+            runtime.shutdown()
             await limiter.close()
             await database.dispose()
             log.info("shutdown")
