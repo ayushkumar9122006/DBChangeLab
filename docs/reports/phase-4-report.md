@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-10
 - **Status:** Complete, awaiting review. Phase 5 has not been started.
-- **Commits:** `d52458b`, `290693d`, `2c429af`, `314a5fe`, `bd292de`, `b715bfc` and the commit that adds this report
+- **Commits:** `d52458b`, `290693d`, `2c429af`, `314a5fe`, `bd292de`, `b715bfc`, `c8cf3e3` (fixes and this report)
   (branch `claude/lucid-einstein-983j6t`).
 
 ## 1. What was implemented
@@ -125,7 +125,7 @@ Performance (manual, not a benchmark):
 
 | Integration | Evidence | Caveat |
 |---|---|---|
-| GitHub REST API + archive download, public repository | The live backend test scans this repository through api.github.com and codeload.github.com. CI runs it on GitHub's runners **anonymously**; it passed in run 48595046342. | In this development sandbox the egress proxy authenticates requests to GitHub on its own. The live test run here therefore proves the protocol, archive handling and analysis, but not anonymous access. Anonymous access is proved by CI and by the walkthrough below. |
+| GitHub REST API + archive download, public repository | The live backend test scans this repository through api.github.com and codeload.github.com. CI runs it on GitHub's runners **anonymously**; it passed in runs 48595046342 and 48605467415. | In this development sandbox the egress proxy authenticates requests to GitHub on its own. The live test run here therefore proves the protocol, archive handling and analysis, but not anonymous access. Anonymous access is proved by CI and by the walkthrough below. |
 | Anonymous access from the Compose stack | In CI's Compose smoke test: added and scanned this repository anonymously, 301 findings. Locally, the containers' anonymous requests reached GitHub but hit the shared egress IP's exhausted quota. The UI showed "GitHub API rate limit reached. Try again in about 15 minute(s)." | For the local browser walkthrough, the api and worker containers were run on the host network through this sandbox's egress proxy, which authenticates to GitHub. The application still sent no credentials. |
 | GitHub rate limiting | Observed for real: 403 with `x-ratelimit-remaining: 0`. The API returned a clear 503, and the retry logic was fixed (see section 4). | — |
 | GitHub App (private repositories) | **Not verified against real GitHub.** Tested against a protocol-level fake that verifies the RS256 app JWT, the token-scoping request body, the OAuth code exchange, `/user/installations` and the no-token archive redirect. | Verifying it needs a registered GitHub App with its private key and client secret. This is the user's decision; no App was registered. |
@@ -186,7 +186,7 @@ Application–database dependency graph:
 
 ## 10. CI
 
-GitHub Actions run 48595046342 on commit `b715bfc`: **all 10 jobs passed**.
+GitHub Actions run 48605467415 on commit `c8cf3e3` (the code reviewed here, including the walkthrough fixes): **all 10 jobs passed**. The previous run, 48595046342 on `b715bfc`, also passed.
 
 - Connectors SDK (3.12, 3.13), Source analysis (3.12, 3.13), Backend (3.12, 3.13), Frontend.
 - Connector conformance against real databases; dependency and secret scanning.
