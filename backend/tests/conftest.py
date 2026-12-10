@@ -37,7 +37,8 @@ BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLES = (
     "connection_secrets, database_connections, org_data_keys, audit_events, user_sessions, "
     "projects, memberships, organizations, users, schema_objects, schema_snapshots, "
-    "background_jobs"
+    "background_jobs, source_facts, source_components, source_files, source_scans, "
+    "source_repositories, github_installations"
 )
 # Per-session random key-encryption key for the tests.
 TEST_KEK = base64.b64encode(os.urandom(32)).decode()

@@ -23,11 +23,15 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http>=1.25",
     "opentelemetry-instrumentation-fastapi>=0.46b0",
     "cryptography>=43",
+    "httpx>=0.27",
+    "pyjwt>=2.9",
     "dbchangelab-connectors[group1]",
+    "dbchangelab-analysis",
 ]
 
 [tool.uv.sources]
 dbchangelab-connectors = { workspace = true }
+dbchangelab-analysis = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -72,6 +76,10 @@ ignore = ["PLR0913", "PLR0917", "PLR2004", "PLC0415", "S101", "RUF012"]
 "tests/**" = ["S105", "S106", "PLR0915"]
 "alembic/**" = ["E501", "S608"]
 "app/core/ids.py" = ["PLW0603"]
+# Table names in these queries are fixed constants of the test module; fixtures are long literals.
+"tests/test_source.py" = ["E501", "S608", "ASYNC240"]
+# Long argument lists are kept on one line per call inside "fmt: skip" blocks.
+"app/source/*.py" = ["E501", "PLR0911", "PLR0912", "PLR0915"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -98,11 +106,20 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "Source analysis never uses database connectors (code is analysed, not executed)"
+type = "forbidden"
+source_modules = ["app.source", "dbchangelab_analysis"]
+forbidden_modules = ["dbchangelab_connectors", "app.connections"]
+# The scan router reaches the shared job dispatcher (which imports every executor); the
+# contract is that source-analysis code itself never imports connector code.
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "Domain modules do not depend on the API composition layer"
 type = "forbidden"
 source_modules = [
     "app.auth", "app.organizations", "app.projects", "app.audit", "app.core", "app.vault",
-    "app.connections",
+    "app.connections", "app.source",
 ]
 forbidden_modules = ["app.api", "app.main"]
 

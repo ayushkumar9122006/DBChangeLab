@@ -15,11 +15,13 @@ WORKDIR /src
 COPY pyproject.toml uv.lock ./
 COPY backend/pyproject.toml backend/README.md backend/
 COPY connectors/pyproject.toml connectors/README.md connectors/
+COPY analysis/pyproject.toml analysis/README.md analysis/
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; \
     uv sync --frozen --no-dev --package dbchangelab-backend --no-install-workspace
 COPY backend/ backend/
 COPY connectors/src connectors/src
+COPY analysis/src analysis/src
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; \
     uv sync --frozen --no-dev --package dbchangelab-backend --no-editable

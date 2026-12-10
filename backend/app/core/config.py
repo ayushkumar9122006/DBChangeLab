@@ -102,6 +102,55 @@ class Settings(BaseSettings):
         120, ge=10, description="A running job without heartbeat for this long may be resumed."
     )
 
+    # Source analysis (repository scans, background jobs)
+    github_api_url: str = Field(
+        "https://api.github.com",
+        description="GitHub REST API base URL (GitHub Enterprise: <host>/api/v3).",
+    )
+    github_web_url: str = Field("https://github.com", description="GitHub web URL (OAuth, links).")
+    github_app_id: str | None = Field(
+        None, description="GitHub App id; enables private repositories."
+    )
+    github_app_slug: str | None = Field(
+        None, description="GitHub App URL name (installation link)."
+    )
+    github_app_private_key: SecretStr | None = Field(
+        None, description="GitHub App private key (PEM). Use DBCL_GITHUB_APP_PRIVATE_KEY_FILE."
+    )
+    github_app_client_id: str | None = Field(
+        None, description="GitHub App OAuth client id (verifies who installed the app)."
+    )
+    github_app_client_secret: SecretStr | None = None
+    github_request_timeout_s: float = Field(30.0, gt=0, le=300)
+    source_scan_timeout_s: int = Field(
+        900, ge=30, le=7200, description="Upper bound for one fetch-and-analyse attempt."
+    )
+    source_scan_max_attempts: int = Field(3, ge=1, le=10)
+    source_scan_retry_base_s: int = Field(30, ge=1, le=3600)
+    source_scan_rate_per_hour: int = Field(30, ge=1)
+    source_archive_max_bytes: int = Field(
+        200_000_000, ge=1_000_000, description="Largest compressed repository archive accepted."
+    )
+    source_extract_max_bytes: int = Field(
+        1_000_000_000, ge=1_000_000, description="Largest total size of extracted files."
+    )
+    source_extract_max_files: int = Field(200_000, ge=100)
+    source_max_files: int = Field(20_000, ge=100, description="Source files analysed per scan.")
+    source_max_file_bytes: int = Field(1_000_000, ge=10_000)
+    source_work_dir: str | None = Field(
+        None, description="Scratch directory for checkouts (deleted after each scan)."
+    )
+
+    @property
+    def github_app_configured(self) -> bool:
+        return bool(
+            self.github_app_id
+            and self.github_app_slug
+            and self.github_app_private_key
+            and self.github_app_client_id
+            and self.github_app_client_secret
+        )
+
     @model_validator(mode="before")
     @classmethod
     def _read_file_secrets(cls, data: object) -> object:

@@ -37,6 +37,14 @@ class Permission(StrEnum):
     SCHEMA_SNAPSHOT = "schema.snapshot"
     # Delete stored snapshots.
     SCHEMA_DELETE = "schema.delete"
+    # Read repositories and source scan results (code facts, paths, line numbers).
+    SOURCE_READ = "source.read"
+    # Start source scans of registered repositories.
+    SOURCE_SCAN = "source.scan"
+    # Register, change and remove repositories in a project.
+    REPOSITORY_MANAGE = "repository.manage"
+    # Link and unlink GitHub App installations for the organization.
+    GITHUB_MANAGE = "github.manage"
 
 
 _VIEWER = frozenset(
@@ -45,16 +53,23 @@ _VIEWER = frozenset(
         Permission.MEMBERS_READ,
         Permission.PROJECT_READ,
         Permission.CONNECTION_READ,
+        Permission.SOURCE_READ,
     }
 )
-_ANALYST = _VIEWER | {Permission.CONNECTION_TEST, Permission.SCHEMA_SNAPSHOT}
+_ANALYST = _VIEWER | {
+    Permission.CONNECTION_TEST,
+    Permission.SCHEMA_SNAPSHOT,
+    Permission.SOURCE_SCAN,
+}
 _MAINTAINER = _ANALYST | {
     Permission.PROJECT_CREATE,
     Permission.PROJECT_UPDATE,
     Permission.CONNECTION_MANAGE,
     Permission.SCHEMA_DELETE,
+    Permission.REPOSITORY_MANAGE,
 }
 _ADMIN = _MAINTAINER | {
+    Permission.GITHUB_MANAGE,
     Permission.CONNECTION_MANAGE_PRODUCTION,
     Permission.PROJECT_DELETE,
     Permission.MEMBERS_MANAGE,

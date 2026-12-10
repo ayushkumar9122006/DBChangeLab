@@ -11,6 +11,7 @@ MODEL_MODULES = (
     "app.connections.models",
     "app.jobs.models",
     "app.snapshots.models",
+    "app.source.models",
 )
 
 

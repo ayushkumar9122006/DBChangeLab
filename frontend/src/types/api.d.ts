@@ -188,6 +188,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Github Status */
+        get: operations["github_status_api_v1_organizations__org_id__github_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/github/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Install
+         * @description URL of GitHub's installation page. GitHub returns to the app's setup URL with
+         *     ``installation_id``, ``code`` and ``state``; post those to ``/github/installations``.
+         */
+        post: operations["start_install_api_v1_organizations__org_id__github_install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/github/installations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Installations */
+        get: operations["list_installations_api_v1_organizations__org_id__github_installations_get"];
+        put?: never;
+        /**
+         * Link Installation
+         * @description Link an installation after verifying (1) the signed state was issued to this user
+         *     for this organization and (2) the user's GitHub authorization can see the installation.
+         */
+        post: operations["link_installation_api_v1_organizations__org_id__github_installations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/github/installations/{installation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink Installation
+         * @description Unlink the installation from this organization. Repositories using it stay
+         *     registered but cannot be scanned until relinked. (Uninstalling the app itself is
+         *     done on GitHub.)
+         */
+        delete: operations["unlink_installation_api_v1_organizations__org_id__github_installations__installation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/github/installations/{installation_id}/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Installation Repositories */
+        get: operations["installation_repositories_api_v1_organizations__org_id__github_installations__installation_id__repositories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/jobs": {
         parameters: {
             query?: never;
@@ -385,6 +484,162 @@ export interface paths {
         put?: never;
         /** Test Saved Connection */
         post: operations["test_saved_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Repositories */
+        get: operations["list_repositories_api_v1_organizations__org_id__projects__project_id__repositories_get"];
+        put?: never;
+        /**
+         * Add Repository
+         * @description Register a GitHub repository. Its metadata is checked on GitHub first: with
+         *     ``access: public`` the repository must be public; private repositories need a linked
+         *     GitHub App installation that includes them.
+         */
+        post: operations["add_repository_api_v1_organizations__org_id__projects__project_id__repositories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/repositories/{repository_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Repository */
+        get: operations["get_repository_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Repository
+         * @description Remove the repository and every stored scan of it.
+         */
+        delete: operations["delete_repository_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Repository */
+        patch: operations["update_repository_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/repositories/{repository_id}/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scans */
+        get: operations["list_scans_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__scans_get"];
+        put?: never;
+        /**
+         * Start Scan
+         * @description Start a background job that fetches the repository at ``ref`` (default branch if
+         *     omitted), analyses it and stores the results. An active scan of the same repository is
+         *     returned instead of starting another one.
+         */
+        post: operations["start_scan_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__scans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/scans/{scan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scan */
+        get: operations["get_scan_api_v1_organizations__org_id__projects__project_id__scans__scan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/scans/{scan_id}/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Components */
+        get: operations["list_components_api_v1_organizations__org_id__projects__project_id__scans__scan_id__components_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/scans/{scan_id}/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Facts */
+        get: operations["list_facts_api_v1_organizations__org_id__projects__project_id__scans__scan_id__facts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/scans/{scan_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Files */
+        get: operations["list_files_api_v1_organizations__org_id__projects__project_id__scans__scan_id__files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/scans/{scan_id}/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Targets
+         * @description Every table, collection, key pattern or unresolved model the code refers to.
+         */
+        get: operations["list_targets_api_v1_organizations__org_id__projects__project_id__scans__scan_id__targets_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -613,6 +868,34 @@ export interface components {
              */
             verified_on?: string[];
         };
+        /** ComponentOut */
+        ComponentOut: {
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Certainty */
+            certainty: string;
+            /**
+             * Fact Count
+             * @default 0
+             */
+            fact_count: number;
+            /** Framework */
+            framework: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Language */
+            language: string;
+            location: components["schemas"]["LocationOut"];
+            /** Name */
+            name: string;
+        };
         /** ConnectionCreate */
         ConnectionCreate: {
             /** Adapter Id */
@@ -778,10 +1061,121 @@ export interface components {
          * @enum {string}
          */
         EnvironmentClass: "development" | "test" | "staging" | "production";
+        /** FactOut */
+        FactOut: {
+            /** Certainty */
+            certainty: string;
+            /** Component Id */
+            component_id: string | null;
+            /** Detector */
+            detector: string;
+            /** Dialect */
+            dialect: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            location: components["schemas"]["LocationOut"];
+            /** Operation */
+            operation: string;
+            /** Query */
+            query: string | null;
+            /** Query Sha256 */
+            query_sha256: string | null;
+            /** Reason */
+            reason: string;
+            target: components["schemas"]["TargetOut"];
+        };
+        /** FileOut */
+        FileOut: {
+            /** Error Nodes */
+            error_nodes: number;
+            /** Language */
+            language: string;
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string | null;
+            /** Size */
+            size: number;
+            /** Status */
+            status: string;
+        };
+        /** GithubStatusOut */
+        GithubStatusOut: {
+            /**
+             * App Configured
+             * @description A GitHub App is configured for private repositories.
+             */
+            app_configured: boolean;
+            /** App Slug */
+            app_slug?: string | null;
+            /**
+             * Public Repositories
+             * @description Public GitHub repositories can always be scanned anonymously.
+             * @default true
+             */
+            public_repositories: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** InstallStartOut */
+        InstallStartOut: {
+            /**
+             * Url
+             * @description GitHub page that installs the app; returns to the setup URL.
+             */
+            url: string;
+        };
+        /** InstallationLinkIn */
+        InstallationLinkIn: {
+            /**
+             * Code
+             * @description OAuth code from the callback
+             */
+            code: string;
+            /** Installation Id */
+            installation_id: number;
+            /** State */
+            state: string;
+        };
+        /** InstallationOut */
+        InstallationOut: {
+            /** Account Login */
+            account_login: string;
+            /** Account Type */
+            account_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Installation Id */
+            installation_id: number;
+            /** Permissions */
+            permissions: {
+                [key: string]: string;
+            };
+            /** Repository Selection */
+            repository_selection: string;
+        };
+        /** InstallationRepoOut */
+        InstallationRepoOut: {
+            /** Default Branch */
+            default_branch: string;
+            /** Full Name */
+            full_name: string;
+            /** Private */
+            private: boolean;
         };
         /** JobOut */
         JobOut: {
@@ -848,6 +1242,22 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+        /** LocationOut */
+        LocationOut: {
+            /** End Line */
+            end_line: number;
+            /** Line */
+            line: number;
+            /** Path */
+            path: string;
+            /** Symbol */
+            symbol: string | null;
+            /**
+             * Url
+             * @description Link to the lines on GitHub at the scanned commit
+             */
+            url: string;
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -961,10 +1371,24 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[ComponentOut] */
+        Page_ComponentOut_: {
+            /** Items */
+            items: components["schemas"]["ComponentOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[ConnectionOut] */
         Page_ConnectionOut_: {
             /** Items */
             items: components["schemas"]["ConnectionOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[FactOut] */
+        Page_FactOut_: {
+            /** Items */
+            items: components["schemas"]["FactOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -982,6 +1406,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[ScanOut] */
+        Page_ScanOut_: {
+            /** Items */
+            items: components["schemas"]["ScanOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[SnapshotOut] */
         Page_SnapshotOut_: {
             /** Items */
@@ -993,7 +1424,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage";
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -1054,11 +1485,211 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** RepositoryCreate */
+        RepositoryCreate: {
+            /**
+             * Access
+             * @default public
+             * @enum {string}
+             */
+            access: "public" | "github_app";
+            /**
+             * Installation Id
+             * @description Linked installation (required for access 'github_app')
+             */
+            installation_id?: string | null;
+            /**
+             * Repository
+             * @description 'owner/name' or a github.com URL
+             */
+            repository: string;
+            /**
+             * Store Query Text
+             * @description Store the text of SQL queries found in the code (clipped, credentials redacted). Off by default: only hashes, paths and line numbers are stored.
+             * @default false
+             */
+            store_query_text: boolean;
+        };
+        /** RepositoryOut */
+        RepositoryOut: {
+            /** Access */
+            access: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Default Branch */
+            default_branch: string;
+            /** Full Name */
+            full_name: string;
+            /** Html Url */
+            html_url: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Installation Id */
+            installation_id: string | null;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Private */
+            private: boolean;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Provider */
+            provider: string;
+            /** Store Query Text */
+            store_query_text: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** RepositoryUpdate */
+        RepositoryUpdate: {
+            /** Default Branch */
+            default_branch?: string | null;
+            /** Store Query Text */
+            store_query_text?: boolean | null;
+        };
         /**
          * Role
          * @enum {string}
          */
         Role: "owner" | "admin" | "maintainer" | "analyst" | "viewer";
+        /** ScanDetailOut */
+        ScanDetailOut: {
+            /** Analyzer Version */
+            analyzer_version: string;
+            /** Archive Sha256 */
+            archive_sha256: string;
+            /** Commit Sha */
+            commit_sha: string;
+            /** Complete */
+            complete: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Dependencies */
+            dependencies: {
+                [key: string]: unknown;
+            }[];
+            /** Detectors */
+            detectors: {
+                [key: string]: string;
+            };
+            /** Diagnostics */
+            diagnostics: {
+                [key: string]: unknown;
+            }[];
+            /** Duration Ms */
+            duration_ms: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Languages */
+            languages: {
+                [key: string]: number;
+            };
+            /** Limitations */
+            limitations: string[];
+            /** Migrations */
+            migrations: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Query Text Stored */
+            query_text_stored: boolean;
+            /** Ref */
+            ref: string;
+            /**
+             * Repository Id
+             * Format: uuid
+             */
+            repository_id: string;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+        };
+        /** ScanOut */
+        ScanOut: {
+            /** Analyzer Version */
+            analyzer_version: string;
+            /** Archive Sha256 */
+            archive_sha256: string;
+            /** Commit Sha */
+            commit_sha: string;
+            /** Complete */
+            complete: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Detectors */
+            detectors: {
+                [key: string]: string;
+            };
+            /** Duration Ms */
+            duration_ms: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Languages */
+            languages: {
+                [key: string]: number;
+            };
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Query Text Stored */
+            query_text_stored: boolean;
+            /** Ref */
+            ref: string;
+            /**
+             * Repository Id
+             * Format: uuid
+             */
+            repository_id: string;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+        };
+        /** ScanRequest */
+        ScanRequest: {
+            /**
+             * Ref
+             * @description Branch, tag or commit; default branch if omitted
+             */
+            ref?: string | null;
+        };
         /** SchemaObjectOut */
         SchemaObjectOut: {
             /** Children */
@@ -1237,6 +1868,43 @@ export interface components {
              * @default 1000
              */
             sample_keys: number;
+        };
+        /** TargetOut */
+        TargetOut: {
+            /** Engine */
+            engine: string | null;
+            /** Family */
+            family: string;
+            /** Fields */
+            fields: string[];
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * TargetSummaryOut
+         * @description One database object the code refers to, with counts per operation.
+         */
+        TargetSummaryOut: {
+            /** Certainty */
+            certainty: {
+                [key: string]: number;
+            };
+            /** Components */
+            components: number;
+            /** Engine */
+            engine: string | null;
+            /** Family */
+            family: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Operations */
+            operations: {
+                [key: string]: number;
+            };
         };
         /** UnsavedConnectionTest */
         UnsavedConnectionTest: {
@@ -1608,6 +2276,196 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    github_status_api_v1_organizations__org_id__github_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_install_api_v1_organizations__org_id__github_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallStartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_installations_api_v1_organizations__org_id__github_installations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_installation_api_v1_organizations__org_id__github_installations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallationLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_installation_api_v1_organizations__org_id__github_installations__installation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    installation_repositories_api_v1_organizations__org_id__github_installations__installation_id__repositories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationRepoOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2252,6 +3110,434 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_repositories_api_v1_organizations__org_id__projects__project_id__repositories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_repository_api_v1_organizations__org_id__projects__project_id__repositories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepositoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_repository_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                repository_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_repository_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                repository_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_repository_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                repository_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepositoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scans_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__scans_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                repository_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ScanOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_scan_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__scans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                repository_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ScanRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scan_api_v1_organizations__org_id__projects__project_id__scans__scan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                scan_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_components_api_v1_organizations__org_id__projects__project_id__scans__scan_id__components_get: {
+        parameters: {
+            query?: {
+                kind?: ("endpoint" | "job" | "orm_model" | "connection" | "migration") | null;
+                q?: string | null;
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                scan_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ComponentOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_facts_api_v1_organizations__org_id__projects__project_id__scans__scan_id__facts_get: {
+        parameters: {
+            query?: {
+                target?: string | null;
+                target_kind?: ("table" | "collection" | "key_pattern" | "model") | null;
+                operation?: ("read" | "write" | "delete" | "ddl" | "maps" | "unknown") | null;
+                certainty?: ("exact" | "inferred" | "uncertain") | null;
+                component_id?: string | null;
+                path?: string | null;
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                scan_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FactOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_files_api_v1_organizations__org_id__projects__project_id__scans__scan_id__files_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                scan_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_targets_api_v1_organizations__org_id__projects__project_id__scans__scan_id__targets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                scan_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetSummaryOut"][];
                 };
             };
             /** @description Validation Error */

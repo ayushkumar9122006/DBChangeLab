@@ -7,6 +7,7 @@ from app.jobs.router import router as jobs_router
 from app.organizations.router import router as organizations_router
 from app.projects.router import router as projects_router
 from app.snapshots.router import router as snapshots_router
+from app.source.router import router as source_router
 
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(auth_router)
@@ -14,6 +15,7 @@ api_v1.include_router(organizations_router)
 api_v1.include_router(projects_router)
 api_v1.include_router(connections_router)
 api_v1.include_router(snapshots_router)
+api_v1.include_router(source_router)
 api_v1.include_router(jobs_router)
 api_v1.include_router(audit_router)
 
