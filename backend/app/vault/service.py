@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings
 from app.core.errors import ServiceUnavailable
 from app.core.ids import uuid7
 from app.vault.crypto import KEY_BYTES, KeyProvider, open_sealed, seal
@@ -95,3 +96,17 @@ class Vault:
         if not isinstance(value, dict):
             raise ValueError("unexpected secret payload")
         return {str(k): str(v) for k, v in value.items()}
+
+
+def vault_from_settings(settings: Settings) -> Vault:
+    from app.vault.crypto import provider_from_settings
+
+    return Vault(
+        provider_from_settings(
+            settings.secrets_kek.get_secret_value() if settings.secrets_kek else None,
+            settings.secrets_kek_id,
+            settings.secrets_previous_keks.get_secret_value()
+            if settings.secrets_previous_keks
+            else None,
+        )
+    )

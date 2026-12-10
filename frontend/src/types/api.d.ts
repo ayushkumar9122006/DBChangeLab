@@ -188,6 +188,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Jobs */
+        get: operations["list_jobs_api_v1_organizations__org_id__jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job_api_v1_organizations__org_id__jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Job
+         * @description Cancel a queued job at once; a running job stops at its next checkpoint.
+         */
+        post: operations["cancel_job_api_v1_organizations__org_id__jobs__job_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/members": {
         parameters: {
             query?: never;
@@ -298,6 +352,28 @@ export interface paths {
         patch: operations["update_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__patch"];
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Capture Snapshot
+         * @description Start a background job that discovers the database's metadata and stores a
+         *     versioned snapshot. If a snapshot job for the connection is already queued or
+         *     running, that job is returned instead of starting another one.
+         */
+        post: operations["capture_snapshot_api_v1_organizations__org_id__projects__project_id__connections__connection_id__snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}/test": {
         parameters: {
             query?: never;
@@ -309,6 +385,100 @@ export interface paths {
         put?: never;
         /** Test Saved Connection */
         post: operations["test_saved_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Snapshots */
+        get: operations["list_snapshots_api_v1_organizations__org_id__projects__project_id__snapshots_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/snapshots/{snapshot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Snapshot */
+        get: operations["get_snapshot_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Snapshot */
+        delete: operations["delete_snapshot_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/snapshots/{snapshot_id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Diff Snapshot
+         * @description Changes from ``base`` to this snapshot. Both must belong to the project; they may
+         *     come from different connections of the same engine (e.g. staging vs production).
+         */
+        get: operations["diff_snapshot_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/snapshots/{snapshot_id}/object": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Object */
+        get: operations["get_object_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__object_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/snapshots/{snapshot_id}/objects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Objects
+         * @description Browse a snapshot: top-level objects by default, the children of ``parent_key``,
+         *     or a name search (``q``) across all objects.
+         */
+        get: operations["list_objects_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__objects_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -371,6 +541,21 @@ export interface components {
              */
             verified_versions: string[];
         };
+        /** AttributeChangeOut */
+        AttributeChangeOut: {
+            /** After */
+            after?: unknown;
+            /** After Present */
+            after_present: boolean;
+            /** Attribute */
+            attribute: string;
+            /** Before */
+            before?: unknown;
+            /** Before Present */
+            before_present: boolean;
+            /** Section */
+            section: string;
+        };
         /** AuditEventOut */
         AuditEventOut: {
             /** Action */
@@ -422,6 +607,11 @@ export interface components {
             planned_phase: number | null;
             /** Title */
             title: string;
+            /**
+             * Verified On
+             * @description Engine versions on which conformance tests confirmed the declared level (adapter catalogue only; empty means not proven by the suite).
+             */
+            verified_on?: string[];
         };
         /** ConnectionCreate */
         ConnectionCreate: {
@@ -544,6 +734,45 @@ export interface components {
                 [key: string]: string | null;
             } | null;
         };
+        /** DiffOut */
+        DiffOut: {
+            base: components["schemas"]["SnapshotRef"];
+            /** Changes */
+            changes: components["schemas"]["ObjectChangeOut"][];
+            /**
+             * Comparable
+             * @description False when either snapshot is incomplete (object limit reached).
+             */
+            comparable: boolean;
+            /** Same Fingerprint */
+            same_fingerprint: boolean;
+            summary: components["schemas"]["DiffSummaryOut"];
+            target: components["schemas"]["SnapshotRef"];
+            /** Total Changes */
+            total_changes: number;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** DiffSummaryOut */
+        DiffSummaryOut: {
+            /** Added */
+            added: number;
+            /**
+             * By Kind
+             * @description Per object kind, the number of added / removed / modified objects.
+             */
+            by_kind: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Modified */
+            modified: number;
+            /** Removed */
+            removed: number;
+            /** Structural */
+            structural: number;
+        };
         /**
          * EnvironmentClass
          * @enum {string}
@@ -554,6 +783,71 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** JobOut */
+        JobOut: {
+            /** Attempts */
+            attempts: number;
+            /** Cancel Requested */
+            cancel_requested: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Error */
+            error: {
+                [key: string]: unknown;
+            } | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Heartbeat At */
+            heartbeat_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Max Attempts */
+            max_attempts: number;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Progress */
+            progress: number;
+            /** Progress Message */
+            progress_message: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /** Resource Type */
+            resource_type: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["JobStatus"];
+        };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled";
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -622,6 +916,32 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** ObjectChangeOut */
+        ObjectChangeOut: {
+            /** Attributes */
+            attributes: components["schemas"]["AttributeChangeOut"][];
+            /** Change */
+            change: string;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Origin */
+            origin: string;
+            /** Parent Key */
+            parent_key: string | null;
+            /** Path */
+            path: string[];
+            /** Structural */
+            structural: boolean;
+        };
+        /** ObjectPage */
+        ObjectPage: {
+            /** Items */
+            items: components["schemas"]["SchemaObjectOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** OrganizationCreate */
         OrganizationCreate: {
             /** Name */
@@ -648,6 +968,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[JobOut] */
+        Page_JobOut_: {
+            /** Items */
+            items: components["schemas"]["JobOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[ProjectOut] */
         Page_ProjectOut_: {
             /** Items */
@@ -655,11 +982,18 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[SnapshotOut] */
+        Page_SnapshotOut_: {
+            /** Items */
+            items: components["schemas"]["SnapshotOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /**
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete";
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -725,6 +1059,185 @@ export interface components {
          * @enum {string}
          */
         Role: "owner" | "admin" | "maintainer" | "analyst" | "viewer";
+        /** SchemaObjectOut */
+        SchemaObjectOut: {
+            /** Children */
+            children: number;
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Fingerprint */
+            fingerprint: string;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * Origin
+             * @description 'catalog' or 'inferred' (from sampled data)
+             */
+            origin: string;
+            /** Parent Key */
+            parent_key: string | null;
+            /** Path */
+            path: string[];
+            /** Statistics */
+            statistics: {
+                [key: string]: unknown;
+            };
+        };
+        /** SnapshotOut */
+        SnapshotOut: {
+            /** Adapter Id */
+            adapter_id: string;
+            /** Adapter Version */
+            adapter_version: string;
+            /** Canonicalization */
+            canonicalization: string[];
+            /** Complete */
+            complete: boolean;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Engine */
+            engine: string;
+            /** Fingerprint */
+            fingerprint: string;
+            /** Fingerprint Algorithm */
+            fingerprint_algorithm: string;
+            /** Format Version */
+            format_version: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Kinds */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Limitations */
+            limitations: string[];
+            /** Object Count */
+            object_count: number;
+            /** Options */
+            options: {
+                [key: string]: unknown;
+            };
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Scope */
+            scope: {
+                [key: string]: unknown;
+            };
+            /** Sdk Version */
+            sdk_version: string;
+            /** Server */
+            server: {
+                [key: string]: unknown;
+            };
+            /** Server Version */
+            server_version: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Version */
+            version: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** SnapshotRef */
+        SnapshotRef: {
+            /** Complete */
+            complete: boolean;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Fingerprint */
+            fingerprint: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Server Version */
+            server_version: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * SnapshotRequest
+         * @description Discovery options. Every field is optional; defaults suit most databases.
+         */
+        SnapshotRequest: {
+            /**
+             * Include Source
+             * @default true
+             */
+            include_source: boolean;
+            /**
+             * Include Statistics
+             * @default true
+             */
+            include_statistics: boolean;
+            /**
+             * Include System
+             * @default false
+             */
+            include_system: boolean;
+            /**
+             * Namespaces
+             * @description Restrict discovery (PostgreSQL schemas, MySQL/MongoDB databases).
+             */
+            namespaces?: string[] | null;
+            /**
+             * Sample Documents
+             * @default 100
+             */
+            sample_documents: number;
+            /**
+             * Sample Keys
+             * @default 1000
+             */
+            sample_keys: number;
+        };
         /** UnsavedConnectionTest */
         UnsavedConnectionTest: {
             /** Adapter Id */
@@ -1095,6 +1608,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_jobs_api_v1_organizations__org_id__jobs_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+                resource_id?: string | null;
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_JobOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_job_api_v1_organizations__org_id__jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_job_api_v1_organizations__org_id__jobs__job_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
                 };
             };
             /** @description Validation Error */
@@ -1581,6 +2195,43 @@ export interface operations {
             };
         };
     };
+    capture_snapshot_api_v1_organizations__org_id__projects__project_id__connections__connection_id__snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                connection_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SnapshotRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     test_saved_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__test_post: {
         parameters: {
             query?: never;
@@ -1601,6 +2252,218 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_snapshots_api_v1_organizations__org_id__projects__project_id__snapshots_get: {
+        parameters: {
+            query: {
+                connection_id: string;
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SnapshotOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_snapshot_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                snapshot_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_snapshot_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                snapshot_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diff_snapshot_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__diff_get: {
+        parameters: {
+            query: {
+                /** @description Snapshot to compare against */
+                base: string;
+                max_changes?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                snapshot_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_object_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__object_get: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                snapshot_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaObjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_objects_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__objects_get: {
+        parameters: {
+            query?: {
+                parent_key?: string | null;
+                kind?: string | null;
+                q?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                snapshot_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectPage"];
                 };
             };
             /** @description Validation Error */

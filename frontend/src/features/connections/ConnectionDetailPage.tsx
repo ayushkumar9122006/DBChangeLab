@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Badge, Button, Card, ErrorBanner, PageHeader, Spinner } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
 import { useCan, useOrgId } from "../organizations/hooks";
@@ -56,6 +56,18 @@ export function ConnectionDetailPage() {
             ? "never"
             : `${c.last_test_ok ? "succeeded" : `failed (${last?.error?.category ?? "error"})`} at ${new Date(c.last_tested_at).toLocaleString()}`}
         </span>
+        <Link
+          className="text-sky-300 hover:underline"
+          to={`/orgs/${orgId}/explorer?project=${projectId}&connection=${connectionId}`}
+        >
+          Explore schema
+        </Link>
+        <Link
+          className="text-sky-300 hover:underline"
+          to={`/orgs/${orgId}/schemas?project=${projectId}&connection=${connectionId}`}
+        >
+          Snapshots &amp; diffs
+        </Link>
         <span>
           Stored secrets: {c.secret_fields.length > 0 ? c.secret_fields.join(", ") : "none"}
         </span>

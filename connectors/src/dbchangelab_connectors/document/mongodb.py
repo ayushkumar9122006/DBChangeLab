@@ -14,6 +14,7 @@ from typing import Any
 
 from pydantic import Field
 
+from dbchangelab_connectors.document.mongodb_discovery import CANONICALIZATION, discover_mongodb
 from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult, Session
 from dbchangelab_connectors.sdk.capabilities import (
     CapabilityProfile,
@@ -36,6 +37,7 @@ from dbchangelab_connectors.sdk.errors import (
     TlsError,
 )
 from dbchangelab_connectors.sdk.files import PrivateTempFiles
+from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
@@ -130,6 +132,26 @@ _CAPS = CapabilityProfile.build(
     cap("server.health", S),
     cap("permissions.probe", S),
     cap("query.read", S),
+    cap(
+        "metadata.discovery",
+        S,
+        "Databases, collections (capped, time-series, clustered), views, indexes "
+        "(including TTL, partial, text, geospatial, wildcard and hidden) and validation "
+        "rules. Atlas Search indexes are not discovered yet.",
+    ),
+    cap(
+        "metadata.sampling",
+        S,
+        "Field paths and BSON types inferred from a random $sample (default 100 documents "
+        "per collection); values are never stored.",
+    ),
+    cap(
+        "schema.snapshot",
+        P,
+        "Catalogs are not read in one consistent snapshot.",
+    ),
+    cap("schema.fingerprint", S, "Inferred document structure is not fingerprinted."),
+    cap("schema.diff", S),
     cap(
         "engine.transactions",
         P,
@@ -490,6 +512,11 @@ class MongoSession(Session):
                 cap("connection.tls", P, "This connection is not encrypted.")
             )
         return profile
+
+    canonicalization_rules = CANONICALIZATION
+
+    def _discover(self, builder: SnapshotBuilder, monitor: DiscoveryMonitor) -> dict[str, Any]:
+        return discover_mongodb(self, builder, monitor, default_database=self.config.database)
 
     def _close(self) -> None:
         try:

@@ -11,6 +11,7 @@ from typing import Any
 
 from pydantic import Field
 
+from dbchangelab_connectors.key_value.redis_discovery import CANONICALIZATION, discover_redis
 from dbchangelab_connectors.sdk.adapter import Adapter, Session
 from dbchangelab_connectors.sdk.capabilities import (
     CapabilityProfile,
@@ -32,6 +33,7 @@ from dbchangelab_connectors.sdk.errors import (
     TimeoutExceeded,
     TlsError,
 )
+from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
@@ -104,6 +106,27 @@ _CAPS = CapabilityProfile.build(
         "heuristically (categories and explicit commands, not key patterns).",
     ),
     cap("query.read", S, "Bounded: SCAN-family commands only, no KEYS."),
+    cap(
+        "metadata.discovery",
+        P,
+        "Redis has no schema. Discovered natively: the logical database, eviction and "
+        "persistence settings (from INFO), modules and Redis Functions libraries (7.0+, "
+        "needs FUNCTION LIST permission).",
+    ),
+    cap(
+        "metadata.sampling",
+        S,
+        "Key patterns, data structure types, expiry use and memory usage inferred from a "
+        "bounded SCAN; key names and values are never stored.",
+    ),
+    cap("schema.snapshot", P, "Server state is not read atomically; patterns are sampled."),
+    cap(
+        "schema.fingerprint",
+        P,
+        "Only settings, modules and function libraries are fingerprinted; inferred key "
+        "patterns are not.",
+    ),
+    cap("schema.diff", S),
     cap("engine.transactions", U, "MULTI/EXEC executes atomically but has no rollback."),
     cap("engine.transactional_ddl", U, "Not applicable: Redis has no schema."),
 )
@@ -434,6 +457,11 @@ class RedisSession(Session):
                 cap("connection.basic", P, "Cluster/Sentinel topologies are not supported yet.")
             )
         return profile
+
+    canonicalization_rules = CANONICALIZATION
+
+    def _discover(self, builder: SnapshotBuilder, monitor: DiscoveryMonitor) -> dict[str, Any]:
+        return discover_redis(self, builder, monitor, db=self.config.db)
 
     def _close(self) -> None:
         client = getattr(self, "_client", None)

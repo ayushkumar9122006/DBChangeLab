@@ -76,7 +76,7 @@ def test_registry_isolates_broken_adapters() -> None:
             update={
                 "capabilities": {
                     **PostgresAdapter.declared_capabilities.capabilities,
-                    "schema.diff": cap("schema.diff", S),
+                    "workload.capture": cap("workload.capture", S),
                 }
             }
         )

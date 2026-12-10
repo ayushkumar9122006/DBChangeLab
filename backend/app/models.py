@@ -9,6 +9,8 @@ MODEL_MODULES = (
     "app.audit.models",
     "app.vault.models",
     "app.connections.models",
+    "app.jobs.models",
+    "app.snapshots.models",
 )
 
 

@@ -52,6 +52,17 @@ Container-only variables (backend image):
 | `DBCL_CONNECTION_TEST_CONCURRENCY` | `8` | Concurrent outbound connection tests per API process. |
 | `DBCL_CONNECTION_TEST_RATE_PER_MINUTE` | `30` | Tests per minute, per organization and per user. |
 
+### Background jobs and schema snapshots
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_SNAPSHOT_TIMEOUT_S` | `900` | Deadline for one discovery run. The Celery soft/hard time limits are this plus 120/180 s. |
+| `DBCL_SNAPSHOT_MAX_ATTEMPTS` | `3` | Attempts for a snapshot job whose failure is retryable (connection failure, timeout). |
+| `DBCL_SNAPSHOT_RETRY_BASE_S` | `15` | Backoff base: attempt *n* is retried after base × 2^(n−1) seconds. |
+| `DBCL_SNAPSHOT_RATE_PER_HOUR` | `60` | Snapshot requests per organization per hour. |
+| `DBCL_JOB_HEARTBEAT_INTERVAL_S` | `2.0` | How often a running job saves progress and checks for cancellation. |
+| `DBCL_JOB_STALE_AFTER_S` | `120` | A running job without a heartbeat for this long may be taken over by another worker. |
+
 ### Production guards
 
 With `DBCL_ENVIRONMENT=production` the backend refuses to start if `DBCL_COOKIE_SECURE=false`,

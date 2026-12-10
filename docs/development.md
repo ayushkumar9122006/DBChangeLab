@@ -30,7 +30,7 @@ Run the API with auto-reload (development settings: plain-HTTP cookies, readable
 DBCL_COOKIE_SECURE=false DBCL_LOG_JSON=false uv run uvicorn app.main:create_app --factory --reload
 ```
 
-Run a worker (optional in Phase 1):
+Run a worker (needed for schema snapshots):
 
 ```bash
 uv run celery -A app.jobs.celery_app worker -Q default --loglevel=INFO

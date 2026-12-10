@@ -26,3 +26,10 @@ def verified_versions(adapter_id: str) -> list[str]:
     adapters: dict[str, Any] = verified_data().get("adapters", {})
     versions: list[str] = adapters.get(adapter_id, {}).get("versions", [])
     return versions
+
+
+def verified_capabilities(adapter_id: str) -> dict[str, list[str]]:
+    """Engine versions on which each capability was proven, keyed by capability."""
+    adapters: dict[str, Any] = verified_data().get("adapters", {})
+    caps: dict[str, list[str]] = adapters.get(adapter_id, {}).get("capabilities", {})
+    return caps

@@ -8,9 +8,11 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 2 (universal adapter foundation) complete, awaiting review.**
-> Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing
-> and read-only access. None of the change-intelligence features are implemented yet.
+> **Status: Phase 3 (database discovery and schema intelligence) complete, awaiting review.**
+> Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing,
+> read-only access, metadata discovery, schema snapshots, fingerprints and diffs. The
+> change-impact features (application analysis, migrations, experiments, ...) are not
+> implemented yet.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
 
@@ -27,10 +29,18 @@ analytical, graph and time-series), without forcing them into a single relationa
   engine allows it, TLS, SSRF protection, envelope-encrypted credentials and connection tests
   that report version, permissions and effective capabilities. Every claimed engine version is
   verified by a conformance suite against real instances.
+- Metadata discovery in each engine's own terms (PostgreSQL schemas, tables, partitions,
+  indexes, constraints, routines, policies...; MySQL tables, indexes, routines, triggers, events;
+  SQLite tables, indexes, triggers; MongoDB collections, indexes, validators and sampled field
+  structure; Redis server settings, modules, keyspaces, functions and sampled key patterns), run
+  as cancellable background jobs with progress and retries.
+- Versioned, immutable schema snapshots with canonical fingerprints, a database explorer,
+  schema diffs (also across environments of the same engine), and a capability matrix showing
+  on which engine versions each capability level was confirmed.
 - A React web app for all of the above. Sections that are not built yet are shown as *planned*,
   with the roadmap phase that delivers them.
-- Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 400 automated tests
-  (including about 220 against real database instances).
+- Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 500 automated tests
+  (including about 300 against real database instances).
 
 ## Quick start (Docker)
 

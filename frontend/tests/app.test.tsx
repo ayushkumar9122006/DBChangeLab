@@ -25,15 +25,17 @@ describe("application shell", () => {
     const nav = await screen.findByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Projects" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Database Connections" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: /Database Explorer/ })).toBeNull();
-    const planned = within(nav).getByText("Database Explorer").closest("[aria-disabled]");
+    expect(within(nav).getByRole("link", { name: "Database Explorer" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Schema Intelligence" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: /Dependency Graph/ })).toBeNull();
+    const planned = within(nav).getByText("Dependency Graph").closest("[aria-disabled]");
     expect(planned).toHaveAttribute("aria-disabled", "true");
   });
 
   it("shows honest empty states on the overview", async () => {
     server.use(...signedIn(), emptyProjects);
     renderAt(`/orgs/${ORG_ID}`);
-    expect(await screen.findByText(/Nothing is connected/)).toBeInTheDocument();
+    expect(await screen.findByText(/metadata snapshots and schema diffs/)).toBeInTheDocument();
     expect(screen.getByText("No change analyses yet")).toBeInTheDocument();
   });
 

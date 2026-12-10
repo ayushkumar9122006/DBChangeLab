@@ -88,6 +88,20 @@ class Settings(BaseSettings):
     connection_test_concurrency: int = Field(8, ge=1, le=64)
     connection_test_rate_per_minute: int = Field(30, ge=1)
 
+    # Schema snapshots (background jobs)
+    snapshot_timeout_s: int = Field(
+        900, ge=30, le=7200, description="Upper bound for one discovery attempt."
+    )
+    snapshot_max_attempts: int = Field(3, ge=1, le=10)
+    snapshot_retry_base_s: int = Field(
+        15, ge=1, le=3600, description="First retry delay; doubles per attempt."
+    )
+    snapshot_rate_per_hour: int = Field(60, ge=1)
+    job_heartbeat_interval_s: float = Field(2.0, gt=0, le=60)
+    job_stale_after_s: int = Field(
+        120, ge=10, description="A running job without heartbeat for this long may be resumed."
+    )
+
     @model_validator(mode="before")
     @classmethod
     def _read_file_secrets(cls, data: object) -> object:

@@ -79,10 +79,14 @@ def main() -> int:
         "every push (`conformance` job).",
         "",
         "Statuses: Supported · Partially supported · Experimental · Planned · Unsupported.",
-        "Phase 2 scope is connectivity: connect, TLS, timeouts, read-only enforcement, version, "
-        "health, permission probe and bounded reads. Schema discovery, diffing and the "
-        "change-intelligence features arrive in later phases and are *unsupported* by every "
-        "adapter until then.",
+        "Implemented so far: connectivity (connect, TLS, timeouts, read-only enforcement, version, "
+        "health, permission probe, bounded reads) and schema intelligence (metadata discovery, "
+        "structure sampling, snapshots, fingerprints, diff). Capabilities marked with a phase "
+        "are planned and *unsupported* by every adapter until that phase. A ✓ means the "
+        "conformance suite proved the capability on every verified version. *Partial* "
+        "discovery or snapshots means some objects need extra privileges (reported as "
+        "limitations in each snapshot) or the engine cannot read its catalog in one "
+        "consistent snapshot.",
         "",
         "| Database | Family | Status | Verified versions | Read-only enforcement |",
         "|---|---|---|---|---|",

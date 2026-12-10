@@ -33,6 +33,10 @@ class Permission(StrEnum):
     CONNECTION_MANAGE = "connection.manage"
     # Creating or changing connections classified as production.
     CONNECTION_MANAGE_PRODUCTION = "connection.manage_production"
+    # Capture schema snapshots (reads metadata from the connected database).
+    SCHEMA_SNAPSHOT = "schema.snapshot"
+    # Delete stored snapshots.
+    SCHEMA_DELETE = "schema.delete"
 
 
 _VIEWER = frozenset(
@@ -43,11 +47,12 @@ _VIEWER = frozenset(
         Permission.CONNECTION_READ,
     }
 )
-_ANALYST = _VIEWER | {Permission.CONNECTION_TEST}
+_ANALYST = _VIEWER | {Permission.CONNECTION_TEST, Permission.SCHEMA_SNAPSHOT}
 _MAINTAINER = _ANALYST | {
     Permission.PROJECT_CREATE,
     Permission.PROJECT_UPDATE,
     Permission.CONNECTION_MANAGE,
+    Permission.SCHEMA_DELETE,
 }
 _ADMIN = _MAINTAINER | {
     Permission.CONNECTION_MANAGE_PRODUCTION,

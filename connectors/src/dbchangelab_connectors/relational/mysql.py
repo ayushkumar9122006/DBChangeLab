@@ -8,12 +8,19 @@ the sqlglot read-only guard. MariaDB and managed variants are not yet verified.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from enum import StrEnum
 from typing import Any
 
 from pydantic import Field
 
 from dbchangelab_connectors.relational.base import SqlSession, to_result
+from dbchangelab_connectors.relational.mysql_discovery import (
+    CANONICALIZATION,
+    Fetch,
+    discover_mysql,
+)
 from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult
 from dbchangelab_connectors.sdk.capabilities import (
     CapabilityProfile,
@@ -35,8 +42,10 @@ from dbchangelab_connectors.sdk.errors import (
     ReadOnlyViolation,
     TimeoutExceeded,
     TlsError,
+    UnsupportedOperation,
 )
 from dbchangelab_connectors.sdk.files import PrivateTempFiles
+from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
@@ -107,6 +116,28 @@ _CAPS = CapabilityProfile.build(
     cap("server.health", S),
     cap("permissions.probe", P, "Privileges granted through roles are reported but not expanded."),
     cap("query.read", S),
+    cap(
+        "metadata.discovery",
+        P,
+        "Databases, tables (with partitioning), views, columns, indexes (including primary "
+        "and unique keys), foreign keys, CHECK constraints, procedures, functions, triggers "
+        "and events. information_schema only shows objects the account has privileges on; "
+        "missing privileges are reported with each snapshot. MariaDB is not supported yet.",
+        conditions=[
+            Condition(
+                kind="privilege",
+                value="SHOW VIEW, SHOW_ROUTINE, TRIGGER, EVENT",
+                description="Needed to see view and routine bodies, triggers and events.",
+            )
+        ],
+    ),
+    cap(
+        "schema.snapshot",
+        P,
+        "The data dictionary is not read in one consistent snapshot.",
+    ),
+    cap("schema.fingerprint", S),
+    cap("schema.diff", S),
     cap(
         "engine.transactions",
         S,
@@ -374,6 +405,10 @@ class MySQLSession(SqlSession):
                 )
             )
         if info.flavour == "mariadb":
+            for key in ("metadata.discovery", "schema.snapshot", "schema.fingerprint"):
+                profile = profile.with_override(
+                    cap(key, U, "MariaDB metadata discovery is not implemented yet.")
+                )
             profile = profile.with_override(
                 cap(
                     "connection.read_only_session",
@@ -383,6 +418,38 @@ class MySQLSession(SqlSession):
                 )
             )
         return profile
+
+    canonicalization_rules = CANONICALIZATION
+
+    @contextmanager
+    def _catalog(self) -> Iterator[Fetch]:
+        import pymysql
+        import pymysql.cursors
+
+        try:
+            with self._conn.cursor(pymysql.cursors.DictCursor) as cur:
+
+                def fetch(sql: str, params: tuple[Any, ...] | None) -> list[dict[str, Any]]:
+                    cur.execute(sql, params)
+                    # information_schema returns upper-case names for unaliased columns
+                    return [{k.lower(): v for k, v in r.items()} for r in cur.fetchall()]
+
+                yield fetch
+        except (pymysql.Error, OSError) as exc:
+            raise _map_error(exc) from None
+
+    def _discover(self, builder: SnapshotBuilder, monitor: DiscoveryMonitor) -> dict[str, Any]:
+        info = self.server_info()
+        if info.flavour == "mariadb":
+            raise UnsupportedOperation("MariaDB metadata discovery is not implemented yet")
+        with self._catalog() as fetch:
+            return discover_mysql(
+                fetch,
+                builder,
+                monitor,
+                default_database=self.config.database,
+                version=info.version_tuple,
+            )
 
     def _close(self) -> None:
         try:

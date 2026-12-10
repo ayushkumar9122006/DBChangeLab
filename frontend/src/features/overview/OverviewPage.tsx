@@ -40,16 +40,27 @@ export function OverviewPage() {
           )}
         </Card>
         <Card className="p-4">
-          <h2 className="text-sm font-medium text-slate-300">Connected databases</h2>
+          <h2 className="text-sm font-medium text-slate-300">Databases and schemas</h2>
           <p className="mt-2 text-sm text-slate-400">
-            Database connections arrive in roadmap phase 2. Nothing is connected.
+            Connections, metadata snapshots and schema diffs are kept per project.
           </p>
+          <div className="mt-2 flex flex-wrap gap-3 text-sm">
+            <Link className="text-sky-400 hover:underline" to={`/orgs/${orgId}/connections`}>
+              Connections
+            </Link>
+            <Link className="text-sky-400 hover:underline" to={`/orgs/${orgId}/explorer`}>
+              Database Explorer
+            </Link>
+            <Link className="text-sky-400 hover:underline" to={`/orgs/${orgId}/schemas`}>
+              Schema Intelligence
+            </Link>
+          </div>
         </Card>
       </div>
       <div className="mt-6">
         <EmptyState
           title="No change analyses yet"
-          description="Schema changes, migration analyses, experiments and Change Passports will appear here once those capabilities are implemented and you run them."
+          description="Change impact analyses, experiments and Change Passports will appear here once those capabilities are implemented and you run them."
         />
       </div>
     </>

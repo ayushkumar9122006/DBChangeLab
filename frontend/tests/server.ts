@@ -16,6 +16,7 @@ const allPermissions = [
   "audit.read", "members.manage", "members.read", "org.read", "org.update",
   "project.create", "project.delete", "project.read", "project.update",
   "connection.read", "connection.test", "connection.manage", "connection.manage_production",
+  "schema.snapshot", "schema.delete",
 ];
 
 export function org(role: string, permissions: string[] = allPermissions) {

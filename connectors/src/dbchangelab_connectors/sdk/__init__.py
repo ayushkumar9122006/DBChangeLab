@@ -16,7 +16,24 @@ from dbchangelab_connectors.sdk.capabilities import (
 )
 from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField
 from dbchangelab_connectors.sdk.errors import AdapterError
+from dbchangelab_connectors.sdk.metadata import (
+    DiscoveryCancelled,
+    DiscoveryMonitor,
+    DiscoveryOptions,
+    ObjectOrigin,
+    SchemaObject,
+    Snapshot,
+    schema_fingerprint,
+)
 from dbchangelab_connectors.sdk.policy import AdapterContext, FilesystemPolicy, HostPolicy
+from dbchangelab_connectors.sdk.schema_diff import (
+    AttributeChange,
+    ChangeType,
+    DiffSummary,
+    ObjectChange,
+    diff_objects,
+    summarize,
+)
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
     AdapterInfo,
@@ -36,23 +53,36 @@ __all__ = [
     "AdapterContext",
     "AdapterError",
     "AdapterInfo",
+    "AttributeChange",
     "CapabilityLevel",
     "CapabilityProfile",
     "CapabilityStatus",
+    "ChangeType",
     "Condition",
     "ConnectionConfig",
     "ConnectionTestResult",
     "DatabaseFamily",
+    "DiffSummary",
+    "DiscoveryCancelled",
+    "DiscoveryMonitor",
+    "DiscoveryOptions",
     "DriverInfo",
     "FilesystemPolicy",
     "HealthReport",
     "HostPolicy",
+    "ObjectChange",
+    "ObjectOrigin",
     "PermissionCheck",
     "PermissionReport",
     "QueryResult",
+    "SchemaObject",
     "SecretField",
     "ServerInfo",
     "Session",
+    "Snapshot",
     "SupportStatus",
+    "diff_objects",
     "run_connection_test",
+    "schema_fingerprint",
+    "summarize",
 ]

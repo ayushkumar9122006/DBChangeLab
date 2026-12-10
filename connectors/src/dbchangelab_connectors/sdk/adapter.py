@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import time
 from abc import ABC, abstractmethod
 from types import TracebackType
@@ -9,9 +10,21 @@ from typing import Any, ClassVar, Self
 
 from pydantic import BaseModel, Field
 
-from dbchangelab_connectors.sdk.capabilities import CapabilityProfile
+from dbchangelab_connectors.sdk.capabilities import CapabilityLevel, CapabilityProfile
 from dbchangelab_connectors.sdk.config import ConnectionConfig
-from dbchangelab_connectors.sdk.errors import AdapterError, ConfigurationError
+from dbchangelab_connectors.sdk.errors import (
+    AdapterError,
+    ConfigurationError,
+    UnsupportedOperation,
+)
+from dbchangelab_connectors.sdk.metadata import (
+    DiscoveryMonitor,
+    DiscoveryOptions,
+    ObjectLimitReached,
+    Snapshot,
+    SnapshotBuilder,
+    schema_fingerprint,
+)
 from dbchangelab_connectors.sdk.policy import AdapterContext
 from dbchangelab_connectors.sdk.redaction import redact_text
 from dbchangelab_connectors.sdk.types import (
@@ -63,6 +76,56 @@ class Session(ABC):
         """Effective capabilities for this connection. Override to lower levels based on
         version, privileges or configuration; never raise above the declared level."""
         return self.adapter.declared_capabilities
+
+    # Engine-specific canonicalisation rules, recorded in every snapshot.
+    canonicalization_rules: ClassVar[tuple[str, ...]] = ()
+
+    def discover(
+        self, options: DiscoveryOptions | None = None, monitor: DiscoveryMonitor | None = None
+    ) -> Snapshot:
+        """Discover the engine's native objects and return a fingerprinted snapshot.
+        Read-only: runs on this (read-only) session only."""
+        from dbchangelab_connectors import SDK_VERSION, __version__
+
+        if self.adapter.declared_capabilities.level("metadata.discovery") is (
+            CapabilityLevel.UNSUPPORTED
+        ):
+            raise UnsupportedOperation("this adapter does not implement metadata discovery")
+        options = options or DiscoveryOptions()
+        monitor = monitor or DiscoveryMonitor()
+        started_at = dt.datetime.now(dt.UTC)
+        start = time.perf_counter()
+        monitor.step(0.0, "Reading server information")
+        server = self.server_info()
+        builder = SnapshotBuilder(options)
+        scope: dict[str, Any] = {}
+        try:
+            scope = self._discover(builder, monitor)
+        except ObjectLimitReached:
+            scope = builder.scope
+        monitor.step(1.0, "Discovery finished")
+        return Snapshot(
+            adapter_id=self.adapter.info.id,
+            adapter_version=__version__,
+            sdk_version=SDK_VERSION,
+            engine=server.engine,
+            server=server,
+            scope=scope,
+            options=options,
+            canonicalization=list(self.canonicalization_rules),
+            started_at=started_at,
+            duration_ms=round((time.perf_counter() - start) * 1000, 2),
+            complete=builder.complete,
+            warnings=builder.warnings,
+            limitations=builder.limitations,
+            fingerprint=schema_fingerprint(self.adapter.info.id, builder.objects),
+            objects=builder.objects,
+        )
+
+    def _discover(self, builder: SnapshotBuilder, monitor: DiscoveryMonitor) -> dict[str, Any]:
+        """Add objects to ``builder``; return the scope (what was inspected). Set
+        ``builder.scope`` early so a snapshot stopped at the object limit keeps it."""
+        raise UnsupportedOperation("this adapter does not implement metadata discovery")
 
     def close(self) -> None:
         if not self._closed:

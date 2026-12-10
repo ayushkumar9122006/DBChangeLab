@@ -10,6 +10,9 @@ import { HomeRedirect } from "../features/organizations/HomeRedirect";
 import { OverviewPage } from "../features/overview/OverviewPage";
 import { ProjectDetailPage } from "../features/projects/ProjectDetailPage";
 import { ProjectsPage } from "../features/projects/ProjectsPage";
+import { CapabilityMatrixPage } from "../features/schemas/CapabilityMatrixPage";
+import { ExplorerPage } from "../features/schemas/ExplorerPage";
+import { SchemaIntelligencePage } from "../features/schemas/SchemaIntelligencePage";
 import { AuditLogPage } from "../features/settings/AuditLogPage";
 import { MembersPage } from "../features/settings/MembersPage";
 import { SettingsLayout } from "../features/settings/SettingsLayout";
@@ -37,6 +40,9 @@ export const routes: RouteObject[] = [
             path: "connections/:projectId/:connectionId",
             element: <ConnectionDetailPage />,
           },
+          { path: "capabilities", element: <CapabilityMatrixPage /> },
+          { path: "explorer", element: <ExplorerPage /> },
+          { path: "schemas", element: <SchemaIntelligencePage /> },
           {
             path: "settings",
             element: <SettingsLayout />,

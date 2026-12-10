@@ -64,6 +64,28 @@ actions="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/audit-events"
   | json '["items"][0]["action"]')"
 [ "$actions" = "connection.test" ] || fail "unexpected latest audit action: $actions"
 
+echo "capture a schema snapshot through the worker"
+PROJECT_URL="$BASE/api/v1/organizations/$ORG_ID/projects/$PROJECT_ID"
+JOB_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -X POST \
+  "$PROJECT_URL/connections/$CONN_ID/snapshots" | json '["id"]')"
+status="queued"
+for _ in $(seq 1 90); do
+  job="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/jobs/$JOB_ID")"
+  status="$(printf '%s' "$job" | json '["status"]')"
+  case "$status" in queued|running) sleep 1 ;; *) break ;; esac
+done
+[ "$status" = "succeeded" ] || fail "snapshot job ended as $status: $job"
+SNAPSHOT_ID="$(printf '%s' "$job" | json '["result"]["snapshot_id"]')"
+snapshot="$(curl -fsS -b "$JAR" "$PROJECT_URL/snapshots/$SNAPSHOT_ID")"
+[ "$(printf '%s' "$snapshot" | json '["engine"]')" = "postgresql" ] || fail "snapshot: $snapshot"
+[ "$(printf '%s' "$snapshot" | json '["fingerprint"].__len__()')" = "64" ] || fail "fingerprint"
+roots="$(curl -fsS -b "$JAR" "$PROJECT_URL/snapshots/$SNAPSHOT_ID/objects" \
+  | json '["items"].__len__()')"
+[ "$roots" -gt 0 ] || fail "snapshot has no top-level objects"
+if [ "$PG_PASSWORD" != "$PG_USER" ]; then
+  case "$job$snapshot" in *"$PG_PASSWORD"*) fail "snapshot or job contains the password" ;; esac
+fi
+
 echo "logout invalidates the session"
 curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -X POST "$BASE/api/v1/auth/logout" >/dev/null
 code="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/api/v1/auth/me")"

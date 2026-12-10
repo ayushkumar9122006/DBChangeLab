@@ -1,4 +1,4 @@
-# Security model (as implemented in Phase 2)
+# Security model (as implemented in Phase 3)
 
 This document describes controls that exist in the code today. Planned controls from the Phase 0
 architecture (secret encryption for database credentials, connector read-only enforcement,
@@ -107,7 +107,31 @@ dependencies, and gitleaks secret scanning over the git history.
 - **TLS:** verify-full / verify_identity are the defaults; weaker modes are labelled in the form
   and an unencrypted connection lowers the effective `connection.tls` capability.
 
-## Known gaps (Phase 2)
+## Schema discovery and snapshots (Phase 3)
+
+- **Read-only:** discovery runs in the same read-only sessions as connection tests (ADR 0016);
+  PostgreSQL reads the catalog in a `REPEATABLE READ READ ONLY` transaction; SQLite keeps its
+  authorizer except for the brief transaction bracket. No adapter issues DDL or DML.
+- **No data in snapshots:** metadata only. MongoDB structure sampling and Redis key sampling
+  keep paths, types, counts and generalised key patterns; sampled values are never stored, and
+  segments that look like data (ids, emails, hashes) become `*`. Conformance tests assert that
+  a seeded secret value never appears in a snapshot.
+- **Bounded:** sample sizes are capped (1 000 documents, 20 000 keys), object counts are capped
+  (`max_objects`), discovery has a deadline and is cancellable, and requests are rate limited
+  per organization.
+- **Secrets:** the worker decrypts credentials only for the duration of the run; adapter error
+  messages are redacted against the connection's secret values before they are stored in a
+  job; job params hold discovery options only. Tests assert the password appears in no job,
+  snapshot, object or audit row.
+- **Authorization and tenancy:** capturing needs `schema.snapshot` (analyst and above),
+  deleting needs `schema.delete` (maintainer and above), reading needs `connection.read`.
+  `background_jobs`, `schema_snapshots` and `schema_objects` have forced row-level security and
+  same-organization triggers. Capture, cancellation and deletion are audited.
+- **Source text:** view and routine bodies are stored (clipped to 100 000 characters) because
+  they are part of the schema. They can contain literals written by the database's developers;
+  access follows the connection's read permission. Disable with `include_source=false`.
+
+## Known gaps (Phase 3)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

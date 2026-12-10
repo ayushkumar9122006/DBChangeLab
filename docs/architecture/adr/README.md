@@ -21,3 +21,6 @@ New decisions get the next number; superseded records are kept and marked.
 | [0014](0014-envelope-encryption.md) | Envelope encryption of credentials |
 | [0015](0015-connection-tests-in-api.md) | Connection tests in the API, outside request transactions |
 | [0016](0016-read-only-layers.md) | Layered read-only protection |
+| [0017](0017-universal-metadata-model.md) | Universal metadata model, canonicalization and fingerprints |
+| [0018](0018-job-state-in-database.md) | Job state in PostgreSQL, Celery as transport only |
+| [0019](0019-snapshot-storage.md) | Snapshot storage in PostgreSQL |

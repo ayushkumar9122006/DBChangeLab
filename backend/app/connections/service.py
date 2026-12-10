@@ -221,7 +221,11 @@ def _normalised(adapter: Adapter, config: dict[str, Any]) -> dict[str, Any]:
         return config
 
 
-def capabilities_out(profile: CapabilityProfile | None) -> list[CapabilityOut]:
+def capabilities_out(
+    profile: CapabilityProfile | None, proven: dict[str, list[str]] | None = None
+) -> list[CapabilityOut]:
+    """Capability levels; ``proven`` adds the engine versions on which the conformance
+    suite verified each capability for this release."""
     if profile is None:
         return []
     out = []
@@ -237,6 +241,7 @@ def capabilities_out(profile: CapabilityProfile | None) -> list[CapabilityOut]:
                 level=status.level.value,
                 limitations=status.limitations,
                 conditions=[c.model_dump() for c in status.conditions],
+                verified_on=(proven or {}).get(key, []),
             )
         )
     return out

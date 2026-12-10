@@ -8,12 +8,19 @@ Read-only protection, in layers:
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from enum import StrEnum
 from typing import Any
 
 from pydantic import Field, field_validator
 
 from dbchangelab_connectors.relational.base import SqlSession, to_result
+from dbchangelab_connectors.relational.postgresql_discovery import (
+    CANONICALIZATION,
+    Fetch,
+    discover_postgres,
+)
 from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult
 from dbchangelab_connectors.sdk.capabilities import (
     CapabilityProfile,
@@ -35,6 +42,7 @@ from dbchangelab_connectors.sdk.errors import (
     TlsError,
 )
 from dbchangelab_connectors.sdk.files import PrivateTempFiles
+from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
@@ -108,6 +116,23 @@ _CAPS = CapabilityProfile.build(
     cap("server.health", S),
     cap("permissions.probe", S),
     cap("query.read", S),
+    cap(
+        "metadata.discovery",
+        S,
+        "Schemas, extensions, types (enum, domain, composite, range), tables, partitioned "
+        "and foreign tables, views, materialized views, columns, indexes, constraints, "
+        "sequences, functions, procedures, aggregates, triggers, event triggers and "
+        "row-level security policies. Objects owned by extensions are summarised by the "
+        "extension.",
+    ),
+    cap("schema.snapshot", S, "Read in one REPEATABLE READ transaction (consistent)."),
+    cap(
+        "schema.fingerprint",
+        S,
+        "Definitions are rendered by the server; fingerprints are comparable between "
+        "servers of the same major version.",
+    ),
+    cap("schema.diff", S),
     cap("engine.transactions", S),
     cap(
         "engine.transactional_ddl",
@@ -211,6 +236,32 @@ class PostgresSession(SqlSession):
                 return to_result(cur, max_rows)
         except psycopg.Error as exc:
             raise _map_error(exc) from None
+
+    canonicalization_rules = CANONICALIZATION
+
+    @contextmanager
+    def _catalog(self) -> Iterator[Fetch]:
+        """One consistent REPEATABLE READ, read-only transaction for catalog reads."""
+        import psycopg
+        from psycopg.rows import dict_row
+
+        self._conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
+        try:
+            with self._conn.transaction(), self._conn.cursor(row_factory=dict_row) as cur:
+
+                def fetch(sql: str, params: dict[str, Any] | None) -> list[dict[str, Any]]:
+                    cur.execute(sql, params)
+                    return cur.fetchall()
+
+                yield fetch
+        except psycopg.Error as exc:
+            raise _map_error(exc) from None
+        finally:
+            self._conn.isolation_level = None
+
+    def _discover(self, builder: SnapshotBuilder, monitor: DiscoveryMonitor) -> dict[str, Any]:
+        with self._catalog() as fetch:
+            return discover_postgres(fetch, builder, monitor)
 
     def _one(self, sql: str) -> list[Any]:
         result = self._run_read(sql, None, 1)

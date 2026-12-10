@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from dbchangelab_connectors.sdk.adapter import Adapter, ConnectionTestResult, run_connection_test
@@ -58,6 +59,10 @@ class ConnectorRuntime:
                     "retryable": True,
                 },
             )
+
+    def run[T](self, fn: Callable[[], T]) -> asyncio.Future[T]:
+        """Run a blocking adapter operation on the bounded connector pool."""
+        return asyncio.get_running_loop().run_in_executor(self._executor, fn)
 
     def shutdown(self) -> None:
         self._executor.shutdown(wait=False, cancel_futures=True)

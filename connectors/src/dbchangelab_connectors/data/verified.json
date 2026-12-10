@@ -47,12 +47,37 @@
           "7.0",
           "8.0"
         ],
+        "metadata.discovery": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "metadata.sampling": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
         "permissions.probe": [
           "6.0",
           "7.0",
           "8.0"
         ],
         "query.read": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "schema.diff": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "schema.fingerprint": [
+          "6.0",
+          "7.0",
+          "8.0"
+        ],
+        "schema.snapshot": [
           "6.0",
           "7.0",
           "8.0"
@@ -112,11 +137,27 @@
           "8.0",
           "8.4"
         ],
+        "metadata.discovery": [
+          "8.0",
+          "8.4"
+        ],
         "permissions.probe": [
           "8.0",
           "8.4"
         ],
         "query.read": [
+          "8.0",
+          "8.4"
+        ],
+        "schema.diff": [
+          "8.0",
+          "8.4"
+        ],
+        "schema.fingerprint": [
+          "8.0",
+          "8.4"
+        ],
+        "schema.snapshot": [
           "8.0",
           "8.4"
         ],
@@ -199,6 +240,13 @@
           "16",
           "17"
         ],
+        "metadata.discovery": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
         "permissions.probe": [
           "13",
           "14",
@@ -207,6 +255,27 @@
           "17"
         ],
         "query.read": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "schema.diff": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "schema.fingerprint": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "schema.snapshot": [
           "13",
           "14",
           "15",
@@ -283,12 +352,37 @@
           "7.2",
           "7.4"
         ],
+        "metadata.discovery": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "metadata.sampling": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
         "permissions.probe": [
           "6.2",
           "7.2",
           "7.4"
         ],
         "query.read": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "schema.diff": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "schema.fingerprint": [
+          "6.2",
+          "7.2",
+          "7.4"
+        ],
+        "schema.snapshot": [
           "6.2",
           "7.2",
           "7.4"
@@ -336,10 +430,22 @@
         "engine.transactions": [
           "3.53.1"
         ],
+        "metadata.discovery": [
+          "3.53.1"
+        ],
         "permissions.probe": [
           "3.53.1"
         ],
         "query.read": [
+          "3.53.1"
+        ],
+        "schema.diff": [
+          "3.53.1"
+        ],
+        "schema.fingerprint": [
+          "3.53.1"
+        ],
+        "schema.snapshot": [
           "3.53.1"
         ],
         "server.health": [
@@ -354,6 +460,6 @@
       ]
     }
   },
-  "generated_at": "2026-12-10T05:18:52+00:00",
-  "sdk_version": "1.0"
+  "generated_at": "2026-12-10T07:03:49+00:00",
+  "sdk_version": "1.1"
 }

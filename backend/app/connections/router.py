@@ -4,7 +4,7 @@ import uuid
 from typing import Annotated
 
 from dbchangelab_connectors import SDK_VERSION
-from dbchangelab_connectors.verified import verified_versions
+from dbchangelab_connectors.verified import verified_capabilities, verified_versions
 from fastapi import APIRouter, Depends, Response, status
 
 from app.audit.service import Outcome, record
@@ -73,7 +73,8 @@ async def list_adapters(_: CurrentPrincipal, runtime: RuntimeDep) -> AdapterList
                 config_schema=adapter.config_model.form_schema() if adapter else None,
                 secret_fields=sorted(adapter.config_model.secret_field_names()) if adapter else [],
                 capabilities=service.capabilities_out(
-                    adapter.declared_capabilities if adapter else None
+                    adapter.declared_capabilities if adapter else None,
+                    verified_capabilities(reg.id),
                 ),
                 verified_versions=verified_versions(reg.id),
                 enabled=adapter is not None and disabled is None,

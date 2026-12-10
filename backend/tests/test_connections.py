@@ -9,62 +9,14 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
-from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
-from sqlalchemy import make_url, text
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.main import create_app
-from tests.conftest import SQLITE_DIR, TEST_DB_URL, ApiUser
-
-ORGS = "/api/v1/organizations"
-EXT_DB = "dbcl_external_test"
-EXT_ROLE = "dbcl_external_ro"
-EXT_PASSWORD = "ext-ro-pass-7f3a9c"  # gitleaks:allow
-_url = make_url(TEST_DB_URL)
-PG_CONFIG = {
-    "host": _url.host or "localhost",
-    "port": _url.port or 5432,
-    "database": EXT_DB,
-    "username": EXT_ROLE,
-    "sslmode": "prefer",
-}
-
-
-@pytest.fixture(scope="session")
-async def external_pg() -> AsyncIterator[None]:
-    """A real PostgreSQL database with a read-only role, standing in for a customer DB."""
-    admin = create_async_engine(_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
-    async with admin.connect() as conn:
-        await conn.execute(text(f'DROP DATABASE IF EXISTS "{EXT_DB}" WITH (FORCE)'))
-        await conn.execute(text(f'CREATE DATABASE "{EXT_DB}"'))
-        exists = await conn.scalar(
-            text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": EXT_ROLE}
-        )
-        verb = "ALTER" if exists else "CREATE"
-        await conn.execute(text(f"{verb} ROLE {EXT_ROLE} LOGIN PASSWORD '{EXT_PASSWORD}'"))
-    await admin.dispose()
-    ext = create_async_engine(_url.set(database=EXT_DB), isolation_level="AUTOCOMMIT")
-    async with ext.connect() as conn:
-        await conn.execute(text("REVOKE CREATE ON SCHEMA public FROM PUBLIC"))
-        await conn.execute(text("CREATE TABLE customers (id int primary key, email text)"))
-        await conn.execute(
-            text("INSERT INTO customers SELECT g, 'u' || g FROM generate_series(1, 5) g")
-        )
-        await conn.execute(text(f"GRANT SELECT ON customers TO {EXT_ROLE}"))
-    await ext.dispose()
-    yield
-
-
-@pytest.fixture
-async def setup(make_user: Any, external_pg: None) -> dict[str, Any]:
-    owner: ApiUser = await make_user("owner@example.com")
-    org = await owner.create_org("Acme")
-    project = (await owner.post(f"{ORGS}/{org['id']}/projects", json={"name": "Shop"})).json()
-    base = f"{ORGS}/{org['id']}/projects/{project['id']}/connections"
-    return {"owner": owner, "org": org, "project": project, "base": base}
+from tests.conftest import EXT_PASSWORD, ORGS, PG_CONFIG, SQLITE_DIR, ApiUser
 
 
 async def _member(make_user: Any, s: dict[str, Any], email: str, role: str) -> ApiUser:
@@ -107,8 +59,11 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
     prop = pg["config_schema"]["properties"]["password"]
     assert any(b.get("writeOnly") for b in [prop, *prop.get("anyOf", [])])
     levels = {c["key"]: c for c in pg["capabilities"]}
-    assert levels["schema.diff"]["level"] == "unsupported"
-    assert levels["schema.diff"]["planned_phase"] == 3
+    assert levels["schema.diff"]["level"] == "supported"
+    assert levels["schema.diff"]["planned_phase"] is None
+    assert levels["workload.capture"]["planned_phase"] is not None
+    assert pg["verified_versions"] and levels["connection.basic"]["verified_on"]
+    assert levels["workload.capture"]["verified_on"] == []
     assert adapters["mongodb"]["family"] == "document"
     assert adapters["redis"]["family"] == "key_value"
 
@@ -193,7 +148,7 @@ async def test_saved_connection_test_against_real_postgres(
     assert result["permissions"]["can_write"] is False
     caps = {c["key"]: c["level"] for c in result["capabilities"]}
     assert caps["connection.read_only_session"] == "supported"
-    assert caps["schema.snapshot"] == "unsupported"
+    assert caps["schema.snapshot"] == "supported"
     stored = (await setup["owner"].get(f"{setup['base']}/{conn['id']}")).json()
     assert stored["last_test_ok"] is True and stored["last_tested_at"]
     assert stored["last_test_result"]["server"]["version"] == result["server"]["version"]

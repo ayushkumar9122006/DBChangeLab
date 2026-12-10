@@ -36,6 +36,8 @@ cd backend && uv run pytest -q -m unit
 | `test_audit.py` | Audit trail content and access control, failed-login auditing without storing emails |
 | `test_platform.py` | Problem-details errors, request ids, security headers, health/readiness, **every route is either explicitly public or requires authentication/permission** |
 | `test_infra_integrations.py` | Redis rate limiter against real Redis; Celery task registration |
+| `test_connections.py` | Connections: encrypted secrets, validation, real connection tests, RBAC, tenancy |
+| `test_snapshots.py` | Snapshot jobs against a real PostgreSQL (and SQLite): capture, duplicate requests, cancel, retry with backoff, non-retryable failures, internal errors; explorer browsing/search/paging; versions, fingerprints and diffs after real DDL; cross-engine diff refusal; permissions; tenant isolation and RLS; secrets absent from jobs, snapshots and audit |
 
 ## Connectors (`connectors/tests`)
 
@@ -46,6 +48,11 @@ cd backend && uv run pytest -q -m unit
   redacted authentication errors, connect and operation timeouts, reads, the adapter guard,
   server-side read-only enforcement with the guard bypassed, the permission probe, effective
   capabilities never exceeding declared ones, and engine traits (transactional DDL etc.).
+  `test_discovery.py` seeds each engine with native objects and checks discovery (including
+  objects only a privileged account sees, reported as limitations otherwise), sampled structure
+  that holds no values, fingerprint stability and independence from options, snapshot
+  reproducibility, diff detection of a real schema change and its revert, and progress and
+  cancellation.
   Each test records the capabilities it proves; the evidence drives the support matrix.
 
 ```bash
@@ -81,6 +88,9 @@ CI runs it against a freshly built Docker Compose stack.
 
 ## Not yet covered
 
-- Browser end-to-end tests (Playwright) of the full UI are planned once the Change Impact Lab
-  workflow exists; Phase 1 relies on component tests plus the API smoke test.
-- Performance tests are planned from Phase 3 (discovery) onward.
+- Browser end-to-end tests (Playwright) of the full UI are not automated in CI yet; each phase is
+  walked through manually in a browser against the Compose stack, and the smoke test covers the
+  API (including a snapshot captured by the real worker).
+- No automated performance tests yet. Discovery scale was measured manually for Phase 3 (see
+  the phase report); automated performance tests are planned with workload intelligence and
+  benchmarks (Phases 9–10).

@@ -95,10 +95,30 @@ CAPABILITY_CATALOG: dict[str, CapabilityDefinition] = {
             "AWS/GCP/Azure identity-based authentication.",
             phase=16,
         ),
-        _d("metadata.discovery", "Metadata discovery", "Discover native objects.", phase=3),
-        _d("schema.snapshot", "Schema snapshots", "Capture versioned snapshots.", phase=3),
-        _d("schema.fingerprint", "Schema fingerprints", "Canonical fingerprints.", phase=3),
-        _d("schema.diff", "Schema diff", "Compare snapshots.", phase=3),
+        _d(
+            "metadata.discovery",
+            "Metadata discovery",
+            "Discover the engine's native objects (tables, collections, key patterns ...) "
+            "with their engine-specific attributes.",
+        ),
+        _d(
+            "metadata.sampling",
+            "Structure sampling",
+            "Infer structure from a bounded sample of data (document fields, key patterns). "
+            "Only shapes are kept, never values; results are marked as inferred.",
+        ),
+        _d(
+            "schema.snapshot",
+            "Schema snapshots",
+            "Capture versioned, reproducible snapshots of the discovered metadata.",
+        ),
+        _d(
+            "schema.fingerprint",
+            "Schema fingerprints",
+            "Deterministic fingerprint of the catalog structure using engine-specific "
+            "canonicalisation.",
+        ),
+        _d("schema.diff", "Schema diff", "Compare two snapshots object by object."),
         _d("change.parse", "Change parsing", "Parse migrations into change operations.", phase=6),
         _d("contracts.execute", "Data contracts", "Execute data contracts natively.", phase=8),
         _d("workload.capture", "Workload capture", "Read workload statistics.", phase=9),

@@ -21,6 +21,7 @@ from typing import Any
 from pydantic import Field
 
 from dbchangelab_connectors.relational.base import SqlSession, to_result
+from dbchangelab_connectors.relational.sqlite_discovery import CANONICALIZATION, discover_sqlite
 from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult
 from dbchangelab_connectors.sdk.capabilities import CapabilityProfile, S, U, cap
 from dbchangelab_connectors.sdk.config import ConnectionConfig, ui
@@ -31,7 +32,9 @@ from dbchangelab_connectors.sdk.errors import (
     QueryError,
     ReadOnlyViolation,
     TimeoutExceeded,
+    UnsupportedOperation,
 )
+from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
@@ -82,6 +85,22 @@ _CAPS = CapabilityProfile.build(
         "Reports file-system permissions of the DBChangeLab process; SQLite has no accounts.",
     ),
     cap("query.read", S),
+    cap(
+        "metadata.discovery",
+        S,
+        "Tables (including WITHOUT ROWID, STRICT and virtual tables), views, columns "
+        "(including generated columns), indexes, foreign keys and triggers of the main "
+        "database. CHECK constraints are captured through the stored CREATE statement. "
+        "Needs SQLite 3.37+.",
+    ),
+    cap("schema.snapshot", S, "Read in one read transaction (consistent)."),
+    cap(
+        "schema.fingerprint",
+        S,
+        "CREATE statements are compared as stored (whitespace-normalised), so a "
+        "reformatted but equivalent statement changes the fingerprint.",
+    ),
+    cap("schema.diff", S),
     cap("engine.transactions", S),
     cap("engine.transactional_ddl", S),
     cap("connection.tls", U, "Not applicable: SQLite is an embedded, file-based engine."),
@@ -246,6 +265,36 @@ class SQLiteSession(SqlSession):
             ),
         ]
         return PermissionReport(account=None, can_write=writable, checks=checks)
+
+    canonicalization_rules = CANONICALIZATION
+
+    def _discover(self, builder: SnapshotBuilder, monitor: DiscoveryMonitor) -> dict[str, Any]:
+        if sqlite3.sqlite_version_info < (3, 37, 0):
+            raise UnsupportedOperation("metadata discovery needs SQLite 3.37 or newer")
+
+        def fetch(sql: str, params: tuple[Any, ...] | None) -> list[dict[str, Any]]:
+            deadline = time.monotonic() + self._timeout_s
+            self._conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 10000)
+            try:
+                cur = self._conn.execute(sql, params or ())
+                names = [d[0] for d in cur.description or []]
+                return [dict(zip(names, row, strict=True)) for row in cur.fetchall()]
+            except sqlite3.Error as exc:
+                raise _map_error(exc) from None
+            finally:
+                self._conn.set_progress_handler(None, 0)
+
+        # One read transaction for a consistent view. BEGIN/COMMIT are refused by the
+        # authorizer for callers; the connection stays mode=ro and query_only.
+        self._conn.set_authorizer(None)
+        self._conn.execute("BEGIN")
+        self._conn.set_authorizer(_authorizer)
+        try:
+            return discover_sqlite(fetch, builder, monitor, file_size=self._path.stat().st_size)
+        finally:
+            self._conn.set_authorizer(None)
+            self._conn.execute("COMMIT")
+            self._conn.set_authorizer(_authorizer)
 
     def _close(self) -> None:
         self._conn.close()

@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from alembic import command
 from app.core.config import Settings
 from app.core.ratelimit import MemoryRateLimiter
+from app.jobs.dispatch import RecordingDispatcher
 from app.main import create_app
 
 TEST_DB_URL = os.environ.get(
@@ -35,7 +36,8 @@ TEST_REDIS_URL = os.environ.get("DBCL_TEST_REDIS_URL", "redis://localhost:6379/1
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLES = (
     "connection_secrets, database_connections, org_data_keys, audit_events, user_sessions, "
-    "projects, memberships, organizations, users"
+    "projects, memberships, organizations, users, schema_objects, schema_snapshots, "
+    "background_jobs"
 )
 # Per-session random key-encryption key for the tests.
 TEST_KEK = base64.b64encode(os.urandom(32)).decode()
@@ -91,6 +93,7 @@ async def owner_engine(migrated_database: str) -> AsyncIterator[AsyncEngine]:
 @pytest.fixture(scope="session")
 async def app(settings: Settings) -> AsyncIterator[Any]:
     application = create_app(settings)
+    application.state.job_dispatcher = RecordingDispatcher()
     async with application.router.lifespan_context(application):
         yield application
 
@@ -180,3 +183,53 @@ def pytest_collection_modifyitems(items: Iterator[pytest.Item]) -> None:
     for item in items:
         if not any(m.name in ("unit", "integration") for m in item.iter_markers()):
             item.add_marker(pytest.mark.integration)
+
+
+# --- A real "customer" PostgreSQL database with a read-only role -------------------------
+
+ORGS = "/api/v1/organizations"
+EXT_DB = "dbcl_external_test"
+EXT_ROLE = "dbcl_external_ro"
+EXT_PASSWORD = "ext-ro-pass-7f3a9c"  # gitleaks:allow
+_url = make_url(TEST_DB_URL)
+PG_CONFIG = {
+    "host": _url.host or "localhost",
+    "port": _url.port or 5432,
+    "database": EXT_DB,
+    "username": EXT_ROLE,
+    "sslmode": "prefer",
+}
+
+
+@pytest.fixture(scope="session")
+async def external_pg() -> AsyncIterator[None]:
+    """A real PostgreSQL database with a read-only role, standing in for a customer DB."""
+    admin = create_async_engine(_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    async with admin.connect() as conn:
+        await conn.execute(text(f'DROP DATABASE IF EXISTS "{EXT_DB}" WITH (FORCE)'))
+        await conn.execute(text(f'CREATE DATABASE "{EXT_DB}"'))
+        exists = await conn.scalar(
+            text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": EXT_ROLE}
+        )
+        verb = "ALTER" if exists else "CREATE"
+        await conn.execute(text(f"{verb} ROLE {EXT_ROLE} LOGIN PASSWORD '{EXT_PASSWORD}'"))
+    await admin.dispose()
+    ext = create_async_engine(_url.set(database=EXT_DB), isolation_level="AUTOCOMMIT")
+    async with ext.connect() as conn:
+        await conn.execute(text("REVOKE CREATE ON SCHEMA public FROM PUBLIC"))
+        await conn.execute(text("CREATE TABLE customers (id int primary key, email text)"))
+        await conn.execute(
+            text("INSERT INTO customers SELECT g, 'u' || g FROM generate_series(1, 5) g")
+        )
+        await conn.execute(text(f"GRANT SELECT ON customers TO {EXT_ROLE}"))
+    await ext.dispose()
+    yield
+
+
+@pytest.fixture
+async def setup(make_user: Any, external_pg: None) -> dict[str, Any]:
+    owner: ApiUser = await make_user("owner@example.com")
+    org = await owner.create_org("Acme")
+    project = (await owner.post(f"{ORGS}/{org['id']}/projects", json={"name": "Shop"})).json()
+    base = f"{ORGS}/{org['id']}/projects/{project['id']}/connections"
+    return {"owner": owner, "org": org, "project": project, "base": base}

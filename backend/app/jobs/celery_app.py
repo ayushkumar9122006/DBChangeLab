@@ -20,8 +20,9 @@ celery_app.conf.update(
     task_reject_on_worker_lost=True,
     worker_prefetch_multiplier=1,
     task_default_queue="default",
-    task_soft_time_limit=300,
-    task_time_limit=360,
+    # Jobs enforce their own deadlines; these are the last-resort process limits.
+    task_soft_time_limit=settings.snapshot_timeout_s + 120,
+    task_time_limit=settings.snapshot_timeout_s + 180,
     task_ignore_result=True,
     broker_connection_retry_on_startup=True,
     worker_hijack_root_logger=False,

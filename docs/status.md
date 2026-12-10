@@ -1,13 +1,13 @@
 # Implementation status
 
-Last updated: Phase 2 (2026-12-10). Only what is listed as **done** exists and is tested.
+Last updated: Phase 3 (2026-12-10). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Architecture and planning | Done (approved) |
 | 1 | Core foundation | Done (approved) |
-| 2 | Universal adapter foundation + PostgreSQL, MySQL, SQLite, MongoDB, Redis connectors | **Done, awaiting review** |
-| 3 | Discovery and schema intelligence | Not started |
+| 2 | Universal adapter foundation + PostgreSQL, MySQL, SQLite, MongoDB, Redis connectors | Done (approved) |
+| 3 | Discovery and schema intelligence | **Done, awaiting review** |
 | 4 | Application source analysis, GitHub integration | Not started |
 | 5 | Application–database dependency graph | Not started |
 | 6 | Migration intelligence and change impact | Not started |
@@ -38,7 +38,7 @@ Last updated: Phase 2 (2026-12-10). Only what is listed as **done** exists and i
 | Health and readiness probes | ✅ | n/a | ✅ |
 | Structured JSON logging with secret redaction, request ids | ✅ | n/a | ✅ |
 | OpenTelemetry tracing (opt-in via OTLP endpoint) | ✅ | n/a | Configuration path only |
-| Celery worker role | ✅ (`ping` task only) | n/a | ✅ |
+| Celery worker role | ✅ | n/a | ✅ |
 | Docker Compose stack, CI | ✅ | ✅ | Smoke-tested |
 
 ## Phase 2 capabilities
@@ -54,12 +54,26 @@ Last updated: Phase 2 (2026-12-10). Only what is listed as **done** exists and i
 | Connection tests (saved and unsaved) with results stored and audited | ✅ | ✅ | ✅ |
 | Generated support matrix and verified versions from conformance evidence | ✅ | ✅ shown per adapter | CI job |
 
+## Phase 3 capabilities
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Universal metadata model (engine-native kinds, catalog vs inferred objects, definition/details/statistics) and canonical fingerprints | ✅ | ✅ | ✅ unit |
+| Metadata discovery: PostgreSQL 13–17, MySQL 8.0/8.4, SQLite, MongoDB 6.0–8.0 (with structure sampling), Redis 6.2–7.4 (key-pattern sampling, functions) | ✅ | ✅ | ✅ conformance against real containers |
+| Privilege-aware discovery: objects the account cannot see are reported as snapshot limitations | ✅ | ✅ | ✅ conformance |
+| Background jobs: database-backed state, progress, heartbeat, cancellation, retry with backoff, one active job per connection | ✅ | ✅ progress + cancel | ✅ |
+| Versioned, immutable schema snapshots with fingerprints (RLS) | ✅ | ✅ history | ✅ |
+| Database explorer (lazy tree, search, object detail) | ✅ | ✅ | ✅ |
+| Schema diff (same connection or another connection of the same engine; structural flag; attribute before/after) | ✅ | ✅ | ✅ (real DDL changes) |
+| Capability matrix (declared levels, limitations, conditions, versions on which tests confirmed each level) | ✅ | ✅ | ✅ |
+
 ## Not implemented yet (by design, later phases)
 
-Schema discovery and snapshots (Phase 3), SSH tunnels, cloud IAM authentication, client
+Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
+snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client
 certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, automated
 KEK re-wrapping, MariaDB verification, source analysis, dependency graph,
 migration analysis, compatibility, data contracts, workloads, experiments, failure rehearsal,
 risk, verification, Change Passports, GitHub integration, AI assistant, email invitations,
-password reset, GitHub/OIDC sign-in, user-visible background job tracking, object storage,
+password reset, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, cloud deployment guides.

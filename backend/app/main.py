@@ -18,11 +18,11 @@ from app.connections.runner import ConnectorRuntime
 from app.core.config import INSECURE_DEV_KEK, Settings, get_settings
 from app.core.db import Database
 from app.core.ratelimit import MemoryRateLimiter, RateLimiter, RedisRateLimiter
+from app.jobs.dispatch import CeleryDispatcher
 from app.observability.logging import configure_logging, get_logger
 from app.observability.middleware import RequestContextMiddleware
 from app.observability.telemetry import configure_tracing
-from app.vault.crypto import provider_from_settings
-from app.vault.service import Vault
+from app.vault.service import vault_from_settings
 
 log = get_logger(__name__)
 
@@ -43,15 +43,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.database = database
         app.state.rate_limiter = limiter
         app.state.connector_runtime = runtime
-        app.state.vault = Vault(
-            provider_from_settings(
-                settings.secrets_kek.get_secret_value() if settings.secrets_kek else None,
-                settings.secrets_kek_id,
-                settings.secrets_previous_keks.get_secret_value()
-                if settings.secrets_previous_keks
-                else None,
-            )
-        )
+        app.state.vault = vault_from_settings(settings)
+        if not hasattr(app.state, "job_dispatcher"):
+            app.state.job_dispatcher = CeleryDispatcher()
         adapters = {r.id: r.status for r in runtime.registry.all()}
         log.info(
             "startup",

@@ -91,6 +91,11 @@ class CapabilityOut(BaseModel):
     level: str
     limitations: list[str]
     conditions: list[dict[str, str]]
+    verified_on: list[str] = Field(
+        default_factory=list,
+        description="Engine versions on which conformance tests confirmed the declared level "
+        "(adapter catalogue only; empty means not proven by the suite).",
+    )
 
 
 class AdapterOut(BaseModel):

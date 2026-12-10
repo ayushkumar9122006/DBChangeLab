@@ -1,0 +1,497 @@
+"""Discovery fixtures: a representative schema per engine, created with the admin account
+through the native driver, plus one reversible schema change for diff tests.
+
+Expectations are subsets: ``{object_key: {dotted.attribute: expected_value}}``; the value
+``ANY`` only requires the attribute to be present and not null.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+from dbchangelab_connectors.sdk.metadata import object_key as K
+from tests.conformance.targets import ADMIN_PASSWORD, HOST, SQLITE_FILE, Target
+
+ANY = object()
+SECRET_VALUE = "secret-value-7d1c"  # gitleaks:allow - synthetic data that must never leak
+
+
+@dataclass
+class DiscoveryFixture:
+    seed: Callable[[], None]
+    expected: dict[str, dict[str, Any]]
+    mutate: Callable[[], None]
+    revert: Callable[[], None]
+    mutation: tuple[str, str]  # (object key, "added" | "modified")
+    # Objects only visible with more privileges; with the read-only account they must
+    # either be present or explained by a limitation containing the given text.
+    privileged: dict[str, str] = field(default_factory=dict)
+    inferred: dict[str, dict[str, Any]] = field(default_factory=dict)
+    min_version: tuple[int, ...] = ()
+
+
+# --- PostgreSQL -------------------------------------------------------------------------
+PG_SEED = """
+drop schema if exists inventory cascade;
+create schema inventory;
+create type inventory.status as enum ('new', 'paid', 'shipped');
+create domain inventory.positive_int as integer check (value > 0);
+create type inventory.money_pair as (amount numeric(12,2), currency char(3));
+create type inventory.price_range as range (subtype = numeric);
+create table inventory.products (
+  id bigint generated always as identity primary key,
+  sku text not null unique,
+  price numeric(12,2) not null check (price >= 0),
+  sku_upper text generated always as (upper(sku)) stored,
+  created_at timestamptz not null default now());
+comment on table inventory.products is 'Product catalog';
+create table inventory.orders (
+  id bigserial primary key,
+  product_id bigint not null references inventory.products(id) on delete cascade,
+  qty inventory.positive_int not null,
+  status inventory.status not null default 'new',
+  during tstzrange,
+  exclude using gist (during with &&));
+create index orders_status_idx on inventory.orders (status) include (qty)
+  where status <> 'shipped';
+create table inventory.events (id bigint not null, at date not null, payload jsonb)
+  partition by range (at);
+create table inventory.events_2026 partition of inventory.events
+  for values from ('2026-01-01') to ('2027-01-01');
+create view inventory.paid_orders as
+  select id, product_id from inventory.orders where status = 'paid';
+create materialized view inventory.order_totals as
+  select product_id, count(*) as n from inventory.orders group by product_id;
+create sequence inventory.invoice_seq start 1000 increment 5;
+create function inventory.order_count(p bigint) returns bigint language sql stable
+  as $$ select count(*) from inventory.orders where product_id = p $$;
+create procedure inventory.noop() language plpgsql as $$ begin null; end $$;
+create function inventory.touch() returns trigger language plpgsql
+  as $$ begin new.created_at := now(); return new; end $$;
+create trigger products_touch before update on inventory.products
+  for each row execute function inventory.touch();
+create aggregate inventory.my_sum(int) (sfunc = int4pl, stype = int);
+alter table inventory.orders enable row level security;
+create policy orders_visible on inventory.orders for select using (status <> 'new');
+"""
+
+PG_EXPECTED: dict[str, dict[str, Any]] = {
+    K("schema", ["inventory"]): {},
+    K("enum", ["inventory", "status"]): {"labels": ["new", "paid", "shipped"]},
+    K("domain", ["inventory", "positive_int"]): {"base_type": "integer"},
+    K("composite_type", ["inventory", "money_pair"]): {
+        "attributes": ["amount numeric(12,2)", "currency character(3)"]
+    },
+    K("range_type", ["inventory", "price_range"]): {"subtype": "numeric"},
+    K("table", ["inventory", "products"]): {"persistence": "permanent"},
+    K("column", ["inventory", "products", "id"]): {
+        "data_type": "bigint",
+        "identity": "always",
+        "nullable": False,
+        "position": 1,
+    },
+    K("column", ["inventory", "products", "sku_upper"]): {"generated.stored": True},
+    K("column", ["inventory", "products", "created_at"]): {"default": "now()"},
+    K("primary_key", ["inventory", "products", "products_pkey"]): {"columns": ["id"]},
+    K("check_constraint", ["inventory", "products", "products_price_check"]): {"definition": ANY},
+    K("unique_constraint", ["inventory", "products", "products_sku_key"]): {"columns": ["sku"]},
+    K("table", ["inventory", "orders"]): {"row_level_security": True},
+    K("foreign_key", ["inventory", "orders", "orders_product_id_fkey"]): {
+        "on_delete": "cascade",
+        "references.table": "products",
+        "references.columns": ["id"],
+    },
+    K("exclusion_constraint", ["inventory", "orders", "orders_during_excl"]): {"definition": ANY},
+    K("index", ["inventory", "orders", "orders_status_idx"]): {
+        "include": ["qty"],
+        "predicate": ANY,
+        "method": "btree",
+    },
+    K("partitioned_table", ["inventory", "events"]): {"partition_key": "RANGE (at)"},
+    K("table", ["inventory", "events_2026"]): {"partition_bound": ANY},
+    K("view", ["inventory", "paid_orders"]): {"source_sha256": ANY},
+    K("materialized_view", ["inventory", "order_totals"]): {"source_sha256": ANY},
+    K("sequence", ["inventory", "invoice_seq"]): {"start": 1000, "increment": 5},
+    K("sequence", ["inventory", "orders_id_seq"]): {"owned_by": "inventory.orders.id"},
+    K("function", ["inventory", "order_count(p bigint)"]): {
+        "language": "sql",
+        "volatility": "stable",
+        "result": "bigint",
+        "source_sha256": ANY,
+    },
+    K("procedure", ["inventory", "noop()"]): {"language": "plpgsql"},
+    K("aggregate", ["inventory", "my_sum(integer)"]): {"state_type": "integer"},
+    K("trigger", ["inventory", "products", "products_touch"]): {"enabled": "origin"},
+    K("policy", ["inventory", "orders", "orders_visible"]): {
+        "command": "select",
+        "roles": ["public"],
+    },
+}
+
+
+def _pg_exec(target: Target, sql: str) -> None:
+    import psycopg
+
+    with psycopg.connect(
+        host=HOST,
+        port=target.admin[0]["port"],
+        dbname="conformance",
+        user="postgres",
+        password=ADMIN_PASSWORD,
+        autocommit=True,
+    ) as conn:
+        conn.execute(sql)  # type: ignore[arg-type]
+
+
+def _pg(target: Target) -> DiscoveryFixture:
+    return DiscoveryFixture(
+        seed=lambda: _pg_exec(target, PG_SEED),
+        expected=PG_EXPECTED,
+        mutate=lambda: _pg_exec(target, "alter table inventory.products add column note text"),
+        revert=lambda: _pg_exec(target, "alter table inventory.products drop column note"),
+        mutation=(K("column", ["inventory", "products", "note"]), "added"),
+    )
+
+
+# --- MySQL ------------------------------------------------------------------------------
+MYSQL_SEED = [
+    "drop table if exists inv_orders",
+    "drop table if exists inv_products",
+    "drop table if exists inv_events",
+    "drop view if exists inv_paid",
+    "drop procedure if exists inv_noop",
+    "drop function if exists inv_double",
+    "drop event if exists inv_cleanup",
+    """create table inv_products (
+      id bigint auto_increment primary key,
+      sku varchar(64) not null,
+      price decimal(12,2) not null,
+      sku_upper varchar(64) generated always as (upper(sku)) stored,
+      unique key uq_sku (sku),
+      key idx_expr ((lower(sku))),
+      constraint chk_price check (price >= 0)
+    ) engine=InnoDB comment='Product catalog'""",
+    """create table inv_orders (
+      id bigint auto_increment primary key,
+      product_id bigint not null,
+      status enum('new','paid') not null default 'new',
+      placed date not null,
+      key idx_status (status desc, placed),
+      constraint fk_product foreign key (product_id) references inv_products(id)
+        on delete cascade
+    ) engine=InnoDB""",
+    """create table inv_events (id int not null, at date not null, primary key (id, at))
+      partition by range (year(at)) (
+        partition p2025 values less than (2026),
+        partition pmax values less than maxvalue)""",
+    "create view inv_paid as select id from inv_orders where status = 'paid'",
+    "create procedure inv_noop() begin end",
+    "create function inv_double(x int) returns int deterministic no sql return x * 2",
+    "create trigger inv_products_bi before insert on inv_products for each row "
+    "set new.sku = trim(new.sku)",
+    "create event inv_cleanup on schedule every 1 day do delete from inv_orders where 1 = 0",
+]
+
+MYSQL_EXPECTED: dict[str, dict[str, Any]] = {
+    K("database", ["conformance"]): {"default_character_set": "utf8mb4"},
+    K("table", ["conformance", "inv_products"]): {"engine": "InnoDB"},
+    K("column", ["conformance", "inv_products", "id"]): {
+        "data_type": "bigint",
+        "extra": "auto_increment",
+        "nullable": False,
+    },
+    K("column", ["conformance", "inv_products", "sku_upper"]): {"generation_expression": ANY},
+    K("index", ["conformance", "inv_products", "PRIMARY"]): {"primary": True, "unique": True},
+    K("index", ["conformance", "inv_products", "uq_sku"]): {"unique": True, "primary": False},
+    K("index", ["conformance", "inv_products", "idx_expr"]): {"parts": ANY},
+    K("index", ["conformance", "inv_orders", "idx_status"]): {"type": "BTREE"},
+    K("check_constraint", ["conformance", "inv_products", "chk_price"]): {"enforced": True},
+    K("foreign_key", ["conformance", "inv_orders", "fk_product"]): {
+        "on_delete": "cascade",
+        "references.table": "inv_products",
+        "columns": ["product_id"],
+    },
+    K("table", ["conformance", "inv_events"]): {"partitioning.method": "RANGE"},
+    K("column", ["conformance", "inv_orders", "status"]): {
+        "data_type": "enum('new','paid')",
+        "default": "new",
+    },
+    K("view", ["conformance", "inv_paid"]): {"security_type": "DEFINER"},
+}
+
+MYSQL_PRIVILEGED = {
+    K("procedure", ["conformance", "inv_noop"]): "routines may be missing",
+    K("function", ["conformance", "inv_double"]): "routines may be missing",
+    K("trigger", ["conformance", "inv_products", "inv_products_bi"]): "triggers may be missing",
+    K("event", ["conformance", "inv_cleanup"]): "events may be missing",
+}
+
+
+def _mysql_exec(target: Target, *statements: str) -> None:
+    import pymysql
+
+    conn = pymysql.connect(
+        host=HOST,
+        port=target.admin[0]["port"],
+        user="root",
+        password=ADMIN_PASSWORD,
+        database="conformance",
+        autocommit=True,
+    )
+    try:
+        with conn.cursor() as cur:
+            for sql in statements:
+                cur.execute(sql)
+    finally:
+        conn.close()
+
+
+def _mysql(target: Target) -> DiscoveryFixture:
+    return DiscoveryFixture(
+        seed=lambda: _mysql_exec(target, *MYSQL_SEED),
+        expected=MYSQL_EXPECTED,
+        mutate=lambda: _mysql_exec(target, "alter table inv_products add column note text"),
+        revert=lambda: _mysql_exec(target, "alter table inv_products drop column note"),
+        mutation=(K("column", ["conformance", "inv_products", "note"]), "added"),
+        privileged=MYSQL_PRIVILEGED,
+    )
+
+
+# --- SQLite -----------------------------------------------------------------------------
+SQLITE_SEED = """
+drop trigger if exists inv_orders_ai;
+drop view if exists inv_big_orders;
+drop table if exists inv_orders;
+drop table if exists inv_products;
+drop table if exists inv_kv;
+create table inv_products (
+  id integer primary key,
+  sku text not null unique collate nocase,
+  price real not null check (price >= 0),
+  created text default (datetime('now')));
+create table inv_orders (
+  id integer primary key,
+  product_id integer not null references inv_products(id) on delete cascade,
+  total real,
+  doubled real generated always as (total * 2) stored) strict;
+create index inv_orders_product on inv_orders(product_id desc) where total > 0;
+create view inv_big_orders as select * from inv_orders where total > 100;
+create trigger inv_orders_ai after insert on inv_orders begin select 1; end;
+create table inv_kv (k text primary key, v blob) without rowid;
+"""
+
+SQLITE_EXPECTED: dict[str, dict[str, Any]] = {
+    K("table", ["inv_products"]): {"strict": False, "without_rowid": False, "sql_sha256": ANY},
+    K("table", ["inv_orders"]): {"strict": True},
+    K("table", ["inv_kv"]): {"without_rowid": True},
+    K("column", ["inv_products", "id"]): {"primary_key_position": 1, "declared_type": "INTEGER"},
+    K("column", ["inv_products", "created"]): {"default": "datetime('now')"},
+    K("column", ["inv_orders", "doubled"]): {"generated": "stored"},
+    K("index", ["inv_products", "sqlite_autoindex_inv_products_1"]): {
+        "unique": True,
+        "origin": "unique_constraint",
+    },
+    K("index", ["inv_orders", "inv_orders_product"]): {"partial": True, "sql_sha256": ANY},
+    K("foreign_key", ["inv_orders", "fk(product_id)->inv_products(id)"]): {"on_delete": "cascade"},
+    K("view", ["inv_big_orders"]): {"sql_sha256": ANY},
+    K("trigger", ["inv_orders", "inv_orders_ai"]): {"sql_sha256": ANY},
+}
+
+
+def _sqlite_exec(sql: str) -> None:
+    conn = sqlite3.connect(SQLITE_FILE)
+    try:
+        conn.executescript(sql)
+    finally:
+        conn.close()
+
+
+def _sqlite(_: Target) -> DiscoveryFixture:
+    return DiscoveryFixture(
+        seed=lambda: _sqlite_exec(SQLITE_SEED),
+        expected=SQLITE_EXPECTED,
+        mutate=lambda: _sqlite_exec("create index inv_orders_total on inv_orders(total)"),
+        revert=lambda: _sqlite_exec("drop index inv_orders_total"),
+        mutation=(K("index", ["inv_orders", "inv_orders_total"]), "added"),
+    )
+
+
+# --- MongoDB ----------------------------------------------------------------------------
+def _mongo_admin(target: Target) -> Any:
+    from pymongo import MongoClient
+
+    return MongoClient(
+        host=HOST,
+        port=target.admin[0]["port"],
+        username="admin",
+        password=ADMIN_PASSWORD,
+        directConnection=True,
+    )
+
+
+def _mongo_seed(target: Target) -> None:
+    client = _mongo_admin(target)
+    try:
+        db = client.conformance
+        for name in ("inv_orders", "inv_events", "inv_paid", "inv_logs"):
+            db.drop_collection(name)
+        db.create_collection(
+            "inv_orders",
+            validator={
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["customer_id"],
+                    "properties": {"customer_id": {"bsonType": "int"}},
+                }
+            },
+            validationLevel="moderate",
+        )
+        db.inv_orders.create_index([("customer_id", 1), ("created", -1)], name="cust_created")
+        db.inv_orders.create_index("expires", expireAfterSeconds=3600)
+        db.inv_orders.create_index("status", partialFilterExpression={"status": {"$exists": True}})
+        db.inv_orders.insert_many(
+            [
+                {
+                    "customer_id": i,
+                    "status": "paid",
+                    "items": [{"sku": f"sku-{i}", "qty": i}],
+                    "contact": {"email": f"user{i}@example.test", "note": SECRET_VALUE},
+                    "by_user": {f"user{i}@example.test": i},
+                }
+                for i in range(1, 21)
+            ]
+        )
+        db.create_collection("inv_events", timeseries={"timeField": "ts", "metaField": "m"})
+        db.create_collection("inv_logs", capped=True, size=100000)
+        db.command(
+            "create",
+            "inv_paid",
+            viewOn="inv_orders",
+            pipeline=[{"$match": {"status": "paid"}}, {"$sort": {"b": 1, "a": -1}}],
+        )
+    finally:
+        client.close()
+
+
+def _mongo_index(target: Target, create: bool) -> None:
+    client = _mongo_admin(target)
+    try:
+        if create:
+            client.conformance.inv_orders.create_index("note")
+        else:
+            client.conformance.inv_orders.drop_index("note_1")
+    finally:
+        client.close()
+
+
+def _mongo(target: Target) -> DiscoveryFixture:
+    return DiscoveryFixture(
+        seed=lambda: _mongo_seed(target),
+        expected={
+            K("database", ["conformance"]): {},
+            K("collection", ["conformance", "inv_orders"]): {
+                "validationLevel": "moderate",
+                "validator.$jsonSchema.required": ["customer_id"],
+            },
+            K("index", ["conformance", "inv_orders", "cust_created"]): {
+                "keys": [["customer_id", 1], ["created", -1]]
+            },
+            K("index", ["conformance", "inv_orders", "expires_1"]): {"expireAfterSeconds": 3600},
+            K("index", ["conformance", "inv_orders", "status_1"]): {"partialFilterExpression": ANY},
+            K("index", ["conformance", "inv_orders", "_id_"]): {"unique": True},
+            K("time_series_collection", ["conformance", "inv_events"]): {
+                "timeseries.timeField": "ts",
+                "timeseries.metaField": "m",
+            },
+            K("capped_collection", ["conformance", "inv_logs"]): {"capped": True},
+            K("view", ["conformance", "inv_paid"]): {"view_on": "inv_orders", "pipeline": ANY},
+        },
+        inferred={
+            K("field", ["conformance", "inv_orders", "items[].sku"]): {"types": ["string"]},
+            K("field", ["conformance", "inv_orders", "contact.email"]): {"types": ["string"]},
+            K("field", ["conformance", "inv_orders", "by_user.*"]): {"types": ["int"]},
+        },
+        mutate=lambda: _mongo_index(target, True),
+        revert=lambda: _mongo_index(target, False),
+        mutation=(K("index", ["conformance", "inv_orders", "note_1"]), "added"),
+    )
+
+
+# --- Redis ------------------------------------------------------------------------------
+REDIS_LIB = (
+    "#!lua name=dbcl_lib\n"
+    "redis.register_function{function_name='dbcl_echo', "
+    "callback=function(keys, args) return args[1] end, flags={'no-writes'}}"
+)
+
+
+def _redis_admin(target: Target) -> Any:
+    import redis
+
+    return redis.Redis(
+        host=HOST, port=target.admin[0]["port"], password=ADMIN_PASSWORD, decode_responses=True
+    )
+
+
+def _redis_seed(target: Target) -> None:
+    client = _redis_admin(target)
+    try:
+        pipe = client.pipeline()
+        for i in range(40):
+            pipe.set(f"session:{i}a{i}", SECRET_VALUE, ex=3600)
+        for i in range(15):
+            pipe.hset(f"user:{i}:profile", mapping={"email": f"user{i}@example.test"})
+        pipe.delete("queue:jobs", "leaderboard:global", "events:stream")
+        pipe.rpush("queue:jobs", "a", "b")
+        pipe.zadd("leaderboard:global", {"x": 1})
+        pipe.xadd("events:stream", {"k": "v"})
+        pipe.execute()
+        if int(client.info("server")["redis_version"].split(".")[0]) >= 7:
+            client.execute_command("FUNCTION", "LOAD", "REPLACE", REDIS_LIB)
+    finally:
+        client.close()
+
+
+def _redis_policy(target: Target, policy: str) -> None:
+    client = _redis_admin(target)
+    try:
+        client.config_set("maxmemory-policy", policy)
+    finally:
+        client.close()
+
+
+def _redis(target: Target) -> DiscoveryFixture:
+    return DiscoveryFixture(
+        seed=lambda: _redis_seed(target),
+        expected={
+            K("server", ["server"]): {"maxmemory_policy": "noeviction"},
+            K("keyspace", ["db0"]): {},
+        },
+        inferred={
+            K("key_pattern", ["db0", "session:*"]): {"types": ["string"]},
+            K("key_pattern", ["db0", "user:*:profile"]): {"types": ["hash"]},
+            K("key_pattern", ["db0", "queue:jobs"]): {"types": ["list"]},
+            K("key_pattern", ["db0", "leaderboard:global"]): {"types": ["zset"]},
+            K("key_pattern", ["db0", "events:stream"]): {"types": ["stream"]},
+        },
+        privileged=(
+            {}
+            if target.version_prefix.startswith("6.")
+            else {K("function_library", ["dbcl_lib"]): "FUNCTION LIST"}
+        ),
+        mutate=lambda: _redis_policy(target, "allkeys-lru"),
+        revert=lambda: _redis_policy(target, "noeviction"),
+        mutation=(K("server", ["server"]), "modified"),
+    )
+
+
+FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
+    "postgresql": _pg,
+    "mysql": _mysql,
+    "sqlite": _sqlite,
+    "mongodb": _mongo,
+    "redis": _redis,
+}
