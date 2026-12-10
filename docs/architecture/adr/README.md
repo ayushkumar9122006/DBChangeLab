@@ -24,3 +24,6 @@ New decisions get the next number; superseded records are kept and marked.
 | [0017](0017-universal-metadata-model.md) | Universal metadata model, canonicalization and fingerprints |
 | [0018](0018-job-state-in-database.md) | Job state in PostgreSQL, Celery as transport only |
 | [0019](0019-snapshot-storage.md) | Snapshot storage in PostgreSQL |
+| [0020](0020-source-analysis-package.md) | Source analysis as a separate pure library |
+| [0021](0021-github-access.md) | GitHub access: anonymous public, GitHub App for private |
+| [0022](0022-source-privacy.md) | Source privacy: store findings, not code |

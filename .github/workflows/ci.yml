@@ -71,6 +71,14 @@ jobs:
           git diff --exit-code -- openapi.json
       - name: Tests (real PostgreSQL and Redis)
         run: uv run pytest -q
+      - name: Live source scan of this repository through the real GitHub API
+        # One matrix leg only: anonymous GitHub access allows 60 requests an hour per IP.
+        if: matrix.python == '3.12'
+        env:
+          DBCL_LIVE_GITHUB: "1"
+          DBCL_LIVE_GITHUB_REPO: ${{ github.repository }}
+          DBCL_LIVE_GITHUB_REF: ${{ github.sha }}
+        run: uv run pytest -q tests/test_source.py -k live
 
   connectors:
     name: Connectors SDK (Python ${{ matrix.python }})
@@ -98,6 +106,33 @@ jobs:
         run: uv run mypy src
       - name: Unit tests
         run: uv run pytest -q tests/unit
+
+  analysis:
+    name: Source analysis (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: analysis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen --all-packages
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy src
+      - name: Tests (parsers, detectors, golden scan of demo/)
+        run: uv run pytest -q
 
   conformance:
     name: Connector conformance (real databases)
@@ -178,6 +213,9 @@ jobs:
       - name: Build and start the stack
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Exercise the stack through the reverse proxy
+        env:
+          SMOKE_GITHUB_REPO: ${{ github.repository }}
+          SMOKE_GITHUB_REF: ${{ github.sha }}
         run: scripts/smoke-test.sh http://127.0.0.1:8080
       - name: Logs on failure
         if: failure()

@@ -3,6 +3,9 @@
 #
 #   scripts/smoke-test.sh [base-url]      default: http://127.0.0.1:8080
 #
+# With SMOKE_GITHUB_REPO=owner/name (and optionally SMOKE_GITHUB_REF), it also adds
+# that public repository and scans it through the real GitHub API.
+#
 # Creates a throw-away user, organization and project through the public API,
 # checks that CSRF protection and the audit trail work, then exits non-zero on
 # any unexpected response.
@@ -84,6 +87,35 @@ roots="$(curl -fsS -b "$JAR" "$PROJECT_URL/snapshots/$SNAPSHOT_ID/objects" \
 [ "$roots" -gt 0 ] || fail "snapshot has no top-level objects"
 if [ "$PG_PASSWORD" != "$PG_USER" ]; then
   case "$job$snapshot" in *"$PG_PASSWORD"*) fail "snapshot or job contains the password" ;; esac
+fi
+
+echo "source analysis: GitHub status"
+github="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/github")"
+[ "$(printf '%s' "$github" | json '["public_repositories"]')" = "True" ] || fail "github: $github"
+
+if [ -n "${SMOKE_GITHUB_REPO:-}" ]; then
+  echo "source analysis: scan $SMOKE_GITHUB_REPO through the real GitHub API"
+  REPO_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+    -d "{\"repository\":\"$SMOKE_GITHUB_REPO\"}" "$PROJECT_URL/repositories" | json '["id"]')"
+  REF_JSON="null"
+  [ -n "${SMOKE_GITHUB_REF:-}" ] && REF_JSON="\"$SMOKE_GITHUB_REF\""
+  JOB_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+    -d "{\"ref\":$REF_JSON}" "$PROJECT_URL/repositories/$REPO_ID/scans" | json '["id"]')"
+  status="queued"
+  for _ in $(seq 1 180); do
+    job="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/jobs/$JOB_ID")"
+    status="$(printf '%s' "$job" | json '["status"]')"
+    case "$status" in queued|running) sleep 1 ;; *) break ;; esac
+  done
+  [ "$status" = "succeeded" ] || fail "scan job ended as $status: $job"
+  SCAN_ID="$(printf '%s' "$job" | json '["result"]["scan_id"]')"
+  facts="$(curl -fsS -b "$JAR" "$PROJECT_URL/scans/$SCAN_ID" | json '["stats"]["facts"]')"
+  [ "$facts" -gt 0 ] || fail "scan found no database usage"
+  # Query text is not stored unless the repository opts in.
+  texts="$(curl -fsS -b "$JAR" "$PROJECT_URL/scans/$SCAN_ID/facts?limit=500" \
+    | python3 -c "import json,sys; print(sum(1 for f in json.load(sys.stdin)['items'] if f['query']))")"
+  [ "$texts" = "0" ] || fail "query text stored without opt-in"
+  echo "  scanned: $facts findings"
 fi
 
 echo "logout invalidates the session"

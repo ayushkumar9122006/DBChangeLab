@@ -1,0 +1,95 @@
+# Source analysis (Phase 4)
+
+Static analysis of application code: which endpoints, background jobs, ORM models and
+connection sites touch which database objects (tables, collections, key patterns), with a
+file, line range, symbol, repository, ref and commit for every finding.
+
+The analyser is the `analysis/` package (`dbchangelab-analysis`). It has no database and no
+network access: it reads a directory. The backend's `app.source` module fetches a repository
+from GitHub into a temporary directory, runs the analyser, stores the findings and deletes the
+checkout.
+
+## What a finding is
+
+Each **fact** links a code location to a **target** (`table`, `collection`, `key_pattern`, or
+`model` when an ORM model could not be mapped to a storage name) with an **operation**
+(`read`, `write`, `delete`, `ddl`, `maps`, `unknown`) and a **certainty**:
+
+| Certainty | Meaning | Example |
+|---|---|---|
+| `exact` | The name is written literally at that location. | `cur.execute("SELECT id FROM orders")`, `__tablename__ = "orders"`, `db.collection("events")` |
+| `inferred` | Derived through a convention or one hop of resolution; the deployed schema may differ. | Default Django table `shop_order`, a Prisma model mapped through `@@map`, a client imported from another module, a route path built from a constant |
+| `uncertain` | The code is dynamic; the finding names what is known and says what is not. | f-strings or concatenation in SQL, `redis.get(f"session:{id}")` (reported as the key pattern `session:*`), ambiguous model names |
+
+Facts are attached to the innermost **component** that contains them (endpoint, job,
+migration), so an endpoint lists the tables it reads and writes. Facts outside any
+component (module-level helpers, repositories) are still reported, without a component.
+
+No dependency relationships are fabricated: a fact exists only where a detector matched code.
+
+## Supported languages and libraries
+
+This is the complete list. Anything not listed here is **not** detected.
+
+| Area | Python | JavaScript / TypeScript (JS, JSX, TS, TSX, MJS, CJS) |
+|---|---|---|
+| Raw SQL | DB-API `execute`/`executemany`/`fetch*` on psycopg, psycopg2, asyncpg, PyMySQL, mysqlclient, mysql-connector, aiomysql, sqlite3, aiosqlite; SQLAlchemy `text()` and `exec_driver_sql` | `query`/`execute` on pg, postgres (tagged templates), @neondatabase/serverless, mysql, mysql2, better-sqlite3, sqlite3; Prisma `$queryRaw`/`$executeRaw` (incl. `Unsafe`); Drizzle and Sequelize raw `sql`/`query`; Knex `raw` |
+| ORM / query builders | SQLAlchemy and SQLModel declarative models (`__tablename__`, `__table__`, default names); query calls on mapped models; Django models (default `app_model` names, `db_table`, abstract bases) and `objects` managers; MongoEngine documents | Prisma (schema models, fields, relations, `@@map`/`@map`, client calls), TypeORM entities and repositories, Sequelize `define`/`init`, Drizzle tables and query builder, Knex table calls, Mongoose models |
+| MongoDB | pymongo, motor: `client.db.coll`, `db["coll"]`, `get_collection`, operations by method name | mongodb driver: `client.db().collection()`, operations by method name; Mongoose models |
+| Redis | redis-py, aioredis: commands by name, key patterns from literal prefixes, RedisJSON `json.get/set` | ioredis, node-redis: commands by name, key patterns |
+| HTTP endpoints | FastAPI and Starlette, Flask (incl. blueprints, `methods=`), Django `path`/`re_path` | Express (incl. `Router`, chained `route()`), Fastify, NestJS controllers |
+| Background jobs | Celery (`@app.task`, `@shared_task`), Dramatiq actors, RQ `enqueue` | BullMQ / Bull workers and queues, node-cron schedules, Agenda definitions |
+| Migrations | Alembic revisions (`op.*` operations), Django migration operations, SQL migration files | Prisma migrations, Flyway-style and golang-migrate SQL files |
+| Manifests | `pyproject.toml` (PEP 621 and Poetry), `requirements*.txt`, `setup.cfg` | `package.json` |
+
+SQL is parsed with sqlglot, in the dialect of the driver's engine when it is known and in
+sqlglot's generic dialect otherwise, with a
+regular-expression fallback for statements sqlglot cannot parse (`ALTER TABLE`, policies,
+triggers, grants). Statements that look like prose are ignored.
+
+Libraries that are recognised in manifests and imports but have **no detector** (reported as
+dependencies only): Koa, Beanie.
+
+## Known limitations
+
+- **Static only.** Code is never executed. Queries built at run time are reported as
+  `uncertain` or not at all.
+- **One level of cross-file resolution.** A client or model imported from another module is
+  followed one import deep. Deeper re-exports, dependency-injection containers and
+  factories are not followed.
+- **Router prefixes.** Prefixes added when routers are mounted elsewhere
+  (`app.include_router(router, prefix=...)`, `app.use("/api", router)`) are not applied; the
+  route is reported with the path written at its definition.
+- **No other languages.** Java, Kotlin, Go, C#, Ruby, PHP, Rust and others are counted per
+  language in each scan and listed in its limitations, but not analysed. Java was in the
+  Phase 0 roadmap for this phase and is deferred.
+- **Wrappers and generated code.** Data access through internal helper libraries, code
+  generators (for example, sqlc output) or minified bundles is not detected. Minified files are
+  skipped.
+- **Conventions can differ from reality.** Default table names come from framework
+  conventions. Compare them with a schema snapshot before relying on them.
+- **No production signal.** Facts describe what code *can* access, not what runs, how often
+  or with which data.
+
+## Privacy and resource limits
+
+- Files whose names look like secrets (`.env*`, private keys, credential and keystore files)
+  are skipped **unread** and listed as `skipped_sensitive`.
+- Query text is **not stored** by default: each fact keeps a SHA-256 of the statement, the
+  path, line range and symbol. Text is stored (clipped, with passwords and URL credentials
+  redacted) only when the repository's **Store SQL text** setting is on.
+- Checkouts live in a mode-0700 temporary directory and are deleted when the scan ends,
+  whatever the outcome.
+- Limits (see [configuration](configuration.md)): archive size, extracted size and file
+  count, per-file size, files analysed, total scan time. Archives with links, devices,
+  absolute paths or `..` are rejected.
+
+## Running it locally
+
+```bash
+cd analysis
+uv run python -c "from dbchangelab_analysis import scan_directory; r = scan_directory('../demo'); print(r.stats())"
+```
+
+`demo/` is a demonstration application (two services, PostgreSQL, MongoDB and Redis) used by
+the golden test. It is demonstration data only.

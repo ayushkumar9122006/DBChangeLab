@@ -1,14 +1,14 @@
 # Implementation status
 
-Last updated: Phase 3 (2026-12-10). Only what is listed as **done** exists and is tested.
+Last updated: Phase 4 (2026-12-10). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Architecture and planning | Done (approved) |
 | 1 | Core foundation | Done (approved) |
 | 2 | Universal adapter foundation + PostgreSQL, MySQL, SQLite, MongoDB, Redis connectors | Done (approved) |
-| 3 | Discovery and schema intelligence | **Done, awaiting review** |
-| 4 | Application source analysis, GitHub integration | Not started |
+| 3 | Discovery and schema intelligence | Done (approved) |
+| 4 | Application source analysis, GitHub integration | **Done, awaiting review** (Java deferred) |
 | 5 | Application–database dependency graph | Not started |
 | 6 | Migration intelligence and change impact | Not started |
 | 7 | Cross-version compatibility | Not started |
@@ -67,13 +67,27 @@ Last updated: Phase 3 (2026-12-10). Only what is listed as **done** exists and i
 | Schema diff (same connection or another connection of the same engine; structural flag; attribute before/after) | ✅ | ✅ | ✅ (real DDL changes) |
 | Capability matrix (declared levels, limitations, conditions, versions on which tests confirmed each level) | ✅ | ✅ | ✅ |
 
+## Phase 4 capabilities
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Source analysis library: Python, JavaScript, TypeScript (tree-sitter), SQL (sqlglot), Prisma schemas; libraries and frameworks listed in [source-analysis.md](source-analysis.md) | ✅ | — | ✅ 41 unit + golden scan of `demo/` |
+| Findings with exact / inferred / uncertain certainty, linked to path, lines, symbol, repository, ref and commit | ✅ | ✅ GitHub links | ✅ |
+| Endpoints, background jobs, ORM models, connection sites, migrations, dependencies | ✅ | ✅ | ✅ |
+| Public GitHub repositories (anonymous) | ✅ | ✅ | ✅ live against the real GitHub API |
+| Private repositories through a least-privilege GitHub App (installation linking, per-scan scoped tokens) | ✅ | ✅ | ⚠️ against a protocol-level fake only |
+| Scan jobs: progress, cancellation, timeouts, retries (rate-limit aware), resource limits, checkout always deleted | ✅ | ✅ | ✅ |
+| Privacy: no code stored; SQL text opt-in, redacted; secret files skipped unread | ✅ | ✅ setting | ✅ |
+| Demonstration application (`demo/`, clearly labelled) | — | — | ✅ golden test |
+
 ## Not implemented yet (by design, later phases)
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
 snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client
 certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, automated
-KEK re-wrapping, MariaDB verification, source analysis, dependency graph,
+KEK re-wrapping, MariaDB verification, Java/Kotlin/Go/C#/Ruby/PHP source analysis, GitHub
+webhooks (scan on push), GitLab/Bitbucket, dependency graph,
 migration analysis, compatibility, data contracts, workloads, experiments, failure rehearsal,
-risk, verification, Change Passports, GitHub integration, AI assistant, email invitations,
+risk, verification, Change Passports, AI assistant, email invitations,
 password reset, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, cloud deployment guides.

@@ -37,6 +37,7 @@ cd backend && uv run pytest -q -m unit
 | `test_platform.py` | Problem-details errors, request ids, security headers, health/readiness, **every route is either explicitly public or requires authentication/permission** |
 | `test_infra_integrations.py` | Redis rate limiter against real Redis; Celery task registration |
 | `test_connections.py` | Connections: encrypted secrets, validation, real connection tests, RBAC, tenancy |
+| `test_source.py` | Repository registration against GitHub, end-to-end scans of `demo/` from a GitHub archive (served by a protocol-level fake that checks JWTs, token scoping and redirects), secret files absent from every table, query text stored only on opt-in, safe archive extraction, failures, retries (including rate limits), cancellation, GitHub App linking and private repositories, permissions, tenant isolation and RLS; plus a **live** scan of this repository through the real GitHub API (`DBCL_LIVE_GITHUB=1`, run in CI) |
 | `test_snapshots.py` | Snapshot jobs against a real PostgreSQL (and SQLite): capture, duplicate requests, cancel, retry with backoff, non-retryable failures, internal errors; explorer browsing/search/paging; versions, fingerprints and diffs after real DDL; cross-engine diff refusal; permissions; tenant isolation and RLS; secrets absent from jobs, snapshots and audit |
 
 ## Connectors (`connectors/tests`)
@@ -67,6 +68,17 @@ docker compose -f connectors/tests/containers/compose.yml up -d --wait
 cd connectors && uv run pytest
 ```
 
+## Source analysis (`analysis/tests`)
+
+No services needed. Parser, detector and SQL tests, plus a golden test that scans `demo/` and
+compares every component and fact with `tests/golden/demo.json`. After an intended detector
+change, regenerate it and review the diff:
+
+```bash
+cd analysis && uv run pytest -q
+UPDATE_GOLDEN=1 uv run pytest -q tests/test_golden.py
+```
+
 ## Frontend (`frontend/tests`)
 
 Vitest + Testing Library, with the API mocked at the network level by MSW (the real API client,
@@ -84,7 +96,8 @@ Against a running stack:
 scripts/smoke-test.sh http://127.0.0.1:8080
 ```
 
-CI runs it against a freshly built Docker Compose stack.
+CI runs it against a freshly built Docker Compose stack, with `SMOKE_GITHUB_REPO` set so that it
+also scans this repository at the pushed commit through the real GitHub API.
 
 ## Not yet covered
 

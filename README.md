@@ -8,10 +8,11 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 3 (database discovery and schema intelligence) complete, awaiting review.**
+> **Status: Phase 4 (application source analysis and GitHub integration) complete, awaiting review.**
 > Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing,
-> read-only access, metadata discovery, schema snapshots, fingerprints and diffs. The
-> change-impact features (application analysis, migrations, experiments, ...) are not
+> read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
+> JavaScript and TypeScript code from GitHub can be analysed for database usage. The
+> change-impact features (dependency graph, migrations, experiments, ...) are not
 > implemented yet.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
@@ -37,6 +38,12 @@ analytical, graph and time-series), without forcing them into a single relationa
 - Versioned, immutable schema snapshots with canonical fingerprints, a database explorer,
   schema diffs (also across environments of the same engine), and a capability matrix showing
   on which engine versions each capability level was confirmed.
+- Static source analysis of GitHub repositories (public anonymously, private through a
+  least-privilege GitHub App): which endpoints, background jobs, ORM models and migrations touch
+  which tables, collections and Redis key patterns. Each finding has a certainty
+  (exact / inferred / uncertain) and links to the lines at the scanned commit. Code is not stored.
+  Supported languages and libraries, and what is not covered, are listed in
+  [docs/source-analysis.md](docs/source-analysis.md).
 - A React web app for all of the above. Sections that are not built yet are shown as *planned*,
   with the roadmap phase that delivers them.
 - Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 500 automated tests
@@ -68,13 +75,14 @@ Behind a TLS-intercepting corporate proxy, image builds need that proxy's CA bun
 |---|---|
 | `backend/` | FastAPI modular monolith (API, worker and migration roles), Alembic migrations, tests |
 | `connectors/` | Adapter SDK, database connectors, conformance suite and its test containers |
+| `analysis/` | Source analysis library (tree-sitter, sqlglot), detectors, golden tests |
+| `demo/` | Demonstration application (Python and TypeScript services; demonstration data only) |
 | `frontend/` | React + TypeScript + Vite single-page app, tests |
 | `infrastructure/docker/` | Container images and the nginx configuration |
 | `scripts/` | Smoke test and developer scripts |
 | `docs/` | Architecture, decisions, guides, phase reports |
 
-`demo/` and deployment manifests arrive in later phases; they are not created as
-empty placeholders.
+Deployment manifests arrive in later phases; they are not created as empty placeholders.
 
 ## Documentation
 
@@ -85,6 +93,7 @@ empty placeholders.
 - [Configuration reference](docs/configuration.md)
 - [Security model](docs/security.md)
 - [Supported databases](docs/database-support-matrix.md) · [Adapter development](docs/adapter-development.md)
+- [Source analysis: coverage and limitations](docs/source-analysis.md)
 - [Phase reports](docs/reports/)
 - [Contributing](CONTRIBUTING.md)
 

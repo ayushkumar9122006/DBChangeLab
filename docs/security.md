@@ -1,4 +1,4 @@
-# Security model (as implemented in Phase 3)
+# Security model (as implemented in Phase 4)
 
 This document describes controls that exist in the code today. Planned controls from the Phase 0
 architecture (secret encryption for database credentials, connector read-only enforcement,
@@ -131,7 +131,35 @@ dependencies, and gitleaks secret scanning over the git history.
   they are part of the schema. They can contain literals written by the database's developers;
   access follows the connection's read permission. Disable with `include_source=false`.
 
-## Known gaps (Phase 3)
+## Source analysis and GitHub (Phase 4)
+
+- **Least privilege:** private repositories are read through a GitHub App with only
+  `contents: read` and `metadata: read`. Each scan's installation token is narrowed to the one
+  repository and those permissions, kept in memory only, and not forwarded to the archive host.
+  The App's private key and client secret are environment settings, never stored in the
+  database, logged or returned. See ADR 0021.
+- **Installation linking:** the install flow's `state` is HMAC-signed and bound to the
+  organization, the user and a 15-minute expiry. Linking also requires the user's own GitHub
+  authorization to see the installation, so an installation id alone cannot be claimed. The
+  user token is discarded immediately after that check.
+- **No code at rest:** scans store paths, line ranges, symbols, names and SHA-256 hashes. SQL
+  text is stored only for repositories that opt in, clipped and with credentials redacted.
+  Secret-looking files are skipped unread. See ADR 0022.
+- **Untrusted archives:** a repository archive is untrusted input. Extraction rejects links,
+  devices, absolute paths and `..`; limits apply to compressed size (enforced while streaming),
+  extracted size, entry count, file size and scan time. Files are written 0600 in a 0700
+  temporary directory, which is always deleted. Code is parsed, never executed or imported.
+- **No database access:** an import-linter contract forbids source analysis from importing
+  database connectors.
+- **Authorization and tenancy:** reading results needs `source.read` (viewer and above),
+  scanning `source.scan` (analyst and above), managing repositories `repository.manage`
+  (maintainer and above), managing GitHub installations `github.manage` (admin and above).
+  All six source tables have forced row-level security and same-organization triggers. Scan
+  tables are append-only for the application role. Linking, unlinking, repository changes and
+  scans are audited.
+- **Public repositories** are fetched anonymously: no credentials are involved.
+
+## Known gaps (Phase 4)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.
@@ -142,8 +170,10 @@ dependencies, and gitleaks secret scanning over the git history.
   cloud KMS provider yet.
 - No client-certificate (mTLS) authentication for external databases yet.
 - DNS rebinding is not mitigated by the host policy (see above).
-- Planned for later phases: production safety guards for experiments (Phases 10–11), GitHub App
-  least-privilege integration (Phase 4).
+- Planned for later phases: production safety guards for experiments (Phases 10–11).
+- GitHub webhooks (scan on push) are not implemented; scans are started by users.
+- The GitHub App flow is tested against a protocol-level fake of GitHub (JWT, token scoping,
+  OAuth, redirects); it has not been exercised against a real registered App.
 
 ## Reporting a vulnerability
 

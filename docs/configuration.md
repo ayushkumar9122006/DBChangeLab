@@ -63,6 +63,39 @@ Container-only variables (backend image):
 | `DBCL_JOB_HEARTBEAT_INTERVAL_S` | `2.0` | How often a running job saves progress and checks for cancellation. |
 | `DBCL_JOB_STALE_AFTER_S` | `120` | A running job without a heartbeat for this long may be taken over by another worker. |
 
+### GitHub and source analysis
+
+Public repositories need no settings. Private repositories need a GitHub App: register one with
+the repository permissions **Contents: read** and **Metadata: read** (nothing else), set its
+**Setup URL** to `https://<your-host>/github/setup`, tick **Request user authorization (OAuth)
+during installation**, and set the five `DBCL_GITHUB_APP_*` values. See
+[ADR 0021](architecture/adr/0021-github-access.md).
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_GITHUB_API_URL` | `https://api.github.com` | REST API base (GitHub Enterprise Server: `https://<host>/api/v3`). |
+| `DBCL_GITHUB_WEB_URL` | `https://github.com` | Web base for installation, OAuth and code links. |
+| `DBCL_GITHUB_APP_ID` | — | GitHub App id. |
+| `DBCL_GITHUB_APP_SLUG` | — | App URL name, used for the installation link. |
+| `DBCL_GITHUB_APP_PRIVATE_KEY` | — | App private key (PEM). Secret: provide through the environment or a secret store. |
+| `DBCL_GITHUB_APP_CLIENT_ID` | — | App OAuth client id (verifies who installed the app). |
+| `DBCL_GITHUB_APP_CLIENT_SECRET` | — | App OAuth client secret. Also keys the HMAC of installation `state`. Secret. |
+| `DBCL_GITHUB_REQUEST_TIMEOUT_S` | `30` | Timeout of each GitHub request. |
+| `DBCL_SOURCE_SCAN_TIMEOUT_S` | `900` | Deadline for one scan (download, extraction, analysis). |
+| `DBCL_SOURCE_SCAN_MAX_ATTEMPTS` | `3` | Attempts for a scan whose failure is retryable (GitHub outage, rate limit). |
+| `DBCL_SOURCE_SCAN_RETRY_BASE_S` | `30` | Backoff base: attempt *n* is retried after base × 2^(n−1) seconds. |
+| `DBCL_SOURCE_SCAN_MAX_RETRY_DELAY_S` | `3900` | Longest wait before a retry; a rate-limited scan waits for GitHub's reset time up to this. |
+| `DBCL_SOURCE_SCAN_RATE_PER_HOUR` | `30` | Scan requests per organization per hour. |
+| `DBCL_SOURCE_ARCHIVE_MAX_BYTES` | `200000000` | Largest compressed repository archive accepted. |
+| `DBCL_SOURCE_EXTRACT_MAX_BYTES` | `1000000000` | Largest total extracted size. |
+| `DBCL_SOURCE_EXTRACT_MAX_FILES` | `200000` | Most entries extracted from an archive. |
+| `DBCL_SOURCE_MAX_FILES` | `20000` | Most source files analysed in one scan (the scan is marked incomplete beyond it). |
+| `DBCL_SOURCE_MAX_FILE_BYTES` | `1000000` | Larger files are counted but not analysed (`skipped_large`). |
+| `DBCL_SOURCE_WORK_DIR` | system temp | Where checkouts are extracted (each in its own 0700 directory, deleted after the scan). |
+
+Behind a TLS-intercepting egress proxy, give the API and worker containers the proxy's CA
+(`SSL_CERT_FILE`) so they can reach GitHub.
+
 ### Production guards
 
 With `DBCL_ENVIRONMENT=production` the backend refuses to start if `DBCL_COOKIE_SECURE=false`,
@@ -70,6 +103,10 @@ With `DBCL_ENVIRONMENT=production` the backend refuses to start if `DBCL_COOKIE_
 the development key.
 
 ## Tests
+
+`DBCL_LIVE_GITHUB=1` enables the live test that scans a real public repository
+(`DBCL_LIVE_GITHUB_REPO`, default this repository; `DBCL_LIVE_GITHUB_REF`, default its default
+branch). The smoke test scans one with `SMOKE_GITHUB_REPO` / `SMOKE_GITHUB_REF`.
 
 | Variable | Default | Description |
 |---|---|---|
