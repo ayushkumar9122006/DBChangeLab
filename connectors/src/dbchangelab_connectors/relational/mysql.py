@@ -1,0 +1,414 @@
+"""MySQL adapter (PyMySQL, pure Python).
+
+Read-only protection: ``SET SESSION TRANSACTION READ ONLY`` at connect (verified
+against MySQL 8.0/8.4 to reject DML, DDL and temporary tables with error 1792), plus
+the sqlglot read-only guard. MariaDB and managed variants are not yet verified.
+"""
+
+from __future__ import annotations
+
+import re
+from enum import StrEnum
+from typing import Any
+
+from pydantic import Field
+
+from dbchangelab_connectors.relational.base import SqlSession, to_result
+from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult
+from dbchangelab_connectors.sdk.capabilities import (
+    CapabilityProfile,
+    Condition,
+    P,
+    S,
+    U,
+    cap,
+)
+from dbchangelab_connectors.sdk.common import Host, Pem, pem_field, port_field
+from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField, ui
+from dbchangelab_connectors.sdk.errors import (
+    AdapterError,
+    AuthenticationFailed,
+    ConfigurationError,
+    ConnectionFailed,
+    PermissionDenied,
+    QueryError,
+    ReadOnlyViolation,
+    TimeoutExceeded,
+    TlsError,
+)
+from dbchangelab_connectors.sdk.files import PrivateTempFiles
+from dbchangelab_connectors.sdk.policy import AdapterContext
+from dbchangelab_connectors.sdk.types import (
+    AccessMode,
+    AdapterInfo,
+    DatabaseFamily,
+    DriverInfo,
+    PermissionCheck,
+    PermissionReport,
+    ServerInfo,
+    parse_version,
+)
+
+
+class MySQLSslMode(StrEnum):
+    DISABLED = "disabled"
+    PREFERRED = "preferred"
+    REQUIRED = "required"
+    VERIFY_CA = "verify_ca"
+    VERIFY_IDENTITY = "verify_identity"
+
+
+class MySQLConfig(ConnectionConfig):
+    host: Host
+    port: int = port_field(3306)
+    database: str | None = Field(
+        None, max_length=64, title="Default database", json_schema_extra=ui("Connection", 30)
+    )
+    username: str = Field(
+        min_length=1, max_length=255, title="Username", json_schema_extra=ui("Authentication", 10)
+    )
+    password: SecretField | None = Field(
+        None, title="Password", json_schema_extra=ui("Authentication", 20)
+    )
+    ssl_mode: MySQLSslMode = Field(
+        MySQLSslMode.VERIFY_IDENTITY,
+        title="TLS mode",
+        description="verify_identity is recommended. 'required' encrypts without verifying "
+        "the server; 'preferred' and 'disabled' may send data unencrypted.",
+        json_schema_extra=ui("TLS", 10),
+    )
+    ca_certificate: Pem = pem_field()
+    statement_timeout_s: int = Field(
+        30, ge=1, le=600, title="Statement timeout (s)", json_schema_extra=ui("Advanced", 10)
+    )
+
+
+_CAPS = CapabilityProfile.build(
+    cap("connection.basic", S),
+    cap("connection.tls", S, "Client certificates (mTLS) are not configurable yet."),
+    cap(
+        "connection.timeouts",
+        S,
+        "The server-side limit (max_execution_time) applies to SELECT only; other "
+        "statements are bounded by the client read timeout.",
+    ),
+    cap(
+        "connection.read_only_session",
+        S,
+        "Verified on MySQL 8.0 and 8.4 only (MariaDB not yet verified).",
+    ),
+    cap(
+        "connection.read_only_guard",
+        S,
+        "Side effects of stored functions called from SELECT cannot be detected statically; "
+        "the read-only session rejects them.",
+    ),
+    cap("server.version", S),
+    cap("server.health", S),
+    cap("permissions.probe", P, "Privileges granted through roles are reported but not expanded."),
+    cap("query.read", S),
+    cap(
+        "engine.transactions",
+        S,
+        "Only for transactional storage engines (InnoDB); "
+        "MyISAM and MEMORY tables ignore rollback.",
+    ),
+    cap(
+        "engine.transactional_ddl",
+        U,
+        "DDL causes an implicit commit and cannot be rolled back (MySQL 8 DDL is atomic "
+        "per statement only).",
+    ),
+)
+
+_WRITE_PRIVS = {
+    "ALL PRIVILEGES",
+    "INSERT",
+    "UPDATE",
+    "DELETE",
+    "CREATE",
+    "DROP",
+    "ALTER",
+    "INDEX",
+    "CREATE VIEW",
+    "CREATE ROUTINE",
+    "ALTER ROUTINE",
+    "TRIGGER",
+    "EVENT",
+    "SUPER",
+    "CREATE USER",
+    "FILE",
+    "REFERENCES",
+    "CREATE TABLESPACE",
+    "SHUTDOWN",
+    "GRANT OPTION",
+    "LOCK TABLES",
+    "RELOAD",
+}
+_GRANT_RE = re.compile(r"^GRANT (?P<privs>.+?) ON (?P<on>\S+) TO ", re.IGNORECASE)
+_ROLE_RE = re.compile(r"^GRANT [`'].+ TO ", re.IGNORECASE)
+
+
+def _map_error(exc: Exception) -> AdapterError:
+    args: tuple[Any, ...] = tuple(getattr(exc, "args", ()))
+    code = args[0] if args and isinstance(args[0], int) else None
+    msg = str(args[1]) if len(args) > 1 else str(exc)
+    kw: dict[str, Any] = {
+        "native_class": type(exc).__name__,
+        "native_code": str(code) if code is not None else None,
+    }
+    if code == 1045:
+        return AuthenticationFailed(msg, **kw)
+    if code == 1792:
+        return ReadOnlyViolation(msg, **kw)
+    if code in (3024, 1969):
+        return TimeoutExceeded("statement timeout exceeded", **kw)
+    if code in (1044, 1142, 1143, 1227, 1370):
+        return PermissionDenied(msg, **kw)
+    if code in (2013,) and "timed out" in msg.lower():
+        return TimeoutExceeded("read timeout exceeded", **kw)
+    if code in {2003, 2013, 2006}:
+        lower = msg.lower()
+        if "ssl" in lower or "certificate" in lower or "tls" in lower:
+            return TlsError(msg, **kw)
+        if "timed out" in lower:
+            return TimeoutExceeded("connect timeout exceeded", **kw)
+        return ConnectionFailed(msg, **kw)
+    if code is None and ("ssl" in msg.lower() or "certificate" in msg.lower()):
+        return TlsError(msg, **kw)
+    if code is None:
+        return ConnectionFailed(msg, **kw)
+    return QueryError(msg, **kw)
+
+
+class MySQLSession(SqlSession):
+    dialect = "mysql"
+    config: MySQLConfig
+
+    def __init__(
+        self, adapter: Adapter, config: MySQLConfig, mode: AccessMode, context: AdapterContext
+    ) -> None:
+        super().__init__(adapter, config, mode, context)
+        import pymysql
+
+        self._files = PrivateTempFiles()
+        self._timeout_s = min(config.statement_timeout_s, context.max_operation_timeout_s)
+        kwargs: dict[str, Any] = {
+            "host": config.host,
+            "port": config.port,
+            "user": config.username,
+            "database": config.database,
+            "connect_timeout": config.connect_timeout_s,
+            "read_timeout": self._timeout_s + 5,
+            "write_timeout": self._timeout_s + 5,
+            "autocommit": True,
+            "charset": "utf8mb4",
+            "init_command": "SET SESSION TRANSACTION READ ONLY",
+            "program_name": context.application_name,
+            "local_infile": False,
+        }
+        if config.password is not None:
+            kwargs["password"] = config.password.get_secret_value()
+        mode_ = config.ssl_mode
+        if mode_ is MySQLSslMode.DISABLED:
+            kwargs["ssl_disabled"] = True
+        elif mode_ is MySQLSslMode.REQUIRED:
+            kwargs["ssl"] = {"check_hostname": False}
+        elif mode_ in (MySQLSslMode.VERIFY_CA, MySQLSslMode.VERIFY_IDENTITY):
+            if not config.ca_certificate:
+                raise ConfigurationError(f"ssl_mode {mode_.value} needs a CA certificate")
+            kwargs["ssl_ca"] = self._files.write("ca.pem", config.ca_certificate)
+            kwargs["ssl_verify_cert"] = True
+            kwargs["ssl_verify_identity"] = mode_ is MySQLSslMode.VERIFY_IDENTITY
+        try:
+            context.host_policy.check(config.host, config.port)
+            self._conn = pymysql.connect(**kwargs)
+        except AdapterError:
+            self._files.cleanup()
+            raise
+        except (pymysql.Error, OSError) as exc:
+            self._files.cleanup()
+            raise _map_error(exc) from None
+        try:
+            self._flavour = self._detect_flavour()
+            var = "max_statement_time" if self._flavour == "mariadb" else "max_execution_time"
+            value = self._timeout_s if self._flavour == "mariadb" else self._timeout_s * 1000
+            with self._conn.cursor() as cur:
+                cur.execute(f"SET SESSION {var} = %s", (value,))
+        except (pymysql.Error, OSError) as exc:
+            self.close()
+            raise _map_error(exc) from None
+
+    def _detect_flavour(self) -> str | None:
+        with self._conn.cursor() as cur:
+            cur.execute("SELECT VERSION()")
+            row = cur.fetchone()
+        version = str(row[0]) if row else ""
+        return "mariadb" if "mariadb" in version.lower() else None
+
+    def _run_read(self, sql: str, params: Any, max_rows: int) -> QueryResult:
+        import pymysql
+
+        try:
+            with self._conn.cursor() as cur:
+                cur.execute(sql, params)
+                return to_result(cur, max_rows)
+        except (pymysql.Error, OSError) as exc:
+            raise _map_error(exc) from None
+
+    def _one(self, sql: str) -> list[Any]:
+        return self._run_read(sql, None, 1).rows[0]
+
+    def server_info(self) -> ServerInfo:
+        version, comment, read_only = self._one(
+            "SELECT VERSION(), @@version_comment, @@session.transaction_read_only"
+        )
+        cipher = self._run_read("SHOW SESSION STATUS LIKE 'Ssl_cipher'", None, 1).rows
+        flavour = self._flavour
+        try:
+            aurora = self._run_read("SELECT AURORA_VERSION()", None, 1).rows
+            if aurora:
+                flavour = "aurora"
+        except AdapterError:
+            pass
+        return ServerInfo(
+            engine="mysql",
+            version=str(version).split("-")[0],
+            version_tuple=parse_version(str(version)),
+            flavour=flavour,
+            details={
+                "version_comment": comment,
+                "session_read_only": bool(read_only),
+                "ssl": bool(cipher and cipher[0][1]),
+                "ssl_cipher": cipher[0][1] if cipher else None,
+            },
+        )
+
+    def ping(self) -> None:
+        self._run_read("SELECT 1", None, 1)
+
+    def check_permissions(self) -> PermissionReport:
+        account = str(self._one("SELECT CURRENT_USER()")[0])
+        grants = [str(r[0]) for r in self._run_read("SHOW GRANTS", None, 500).rows]
+        write: set[str] = set()
+        roles = False
+        for line in grants:
+            if _ROLE_RE.match(line) and " ON " not in line.upper().split(" TO ")[0]:
+                roles = True
+                continue
+            m = _GRANT_RE.match(line)
+            if not m:
+                continue
+            privs = {p.strip().upper() for p in m.group("privs").split(",")}
+            privs = {re.sub(r"\s*\(.*\)$", "", p) for p in privs}
+            write |= privs & _WRITE_PRIVS
+            if line.upper().rstrip().endswith("WITH GRANT OPTION"):
+                write.add("GRANT OPTION")
+        perf = True
+        try:
+            self._run_read(
+                "SELECT 1 FROM performance_schema.events_statements_summary_by_digest LIMIT 1",
+                None,
+                1,
+            )
+        except PermissionDenied:
+            perf = False
+        except AdapterError:
+            perf = False
+        checks = [
+            PermissionCheck(
+                name="connect",
+                granted=True,
+                detail="Connected and authenticated.",
+                required_for=["connection.basic"],
+            ),
+            PermissionCheck(
+                name="write_privileges",
+                granted=bool(write),
+                detail=(
+                    f"Write or administrative privileges: {', '.join(sorted(write))}."
+                    if write
+                    else "No write privileges in direct grants."
+                ),
+                remediation="Grant only SELECT (and SHOW VIEW)." if write else None,
+            ),
+            PermissionCheck(
+                name="performance_schema",
+                granted=perf,
+                detail="Needed to read statement digests for workload analysis.",
+                required_for=["workload.capture"],
+                remediation=None if perf else "GRANT SELECT ON performance_schema.* TO the user.",
+            ),
+        ]
+        warnings = []
+        if roles:
+            checks.append(
+                PermissionCheck(
+                    name="role_privileges",
+                    granted=None,
+                    detail="The account has roles; their privileges are not expanded.",
+                )
+            )
+            warnings.append("Privileges granted through roles were not evaluated.")
+        can_write: bool | None = True if write else (None if roles else False)
+        return PermissionReport(
+            account=account, can_write=can_write, checks=checks, warnings=warnings
+        )
+
+    def probe_capabilities(self) -> CapabilityProfile:
+        profile = super().probe_capabilities()
+        info = self.server_info()
+        if not info.details.get("ssl"):
+            profile = profile.with_override(
+                cap(
+                    "connection.tls",
+                    P,
+                    "This connection is not encrypted.",
+                    conditions=[
+                        Condition(
+                            kind="configuration",
+                            value="ssl_mode",
+                            description="Server or ssl_mode does not use TLS.",
+                        )
+                    ],
+                )
+            )
+        if info.flavour == "mariadb":
+            profile = profile.with_override(
+                cap(
+                    "connection.read_only_session",
+                    P,
+                    "MariaDB read-only session behaviour is not yet verified by the conformance "
+                    "suite.",
+                )
+            )
+        return profile
+
+    def _close(self) -> None:
+        try:
+            self._conn.close()
+        except Exception:  # noqa: S110 - closing a broken socket must not raise
+            pass
+        finally:
+            self._files.cleanup()
+
+
+class MySQLAdapter(Adapter):
+    info = AdapterInfo(
+        id="mysql",
+        display_name="MySQL",
+        family=DatabaseFamily.RELATIONAL,
+        engine="mysql",
+        driver=DriverInfo(package="PyMySQL", license="MIT"),
+        query_languages=["sql"],
+        description="MySQL 8.0 and 8.4 via PyMySQL.",
+        documentation_url="https://dev.mysql.com/doc/",
+    )
+    config_model = MySQLConfig
+    declared_capabilities = _CAPS
+
+    def _open(
+        self, config: ConnectionConfig, context: AdapterContext, mode: AccessMode
+    ) -> MySQLSession:
+        assert isinstance(config, MySQLConfig)
+        return MySQLSession(self, config, mode, context)

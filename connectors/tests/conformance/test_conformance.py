@@ -1,0 +1,195 @@
+"""Shared conformance suite, run against every real target."""
+
+from __future__ import annotations
+
+import socket
+import time
+
+import pytest
+
+from dbchangelab_connectors.sdk.adapter import Adapter, Session, run_connection_test
+from dbchangelab_connectors.sdk.capabilities import CAPABILITY_CATALOG, CapabilityLevel
+from dbchangelab_connectors.sdk.errors import (
+    AdapterError,
+    AuthenticationFailed,
+    ConnectionFailed,
+    PermissionDenied,
+    ReadOnlyViolation,
+    TimeoutExceeded,
+    TlsError,
+)
+from dbchangelab_connectors.sdk.policy import AdapterContext
+from dbchangelab_connectors.sdk.registry import AdapterRegistry, validate_adapter
+from tests.conformance.targets import SEEDED_ROWS, Target, ca
+
+pytestmark = pytest.mark.conformance
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+@pytest.mark.proves("adapter.registration")
+def test_adapter_is_registered_and_valid(target: Target, registry: AdapterRegistry) -> None:
+    reg = registry.get(target.adapter_id)
+    assert reg is not None and reg.status == "available", reg
+    assert reg.adapter is not None
+    validate_adapter(target.adapter_id, reg.adapter)
+    assert set(reg.adapter.declared_capabilities.capabilities) == set(CAPABILITY_CATALOG)
+
+
+@pytest.mark.proves("connection.basic", "server.version")
+def test_connects_and_detects_version(target: Target, ro_session: Session) -> None:
+    info = ro_session.server_info()
+    assert info.version.startswith(target.version_prefix), info.version
+    assert info.version_tuple and info.version_tuple[0] > 0
+
+
+@pytest.mark.proves("server.health")
+def test_health(ro_session: Session) -> None:
+    report = ro_session.health()
+    assert report.ok and report.latency_ms >= 0
+
+
+@pytest.mark.proves("connection.tls")
+def test_tls_with_verified_certificate(
+    target: Target, adapter: Adapter, context: AdapterContext
+) -> None:
+    if target.tls is None:
+        pytest.skip("TLS is not applicable to this engine")
+    if ca() is None:
+        pytest.fail("test CA missing: run tests/containers/gen-certs.sh")
+    public, secrets = target.ro
+    with adapter.open(
+        adapter.parse_config({**public, **target.tls}, secrets), context=context
+    ) as session:
+        info = session.server_info()
+        assert info.details.get("ssl", info.details.get("tls")) is True
+    wrong = {**public, **target.tls, "ca_certificate": ca("other-ca.pem")}
+    with pytest.raises(TlsError):
+        adapter.open(adapter.parse_config(wrong, secrets), context=context)
+
+
+@pytest.mark.proves("connection.basic")
+def test_wrong_password_is_normalised_and_redacted(
+    target: Target, adapter: Adapter, context: AdapterContext
+) -> None:
+    public, secrets = target.ro
+    if not secrets:
+        pytest.skip("engine has no authentication")
+    bad = "Wr0ng-p4ssw0rd-xyz"
+    with pytest.raises(AuthenticationFailed) as info:
+        adapter.open(adapter.parse_config(public, {"password": bad}), context=context)
+    assert bad not in str(info.value)
+    result = run_connection_test(adapter, adapter.parse_config(public, {"password": bad}), context)
+    assert not result.ok and result.error is not None
+    assert result.error["category"] == "authentication_failed"
+    assert bad not in result.model_dump_json()
+
+
+@pytest.mark.proves("connection.timeouts")
+def test_unreachable_server_fails_fast(
+    target: Target, adapter: Adapter, context: AdapterContext
+) -> None:
+    if target.port is None:
+        pytest.skip("not a network engine")
+    public, secrets = target.ro
+    cfg = adapter.parse_config(
+        {**public, "host": "127.0.0.1", "port": _free_port(), "connect_timeout_s": 2}, secrets
+    )
+    start = time.monotonic()
+    with pytest.raises(ConnectionFailed):
+        adapter.open(cfg, context=context)
+    assert time.monotonic() - start < 8
+
+
+@pytest.mark.proves("connection.timeouts")
+def test_operation_timeout(target: Target, ro_session: Session) -> None:
+    assert target.slow_operation is not None
+    start = time.monotonic()
+    with pytest.raises(TimeoutExceeded):
+        target.slow_operation(ro_session)
+    assert time.monotonic() - start < 10
+
+
+@pytest.mark.proves("query.read")
+def test_reads_seeded_data(target: Target, ro_session: Session) -> None:
+    assert target.count_seeded(ro_session) == SEEDED_ROWS
+
+
+@pytest.mark.proves("connection.read_only_guard")
+def test_guard_rejects_writes(target: Target, ro_session: Session, admin_session: Session) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        target.guarded_write(ro_session)
+    with pytest.raises(ReadOnlyViolation):
+        target.guarded_write(admin_session)
+    assert target.count_seeded(admin_session) == SEEDED_ROWS
+
+
+@pytest.mark.proves("connection.read_only_session")
+def test_server_rejects_writes_that_bypass_the_guard(
+    target: Target, ro_session: Session, admin_session: Session
+) -> None:
+    if target.server_read_only_for_admin:
+        # Even a fully privileged account cannot write through a DBChangeLab session.
+        with pytest.raises(ReadOnlyViolation):
+            target.raw_write(admin_session)
+    else:
+        # No read-only session mode: the engine refuses only because of account rights.
+        with pytest.raises(PermissionDenied):
+            target.raw_write(ro_session)
+    assert target.count_seeded(admin_session) == SEEDED_ROWS
+
+
+@pytest.mark.proves("permissions.probe")
+def test_permission_probe(target: Target, ro_session: Session, admin_session: Session) -> None:
+    ro = ro_session.check_permissions()
+    assert ro.can_write == target.ro_can_write, ro
+    assert any(c.name in {"connect", "file_readable"} for c in ro.checks)
+    assert admin_session.check_permissions().can_write is True
+
+
+@pytest.mark.proves("capabilities.effective")
+def test_effective_capabilities_never_exceed_declared(
+    adapter: Adapter, ro_session: Session, admin_session: Session
+) -> None:
+    for session in (ro_session, admin_session):
+        effective = session.probe_capabilities()
+        assert effective.never_exceeds(adapter.declared_capabilities)
+        for key, definition in CAPABILITY_CATALOG.items():
+            if definition.planned_phase is not None:
+                assert effective.level(key) is CapabilityLevel.UNSUPPORTED
+
+
+@pytest.mark.proves("connection.basic")
+def test_connection_test_result_has_no_secrets(
+    target: Target, adapter: Adapter, context: AdapterContext
+) -> None:
+    cfg = adapter.parse_config(*target.ro)
+    result = run_connection_test(adapter, cfg, context)
+    assert result.ok, result.error
+    dumped = result.model_dump_json()
+    for secret in cfg.secret_values():
+        assert secret not in dumped
+        assert secret not in repr(cfg)
+
+
+def test_closed_session_is_idempotent(ro_session: Session) -> None:
+    ro_session.close()
+    ro_session.close()
+    assert ro_session.closed
+
+
+def test_errors_are_adapter_errors_only(
+    target: Target, adapter: Adapter, context: AdapterContext
+) -> None:
+    """No raw driver exception escapes ``open`` for a bad host."""
+    public, secrets = target.ro
+    if target.port is None:
+        cfg = adapter.parse_config({**public, "path": "/nonexistent/x.db"}, secrets)
+    else:
+        cfg = adapter.parse_config({**public, "host": "does-not-exist.invalid"}, secrets)
+    with pytest.raises(AdapterError):
+        adapter.open(cfg, context=context)

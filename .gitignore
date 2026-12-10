@@ -27,3 +27,5 @@ secrets/
 .idea/
 .vscode/
 .DS_Store
+connectors/tests/containers/.certs/
+connectors/build/

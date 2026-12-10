@@ -1,0 +1,96 @@
+"""Engine traits (engine.transactions / engine.transactional_ddl) verified on real servers.
+
+These use the native driver with the admin account directly: they check that what an
+adapter declares about the *engine* is true for the tested versions.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+
+from dbchangelab_connectors.sdk.adapter import Adapter, Session
+from dbchangelab_connectors.sdk.capabilities import CapabilityLevel
+from tests.conformance.targets import ADMIN_PASSWORD, HOST, SQLITE_DIR, Target
+
+pytestmark = pytest.mark.conformance
+
+
+@pytest.mark.proves("engine.transactions", "engine.transactional_ddl")
+def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) -> None:
+    declared = adapter.declared_capabilities
+    effective = ro_session.probe_capabilities()
+    if target.adapter_id == "postgresql":
+        import psycopg
+
+        public = target.admin[0]
+        with psycopg.connect(
+            host=HOST,
+            port=public["port"],
+            dbname="conformance",
+            user="postgres",
+            password=ADMIN_PASSWORD,
+        ) as conn:
+            with conn.cursor() as cur:
+                cur.execute("create table trait_probe (id int)")
+                cur.execute("insert into trait_probe values (1)")
+            conn.rollback()
+            with conn.cursor() as cur:
+                cur.execute("select to_regclass('public.trait_probe')")
+                assert cur.fetchone() == (None,)  # DDL and DML rolled back
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.SUPPORTED
+    elif target.adapter_id == "mysql":
+        import pymysql
+
+        conn = pymysql.connect(
+            host=HOST,
+            port=target.admin[0]["port"],
+            user="root",
+            password=ADMIN_PASSWORD,
+            database="conformance",
+        )
+        try:
+            with conn.cursor() as cur:
+                cur.execute("drop table if exists trait_probe")
+                cur.execute("create table trait_probe (id int) engine=InnoDB")
+                conn.begin()
+                cur.execute("insert into trait_probe values (1)")
+                conn.rollback()
+                cur.execute("select count(*) from trait_probe")
+                assert cur.fetchone() == (0,)  # DML rolled back (InnoDB)
+                conn.begin()
+                cur.execute("create table trait_probe_2 (id int)")
+                conn.rollback()
+                cur.execute(
+                    "select count(*) from information_schema.tables where "
+                    "table_schema = 'conformance' and table_name = 'trait_probe_2'"
+                )
+                assert cur.fetchone() == (1,)  # DDL implicitly committed
+                cur.execute("drop table trait_probe, trait_probe_2")
+        finally:
+            conn.close()
+        assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
+    elif target.adapter_id == "sqlite":
+        path = SQLITE_DIR / "traits.db"
+        path.unlink(missing_ok=True)
+        conn = sqlite3.connect(path, isolation_level=None)
+        conn.execute("begin")
+        conn.execute("create table trait_probe (id int)")
+        conn.execute("rollback")
+        assert conn.execute(
+            "select count(*) from sqlite_schema where name = 'trait_probe'"
+        ).fetchone() == (0,)
+        conn.close()
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.SUPPORTED
+    elif target.adapter_id == "mongodb":
+        # The test servers are standalone: the probe must lower transactions to unsupported.
+        assert ro_session.server_info().details["topology"] == "standalone"
+        assert effective.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
+        assert declared.level("engine.transactions") is CapabilityLevel.PARTIAL
+    elif target.adapter_id == "redis":
+        assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
+    else:  # pragma: no cover - new adapters must add their trait check
+        pytest.fail(f"no engine-trait check for {target.adapter_id}")
