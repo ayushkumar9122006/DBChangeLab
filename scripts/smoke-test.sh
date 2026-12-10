@@ -112,9 +112,14 @@ if [ -n "${SMOKE_GITHUB_REPO:-}" ]; then
   facts="$(curl -fsS -b "$JAR" "$PROJECT_URL/scans/$SCAN_ID" | json '["stats"]["facts"]')"
   [ "$facts" -gt 0 ] || fail "scan found no database usage"
   # Query text is not stored unless the repository opts in.
-  texts="$(curl -fsS -b "$JAR" "$PROJECT_URL/scans/$SCAN_ID/facts?limit=500" \
-    | python3 -c "import json,sys; print(sum(1 for f in json.load(sys.stdin)['items'] if f['query']))")"
-  [ "$texts" = "0" ] || fail "query text stored without opt-in"
+  cursor=""
+  while :; do
+    page="$(curl -fsS -b "$JAR" "$PROJECT_URL/scans/$SCAN_ID/facts?limit=100${cursor:+&cursor=$cursor}")"
+    texts="$(printf '%s' "$page" | python3 -c "import json,sys; print(sum(1 for f in json.load(sys.stdin)['items'] if f['query']))")"
+    [ "$texts" = "0" ] || fail "query text stored without opt-in"
+    cursor="$(printf '%s' "$page" | python3 -c "import json,sys; print(json.load(sys.stdin).get('next_cursor') or '')")"
+    [ -n "$cursor" ] || break
+  done
   echo "  scanned: $facts findings"
 fi
 
