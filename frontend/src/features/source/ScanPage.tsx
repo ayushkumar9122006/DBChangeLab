@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Badge, Card, EmptyState, ErrorBanner, PageHeader, Spinner } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
@@ -194,13 +195,15 @@ function componentDetail(c: Component): string {
 }
 
 function Components({ orgId, projectId, scanId, kind, showFacts }: ScopeProps & { kind: ComponentTab }) {
-  const components = useComponents(orgId, projectId, scanId, kind);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const components = useComponents(orgId, projectId, scanId, kind, cursor);
   if (components.isPending) return <Spinner />;
   if (components.isError) return <ErrorBanner message={errorMessage(components.error)} />;
   if (components.data.items.length === 0) {
     return <EmptyState title="None found" description="The analyser recognised nothing of this kind in the supported languages and frameworks." />;
   }
   return (
+    <>
     <table className="w-full text-left text-sm">
       <thead className="text-xs text-slate-500">
         <tr>
@@ -247,6 +250,25 @@ function Components({ orgId, projectId, scanId, kind, showFacts }: ScopeProps & 
         ))}
       </tbody>
     </table>
+    {cursor || components.data.next_cursor ? (
+      <div className="mt-3 flex gap-4 text-sm">
+        {cursor ? (
+          <button type="button" className="text-sky-400 hover:underline" onClick={() => setCursor(undefined)}>
+            ← First page
+          </button>
+        ) : null}
+        {components.data.next_cursor ? (
+          <button
+            type="button"
+            className="text-sky-400 hover:underline"
+            onClick={() => setCursor(components.data.next_cursor ?? undefined)}
+          >
+            Next page →
+          </button>
+        ) : null}
+      </div>
+    ) : null}
+    </>
   );
 }
 
@@ -517,7 +539,7 @@ export function ScanPage() {
       ) : tab === "dependencies" ? (
         <Dependencies scan={scan.data} />
       ) : (
-        <Components {...scope} kind={tab} />
+        <Components key={tab} {...scope} kind={tab} />
       )}
     </div>
   );

@@ -250,7 +250,7 @@ export function useComponents(
         api.GET(`${scanPath}/components`, {
           params: {
             path: { org_id: orgId, project_id: projectId, scan_id: scanId },
-            query: { kind, cursor, limit: 200 },
+            query: { kind, cursor, limit: 100 },
           },
         }),
       ),
@@ -276,7 +276,7 @@ export function useFacts(orgId: string, projectId: string, scanId: string, filte
         api.GET(`${scanPath}/facts`, {
           params: {
             path: { org_id: orgId, project_id: projectId, scan_id: scanId },
-            query: { ...filter, limit: 200 },
+            query: { ...filter, limit: 100 },
           },
         }),
       ),

@@ -71,7 +71,7 @@ Last updated: Phase 4 (2026-12-10). Only what is listed as **done** exists and i
 
 | Capability | Backend | Frontend | Tests |
 |---|---|---|---|
-| Source analysis library: Python, JavaScript, TypeScript (tree-sitter), SQL (sqlglot), Prisma schemas; libraries and frameworks listed in [source-analysis.md](source-analysis.md) | ✅ | — | ✅ 41 unit + golden scan of `demo/` |
+| Source analysis library: Python, JavaScript, TypeScript (tree-sitter), SQL (sqlglot), Prisma schemas; libraries and frameworks listed in [source-analysis.md](source-analysis.md) | ✅ | — | ✅ 42 unit + golden scan of `demo/` |
 | Findings with exact / inferred / uncertain certainty, linked to path, lines, symbol, repository, ref and commit | ✅ | ✅ GitHub links | ✅ |
 | Endpoints, background jobs, ORM models, connection sites, migrations, dependencies | ✅ | ✅ | ✅ |
 | Public GitHub repositories (anonymous) | ✅ | ✅ | ✅ live against the real GitHub API |

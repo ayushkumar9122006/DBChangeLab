@@ -71,9 +71,16 @@ class FileContext:
 
     # -- engine hints -------------------------------------------------------------------
     def engine_for(self, family: Family) -> str | None:
-        engines = {
-            lib.engine for _, lib in self.imports.values() if lib.engine and lib.family == family
-        }
+        """The engine of the file's only driver of ``family``, if that is unambiguous.
+
+        Not when the file also imports an engine-agnostic layer of the same family (an ORM
+        or query builder such as SQLAlchemy or Prisma): its statements may run through
+        that layer on another engine, so a driver import alone does not identify it.
+        """
+        libs = [lib for _, lib in self.imports.values() if lib.family == family]
+        if any(lib.engine is None for lib in libs):
+            return None
+        engines = {lib.engine for lib in libs if lib.engine}
         return engines.pop() if len(engines) == 1 else None
 
     def seed_packages(self) -> None:

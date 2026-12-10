@@ -287,3 +287,31 @@ def test_alembic_migration(tmp_path: Path) -> None:
     assert ("customers", "table", "ddl", "exact") in got
     migration = next(c for c in result.components if c.kind.value == "migration")
     assert all(f.component_id == migration.id for f in result.facts)
+
+
+def test_driver_import_does_not_name_the_engine_of_orm_sql(tmp_path: Path) -> None:
+    """Regression: a file that imports sqlite3 for one helper but runs SQLAlchemy text()
+    on another connection must not attribute that SQL to SQLite."""
+    result = scan(
+        tmp_path,
+        {
+            "test_api.py": """
+                import sqlite3
+                from sqlalchemy import text
+
+                def make_fixture(path):
+                    sqlite3.connect(path).execute("CREATE TABLE t (x int)")
+
+                async def check(conn):
+                    await conn.execute(text("SELECT details FROM audit_events"))
+            """,
+            "only_driver.py": """
+                import sqlite3
+
+                def load(conn):
+                    conn.execute("SELECT id FROM notes")
+            """,
+        },
+    )
+    assert facts(result, name="audit_events")[0].target.engine is None
+    assert facts(result, name="notes")[0].target.engine == "sqlite"  # unambiguous: kept

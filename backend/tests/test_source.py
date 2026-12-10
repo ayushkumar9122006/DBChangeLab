@@ -372,12 +372,17 @@ async def test_scan_demo_repository_end_to_end(
     assert any(d["name"] == "ioredis" and d["source"] == "manifest" for d in scan["dependencies"])
 
     # Every database family the demo uses shows up, with evidence and locations.
-    targets = {
-        (t["kind"], t["name"]): t for t in (await src["owner"].get(f"{scan_url}/targets")).json()
-    }
-    assert ("table", "orders") in targets and ("collection", "product_reviews") in targets
-    assert ("key_pattern", "cart:*") in targets
-    assert targets[("table", "orders")]["operations"]["read"] >= 2
+    target_list = (await src["owner"].get(f"{scan_url}/targets")).json()
+    # Facts with a known engine and facts without one are summarised separately: an
+    # unknown engine is never labelled with another fact's engine.
+    keyed = {(t["kind"], t["name"], t["engine"]) for t in target_list}
+    assert len(keyed) == len(target_list)
+    assert {("table", "products", "postgresql"), ("table", "products", None)} <= keyed
+    targets = {(t["kind"], t["name"], t["engine"]): t for t in target_list}
+    assert ("table", "orders", None) in targets
+    assert ("collection", "product_reviews", "mongodb") in targets
+    assert ("key_pattern", "cart:*", "redis") in targets
+    assert targets[("table", "orders", None)]["operations"]["read"] >= 2
 
     facts = (
         await src["owner"].get(

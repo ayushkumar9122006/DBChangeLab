@@ -337,21 +337,22 @@ async def target_summary(db: AsyncSession, scan: SourceScan) -> list[TargetSumma
             SourceFact.component_id,
         ).where(SourceFact.scan_id == scan.id, SourceFact.org_id == scan.org_id)
     )  # fmt: skip
-    summary: dict[tuple[str, str], dict[str, Any]] = {}
+    # One entry per (kind, name, engine): the same name used with different engines (or
+    # with an unknown engine) is not merged under one engine label.
+    summary: dict[tuple[str, str, str], dict[str, Any]] = {}
     for kind, name, family, engine, operation, certainty, component_id in result.all():
         entry = summary.setdefault(
-            (kind, name),
+            (kind, name, engine or ""),
             {"kind": kind, "name": name, "family": family, "engine": engine,
              "operations": {}, "certainty": {}, "components": set()},
         )  # fmt: skip
-        entry["engine"] = entry["engine"] or engine
         entry["operations"][operation] = entry["operations"].get(operation, 0) + 1
         entry["certainty"][certainty] = entry["certainty"].get(certainty, 0) + 1
         if component_id is not None:
             entry["components"].add(component_id)
     return [
         TargetSummaryOut(**{**e, "components": len(e["components"])})
-        for e in sorted(summary.values(), key=lambda e: (e["kind"], e["name"]))
+        for e in sorted(summary.values(), key=lambda e: (e["kind"], e["name"], e["engine"] or ""))
     ]
 
 

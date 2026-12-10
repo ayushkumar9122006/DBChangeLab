@@ -30,7 +30,7 @@ from dbchangelab_analysis.model import (
 )
 from dbchangelab_analysis.parsing import count_errors, parse
 
-ANALYZER_VERSION = "0.4.0"
+ANALYZER_VERSION = "0.4.1"
 DETECTORS = {
     python.DETECTOR: python.VERSION,
     javascript.DETECTOR: javascript.VERSION,

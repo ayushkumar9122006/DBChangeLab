@@ -11,6 +11,10 @@ const SCAN_ID = "0190a000-0000-7000-8000-0000000000c2";
 const JOB_ID = "0190a000-0000-7000-8000-0000000000c3";
 const COMP_ID = "0190a000-0000-7000-8000-0000000000c4";
 const INST_ID = "0190a000-0000-7000-8000-0000000000c5";
+const COMP2_ID = "0190a000-0000-7000-8000-0000000000c6";
+// The API's page-size limit (backend/app/core/pagination.py); the mock enforces it too.
+const MAX_PAGE = 100;
+const tooLarge = () => problem(422, "validation_error", "limit: Input should be less than or equal to 100");
 const USER_ID = "0190a000-0000-7000-8000-000000000001";
 const ORGS = `*/api/v1/organizations/${ORG_ID}`;
 const PROJECT = `${ORGS}/projects/${PROJECT_ID}`;
@@ -188,11 +192,18 @@ describe("scan results", () => {
       http.get(`${PROJECT}/scans/${SCAN_ID}`, () => HttpResponse.json(scanDetail)),
       http.get(`${PROJECT}/scans/${SCAN_ID}/targets`, () => HttpResponse.json([target])),
       http.get(`${PROJECT}/scans/${SCAN_ID}/components`, ({ request }) => {
-        const kind = new URL(request.url).searchParams.get("kind");
-        return HttpResponse.json({ items: kind === "endpoint" ? [endpoint] : [], next_cursor: null });
+        const url = new URL(request.url);
+        if (Number(url.searchParams.get("limit")) > MAX_PAGE) return tooLarge();
+        const kind = url.searchParams.get("kind");
+        if (kind !== "endpoint") return HttpResponse.json({ items: [], next_cursor: null });
+        // Two pages of endpoints, to exercise paging.
+        return url.searchParams.get("cursor") === "page-2"
+          ? HttpResponse.json({ items: [{ ...endpoint, id: COMP2_ID, name: "POST /orders", attributes: {} }], next_cursor: null })
+          : HttpResponse.json({ items: [endpoint], next_cursor: "page-2" });
       }),
       http.get(`${PROJECT}/scans/${SCAN_ID}/facts`, ({ request }) => {
         const url = new URL(request.url);
+        if (Number(url.searchParams.get("limit")) > MAX_PAGE) return tooLarge();
         onFacts?.(url);
         const certainty = url.searchParams.get("certainty");
         return HttpResponse.json({ items: facts.filter((f) => !certainty || f.certainty === certainty), next_cursor: null });
@@ -249,6 +260,18 @@ describe("scan results", () => {
     await user.click(screen.getByRole("button", { name: "2" }));
     expect(await screen.findByText(/SQL string passed to execute\(\)/)).toBeInTheDocument();
     expect(requests.at(-1)?.searchParams.get("component_id")).toBe(COMP_ID);
+  });
+
+  it("pages through components", async () => {
+    server.use(...signedIn(), ...scanHandlers());
+    renderAt(`/orgs/${ORG_ID}/source/${PROJECT_ID}/scans/${SCAN_ID}?tab=endpoint`);
+    expect(await screen.findByText("GET /orders/{order_id}")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Next page →" }));
+    expect(await screen.findByText("POST /orders")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next page →" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "← First page" }));
+    expect(await screen.findByText("GET /orders/{order_id}")).toBeInTheDocument();
   });
 
   it("shows skipped sensitive files and detected libraries", async () => {
