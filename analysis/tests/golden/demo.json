@@ -1,0 +1,3092 @@
+{
+  "analyzer_version": "0.4.0",
+  "complete": true,
+  "components": [
+    {
+      "attributes": {
+        "config_source": "env:DEMO_DATABASE_URL",
+        "constructor": "sqlalchemy.create_engine"
+      },
+      "certainty": "inferred",
+      "framework": "sqlalchemy",
+      "id": "c2f7787a458ea164",
+      "kind": "connection",
+      "language": "python",
+      "location": {
+        "column": 9,
+        "end_line": 8,
+        "line": 8,
+        "path": "orders-api/app/db.py",
+        "symbol": null
+      },
+      "name": "database client"
+    },
+    {
+      "attributes": {
+        "config_source": "env:DEMO_REDIS_URL",
+        "constructor": "redis.Redis.from_url",
+        "engine": "redis"
+      },
+      "certainty": "exact",
+      "framework": "redis",
+      "id": "3a0d661cf67b62ad",
+      "kind": "connection",
+      "language": "python",
+      "location": {
+        "column": 8,
+        "end_line": 11,
+        "line": 11,
+        "path": "orders-api/app/db.py",
+        "symbol": null
+      },
+      "name": "redis client"
+    },
+    {
+      "attributes": {
+        "config_source": "env:DEMO_MONGO_URL",
+        "constructor": "pymongo.MongoClient",
+        "engine": "mongodb"
+      },
+      "certainty": "exact",
+      "framework": "pymongo",
+      "id": "4207bd793321e71f",
+      "kind": "connection",
+      "language": "python",
+      "location": {
+        "column": 8,
+        "end_line": 13,
+        "line": 13,
+        "path": "orders-api/app/db.py",
+        "symbol": null
+      },
+      "name": "mongodb client"
+    },
+    {
+      "attributes": {
+        "handler": "get_order",
+        "methods": [
+          "GET"
+        ],
+        "path": "/orders/{order_id}",
+        "router": "router",
+        "router_prefix": "/orders"
+      },
+      "certainty": "exact",
+      "framework": "fastapi",
+      "id": "00674249bbe51ea1",
+      "kind": "endpoint",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 32,
+        "line": 23,
+        "path": "orders-api/app/main.py",
+        "symbol": "get_order"
+      },
+      "name": "GET /orders/{order_id}"
+    },
+    {
+      "attributes": {
+        "handler": "create_order",
+        "methods": [
+          "POST"
+        ],
+        "path": "/orders",
+        "router": "router",
+        "router_prefix": "/orders"
+      },
+      "certainty": "exact",
+      "framework": "fastapi",
+      "id": "284774e45d05af9c",
+      "kind": "endpoint",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 47,
+        "line": 36,
+        "path": "orders-api/app/main.py",
+        "symbol": "create_order"
+      },
+      "name": "POST /orders"
+    },
+    {
+      "attributes": {
+        "handler": "cancel_order",
+        "methods": [
+          "POST"
+        ],
+        "path": "/orders/{order_id}/cancel",
+        "router": "router",
+        "router_prefix": "/orders"
+      },
+      "certainty": "exact",
+      "framework": "fastapi",
+      "id": "ae3e794497d3dab3",
+      "kind": "endpoint",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 58,
+        "line": 51,
+        "path": "orders-api/app/main.py",
+        "symbol": "cancel_order"
+      },
+      "name": "POST /orders/{order_id}/cancel"
+    },
+    {
+      "attributes": {
+        "handler": "top_customers",
+        "methods": [
+          "GET"
+        ],
+        "path": "/customers/top",
+        "router": "app"
+      },
+      "certainty": "exact",
+      "framework": "fastapi",
+      "id": "a8ede1c0ab082ead",
+      "kind": "endpoint",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 64,
+        "line": 62,
+        "path": "orders-api/app/main.py",
+        "symbol": "top_customers"
+      },
+      "name": "GET /customers/top"
+    },
+    {
+      "attributes": {
+        "handler": "customer_activity",
+        "methods": [
+          "GET"
+        ],
+        "path": "/customers/{customer_id}/activity",
+        "router": "app"
+      },
+      "certainty": "exact",
+      "framework": "fastapi",
+      "id": "d1a635d28868af86",
+      "kind": "endpoint",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 69,
+        "line": 68,
+        "path": "orders-api/app/main.py",
+        "symbol": "customer_activity"
+      },
+      "name": "GET /customers/{customer_id}/activity"
+    },
+    {
+      "attributes": {
+        "handler": "get_customer",
+        "methods": [
+          "GET"
+        ],
+        "path": "/customers/{customer_id}",
+        "router": "app"
+      },
+      "certainty": "exact",
+      "framework": "fastapi",
+      "id": "212bf4d6fea9ec00",
+      "kind": "endpoint",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 77,
+        "line": 73,
+        "path": "orders-api/app/main.py",
+        "symbol": "get_customer"
+      },
+      "name": "GET /customers/{customer_id}"
+    },
+    {
+      "attributes": {
+        "family": "relational",
+        "fields": [
+          "id",
+          "email",
+          "full_name",
+          "created_at"
+        ],
+        "target": "customers",
+        "target_kind": "table"
+      },
+      "certainty": "exact",
+      "framework": "sqlalchemy",
+      "id": "5374a81856a6b5a1",
+      "kind": "orm_model",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 20,
+        "line": 12,
+        "path": "orders-api/app/models.py",
+        "symbol": "Customer"
+      },
+      "name": "Customer"
+    },
+    {
+      "attributes": {
+        "family": "relational",
+        "fields": [
+          "id",
+          "customer_id",
+          "status",
+          "total",
+          "created_at"
+        ],
+        "target": "orders",
+        "target_kind": "table"
+      },
+      "certainty": "exact",
+      "framework": "sqlalchemy",
+      "id": "43f6ff1dca747851",
+      "kind": "orm_model",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 33,
+        "line": 23,
+        "path": "orders-api/app/models.py",
+        "symbol": "Order"
+      },
+      "name": "Order"
+    },
+    {
+      "attributes": {
+        "family": "relational",
+        "fields": [
+          "id",
+          "order_id",
+          "product_sku",
+          "quantity",
+          "unit_price"
+        ],
+        "target": "order_items",
+        "target_kind": "table"
+      },
+      "certainty": "exact",
+      "framework": "sqlalchemy",
+      "id": "a5168a05822dde90",
+      "kind": "orm_model",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 45,
+        "line": 36,
+        "path": "orders-api/app/models.py",
+        "symbol": "OrderItem"
+      },
+      "name": "OrderItem"
+    },
+    {
+      "attributes": {
+        "handler": "send_receipt"
+      },
+      "certainty": "exact",
+      "framework": "celery",
+      "id": "0a09c7c69e276af5",
+      "kind": "job",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 19,
+        "line": 14,
+        "path": "orders-api/app/tasks.py",
+        "symbol": "send_receipt"
+      },
+      "name": "orders.send_receipt"
+    },
+    {
+      "attributes": {
+        "handler": "expire_pending_orders"
+      },
+      "certainty": "exact",
+      "framework": "celery",
+      "id": "27072edb3f59c7e8",
+      "kind": "job",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 31,
+        "line": 23,
+        "path": "orders-api/app/tasks.py",
+        "symbol": "expire_pending_orders"
+      },
+      "name": "orders.expire_pending"
+    },
+    {
+      "attributes": {
+        "handler": "purge_old_activity"
+      },
+      "certainty": "exact",
+      "framework": "celery",
+      "id": "1b0797115f935dcd",
+      "kind": "job",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 40,
+        "line": 35,
+        "path": "orders-api/app/tasks.py",
+        "symbol": "purge_old_activity"
+      },
+      "name": "orders.purge_activity"
+    },
+    {
+      "attributes": {
+        "version": "0001"
+      },
+      "certainty": "exact",
+      "framework": "alembic",
+      "id": "8e26c61a64daa606",
+      "kind": "migration",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 35,
+        "line": 1,
+        "path": "orders-api/migrations/versions/0001_customers_orders.py",
+        "symbol": null
+      },
+      "name": "0001_customers_orders.py"
+    },
+    {
+      "attributes": {
+        "version": "0002"
+      },
+      "certainty": "exact",
+      "framework": "alembic",
+      "id": "583a192903a41cfe",
+      "kind": "migration",
+      "language": "python",
+      "location": {
+        "column": 0,
+        "end_line": 27,
+        "line": 1,
+        "path": "orders-api/migrations/versions/0002_order_items.py",
+        "symbol": null
+      },
+      "name": "0002_order_items.py"
+    },
+    {
+      "attributes": {
+        "version": "20250101000000"
+      },
+      "certainty": "exact",
+      "framework": "prisma",
+      "id": "a8a589623082fcc2",
+      "kind": "migration",
+      "language": "sql",
+      "location": {
+        "column": 0,
+        "end_line": 23,
+        "line": 1,
+        "path": "storefront/prisma/migrations/20250101000000_catalogue/migration.sql",
+        "symbol": null
+      },
+      "name": "migration.sql"
+    },
+    {
+      "attributes": {
+        "family": "relational",
+        "field_map": {
+          "active": "active",
+          "id": "id",
+          "name": "name",
+          "priceCents": "price_cents",
+          "sku": "sku"
+        },
+        "fields": [
+          "id",
+          "sku",
+          "name",
+          "price_cents",
+          "active"
+        ],
+        "relations": {
+          "inventory": "Inventory"
+        },
+        "target": "products",
+        "target_kind": "table"
+      },
+      "certainty": "exact",
+      "framework": "prisma",
+      "id": "1e360f9b6ba6abc8",
+      "kind": "orm_model",
+      "language": "prisma",
+      "location": {
+        "column": 0,
+        "end_line": 20,
+        "line": 11,
+        "path": "storefront/prisma/schema.prisma",
+        "symbol": "Product"
+      },
+      "name": "Product"
+    },
+    {
+      "attributes": {
+        "family": "relational",
+        "field_map": {
+          "onHand": "on_hand",
+          "productId": "product_id",
+          "reserved": "reserved"
+        },
+        "fields": [
+          "product_id",
+          "on_hand",
+          "reserved"
+        ],
+        "relations": {
+          "product": "Product"
+        },
+        "target": "inventory",
+        "target_kind": "table"
+      },
+      "certainty": "exact",
+      "framework": "prisma",
+      "id": "11286af463334597",
+      "kind": "orm_model",
+      "language": "prisma",
+      "location": {
+        "column": 0,
+        "end_line": 29,
+        "line": 22,
+        "path": "storefront/prisma/schema.prisma",
+        "symbol": "Inventory"
+      },
+      "name": "Inventory"
+    },
+    {
+      "attributes": {
+        "queue": "checkout"
+      },
+      "certainty": "exact",
+      "framework": "bullmq",
+      "id": "2f5fcac56a580a0c",
+      "kind": "job",
+      "language": "typescript",
+      "location": {
+        "column": 30,
+        "end_line": 16,
+        "line": 6,
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "name": "checkout"
+    },
+    {
+      "attributes": {
+        "schedule": "15 3 * * *"
+      },
+      "certainty": "exact",
+      "framework": "node-cron",
+      "id": "93e8a381a72e8f27",
+      "kind": "job",
+      "language": "typescript",
+      "location": {
+        "column": 0,
+        "end_line": 23,
+        "line": 19,
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "name": "cron 15 3 * * *"
+    },
+    {
+      "attributes": {
+        "config_source": "expression"
+      },
+      "certainty": "inferred",
+      "framework": "prisma",
+      "id": "d47ba065641dca76",
+      "kind": "connection",
+      "language": "typescript",
+      "location": {
+        "column": 22,
+        "end_line": 5,
+        "line": 5,
+        "path": "storefront/src/lib/clients.ts",
+        "symbol": null
+      },
+      "name": "prisma client"
+    },
+    {
+      "attributes": {
+        "config_source": "env:DEMO_REDIS_URL",
+        "engine": "redis"
+      },
+      "certainty": "exact",
+      "framework": "redis",
+      "id": "fc2b935413efb0fd",
+      "kind": "connection",
+      "language": "typescript",
+      "location": {
+        "column": 21,
+        "end_line": 7,
+        "line": 7,
+        "path": "storefront/src/lib/clients.ts",
+        "symbol": null
+      },
+      "name": "redis client"
+    },
+    {
+      "attributes": {
+        "config_source": "env:DEMO_MONGO_URL",
+        "engine": "mongodb"
+      },
+      "certainty": "exact",
+      "framework": "mongo",
+      "id": "2fe6b6b9075fe455",
+      "kind": "connection",
+      "language": "typescript",
+      "location": {
+        "column": 14,
+        "end_line": 9,
+        "line": 9,
+        "path": "storefront/src/lib/clients.ts",
+        "symbol": null
+      },
+      "name": "mongodb client"
+    },
+    {
+      "attributes": {
+        "methods": [
+          "POST"
+        ],
+        "path": "/cart/:sessionId/items"
+      },
+      "certainty": "exact",
+      "framework": "express",
+      "id": "be75610fd87953ad",
+      "kind": "endpoint",
+      "language": "typescript",
+      "location": {
+        "column": 0,
+        "end_line": 12,
+        "line": 8,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "name": "POST /cart/:sessionId/items"
+    },
+    {
+      "attributes": {
+        "methods": [
+          "POST"
+        ],
+        "path": "/cart/:sessionId/checkout"
+      },
+      "certainty": "exact",
+      "framework": "express",
+      "id": "2fa2f6edf4557bb2",
+      "kind": "endpoint",
+      "language": "typescript",
+      "location": {
+        "column": 0,
+        "end_line": 25,
+        "line": 14,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "name": "POST /cart/:sessionId/checkout"
+    },
+    {
+      "attributes": {
+        "methods": [
+          "GET"
+        ],
+        "path": "/products"
+      },
+      "certainty": "exact",
+      "framework": "express",
+      "id": "a1b49640f3c63267",
+      "kind": "endpoint",
+      "language": "typescript",
+      "location": {
+        "column": 0,
+        "end_line": 13,
+        "line": 7,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "name": "GET /products"
+    },
+    {
+      "attributes": {
+        "methods": [
+          "GET"
+        ],
+        "path": "/products/:sku"
+      },
+      "certainty": "exact",
+      "framework": "express",
+      "id": "ff886343b9e41a72",
+      "kind": "endpoint",
+      "language": "typescript",
+      "location": {
+        "column": 0,
+        "end_line": 20,
+        "line": 15,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "name": "GET /products/:sku"
+    },
+    {
+      "attributes": {
+        "methods": [
+          "POST"
+        ],
+        "path": "/products/:sku/reviews"
+      },
+      "certainty": "exact",
+      "framework": "express",
+      "id": "69d1da9ef6132b14",
+      "kind": "endpoint",
+      "language": "typescript",
+      "location": {
+        "column": 0,
+        "end_line": 25,
+        "line": 22,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "name": "POST /products/:sku/reviews"
+    },
+    {
+      "attributes": {
+        "methods": [
+          "GET"
+        ],
+        "path": "/products/:sku/stock"
+      },
+      "certainty": "exact",
+      "framework": "express",
+      "id": "836b5df488330979",
+      "kind": "endpoint",
+      "language": "typescript",
+      "location": {
+        "column": 0,
+        "end_line": 33,
+        "line": 27,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "name": "GET /products/:sku/stock"
+    },
+    {
+      "attributes": {
+        "methods": [
+          "GET"
+        ],
+        "path": "/healthz"
+      },
+      "certainty": "exact",
+      "framework": "express",
+      "id": "75dba773c2747f48",
+      "kind": "endpoint",
+      "language": "typescript",
+      "location": {
+        "column": 0,
+        "end_line": 14,
+        "line": 12,
+        "path": "storefront/src/server.ts",
+        "symbol": null
+      },
+      "name": "GET /healthz"
+    }
+  ],
+  "dependencies": [
+    {
+      "category": "orm",
+      "ecosystem": "npm",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 0,
+        "end_line": 1,
+        "line": 1,
+        "path": "storefront/src/lib/clients.ts",
+        "symbol": null
+      },
+      "name": "@prisma/client",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "orm",
+      "ecosystem": "npm",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 4,
+        "end_line": 12,
+        "line": 12,
+        "path": "storefront/package.json",
+        "symbol": null
+      },
+      "name": "@prisma/client",
+      "source": "manifest",
+      "version": "^6.1.0"
+    },
+    {
+      "category": "job_framework",
+      "ecosystem": "npm",
+      "engine": "redis",
+      "family": "key_value",
+      "location": {
+        "column": 0,
+        "end_line": 1,
+        "line": 1,
+        "path": "storefront/src/jobs/queues.ts",
+        "symbol": null
+      },
+      "name": "bullmq",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "job_framework",
+      "ecosystem": "npm",
+      "engine": "redis",
+      "family": "key_value",
+      "location": {
+        "column": 0,
+        "end_line": 1,
+        "line": 1,
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "name": "bullmq",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "job_framework",
+      "ecosystem": "npm",
+      "engine": "redis",
+      "family": "key_value",
+      "location": {
+        "column": 4,
+        "end_line": 13,
+        "line": 13,
+        "path": "storefront/package.json",
+        "symbol": null
+      },
+      "name": "bullmq",
+      "source": "manifest",
+      "version": "^5.34.0"
+    },
+    {
+      "category": "web_framework",
+      "ecosystem": "npm",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 0,
+        "end_line": 1,
+        "line": 1,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "name": "express",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "web_framework",
+      "ecosystem": "npm",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 0,
+        "end_line": 1,
+        "line": 1,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "name": "express",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "web_framework",
+      "ecosystem": "npm",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 0,
+        "end_line": 1,
+        "line": 1,
+        "path": "storefront/src/server.ts",
+        "symbol": null
+      },
+      "name": "express",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "web_framework",
+      "ecosystem": "npm",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 4,
+        "end_line": 14,
+        "line": 14,
+        "path": "storefront/package.json",
+        "symbol": null
+      },
+      "name": "express",
+      "source": "manifest",
+      "version": "^4.21.2"
+    },
+    {
+      "category": "driver",
+      "ecosystem": "npm",
+      "engine": "redis",
+      "family": "key_value",
+      "location": {
+        "column": 0,
+        "end_line": 2,
+        "line": 2,
+        "path": "storefront/src/lib/clients.ts",
+        "symbol": null
+      },
+      "name": "ioredis",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "driver",
+      "ecosystem": "npm",
+      "engine": "redis",
+      "family": "key_value",
+      "location": {
+        "column": 4,
+        "end_line": 15,
+        "line": 15,
+        "path": "storefront/package.json",
+        "symbol": null
+      },
+      "name": "ioredis",
+      "source": "manifest",
+      "version": "^5.4.2"
+    },
+    {
+      "category": "driver",
+      "ecosystem": "npm",
+      "engine": "mongodb",
+      "family": "document",
+      "location": {
+        "column": 0,
+        "end_line": 3,
+        "line": 3,
+        "path": "storefront/src/lib/clients.ts",
+        "symbol": null
+      },
+      "name": "mongodb",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "driver",
+      "ecosystem": "npm",
+      "engine": "mongodb",
+      "family": "document",
+      "location": {
+        "column": 4,
+        "end_line": 16,
+        "line": 16,
+        "path": "storefront/package.json",
+        "symbol": null
+      },
+      "name": "mongodb",
+      "source": "manifest",
+      "version": "^6.12.0"
+    },
+    {
+      "category": "job_framework",
+      "ecosystem": "npm",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 0,
+        "end_line": 2,
+        "line": 2,
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "name": "node-cron",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "job_framework",
+      "ecosystem": "npm",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 4,
+        "end_line": 17,
+        "line": 17,
+        "path": "storefront/package.json",
+        "symbol": null
+      },
+      "name": "node-cron",
+      "source": "manifest",
+      "version": "^3.0.3"
+    },
+    {
+      "category": "orm",
+      "ecosystem": "npm",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 4,
+        "end_line": 20,
+        "line": 20,
+        "path": "storefront/package.json",
+        "symbol": null
+      },
+      "name": "prisma",
+      "source": "manifest",
+      "version": "^6.1.0"
+    },
+    {
+      "category": "migration_tool",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 0,
+        "end_line": 7,
+        "line": 7,
+        "path": "orders-api/migrations/versions/0001_customers_orders.py",
+        "symbol": null
+      },
+      "name": "alembic",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "migration_tool",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 0,
+        "end_line": 7,
+        "line": 7,
+        "path": "orders-api/migrations/versions/0002_order_items.py",
+        "symbol": null
+      },
+      "name": "alembic",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "migration_tool",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 5,
+        "end_line": 10,
+        "line": 10,
+        "path": "orders-api/pyproject.toml",
+        "symbol": null
+      },
+      "name": "alembic",
+      "source": "manifest",
+      "version": ">=1.14"
+    },
+    {
+      "category": "job_framework",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 0,
+        "end_line": 4,
+        "line": 4,
+        "path": "orders-api/app/tasks.py",
+        "symbol": null
+      },
+      "name": "celery",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "job_framework",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 5,
+        "end_line": 13,
+        "line": 13,
+        "path": "orders-api/pyproject.toml",
+        "symbol": null
+      },
+      "name": "celery",
+      "source": "manifest",
+      "version": ">=5.4"
+    },
+    {
+      "category": "web_framework",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 0,
+        "end_line": 3,
+        "line": 3,
+        "path": "orders-api/app/main.py",
+        "symbol": null
+      },
+      "name": "fastapi",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "web_framework",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "unknown",
+      "location": {
+        "column": 5,
+        "end_line": 7,
+        "line": 7,
+        "path": "orders-api/pyproject.toml",
+        "symbol": null
+      },
+      "name": "fastapi",
+      "source": "manifest",
+      "version": ">=0.115"
+    },
+    {
+      "category": "driver",
+      "ecosystem": "pypi",
+      "engine": "postgresql",
+      "family": "relational",
+      "location": {
+        "column": 5,
+        "end_line": 9,
+        "line": 9,
+        "path": "orders-api/pyproject.toml",
+        "symbol": null
+      },
+      "name": "psycopg",
+      "source": "manifest",
+      "version": ">=3.2"
+    },
+    {
+      "category": "driver",
+      "ecosystem": "pypi",
+      "engine": "mongodb",
+      "family": "document",
+      "location": {
+        "column": 0,
+        "end_line": 3,
+        "line": 3,
+        "path": "orders-api/app/db.py",
+        "symbol": null
+      },
+      "name": "pymongo",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "driver",
+      "ecosystem": "pypi",
+      "engine": "mongodb",
+      "family": "document",
+      "location": {
+        "column": 5,
+        "end_line": 12,
+        "line": 12,
+        "path": "orders-api/pyproject.toml",
+        "symbol": null
+      },
+      "name": "pymongo",
+      "source": "manifest",
+      "version": ">=4.10"
+    },
+    {
+      "category": "driver",
+      "ecosystem": "pypi",
+      "engine": "redis",
+      "family": "key_value",
+      "location": {
+        "column": 0,
+        "end_line": 4,
+        "line": 4,
+        "path": "orders-api/app/db.py",
+        "symbol": null
+      },
+      "name": "redis",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "driver",
+      "ecosystem": "pypi",
+      "engine": "redis",
+      "family": "key_value",
+      "location": {
+        "column": 5,
+        "end_line": 11,
+        "line": 11,
+        "path": "orders-api/pyproject.toml",
+        "symbol": null
+      },
+      "name": "redis",
+      "source": "manifest",
+      "version": ">=5.2"
+    },
+    {
+      "category": "orm",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 0,
+        "end_line": 5,
+        "line": 5,
+        "path": "orders-api/app/db.py",
+        "symbol": null
+      },
+      "name": "sqlalchemy",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "orm",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 0,
+        "end_line": 4,
+        "line": 4,
+        "path": "orders-api/app/main.py",
+        "symbol": null
+      },
+      "name": "sqlalchemy",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "orm",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 0,
+        "end_line": 4,
+        "line": 4,
+        "path": "orders-api/app/models.py",
+        "symbol": null
+      },
+      "name": "sqlalchemy",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "orm",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 0,
+        "end_line": 5,
+        "line": 5,
+        "path": "orders-api/app/tasks.py",
+        "symbol": null
+      },
+      "name": "sqlalchemy",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "orm",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 7,
+        "end_line": 6,
+        "line": 6,
+        "path": "orders-api/migrations/versions/0001_customers_orders.py",
+        "symbol": null
+      },
+      "name": "sqlalchemy",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "orm",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 7,
+        "end_line": 6,
+        "line": 6,
+        "path": "orders-api/migrations/versions/0002_order_items.py",
+        "symbol": null
+      },
+      "name": "sqlalchemy",
+      "source": "import",
+      "version": null
+    },
+    {
+      "category": "orm",
+      "ecosystem": "pypi",
+      "engine": null,
+      "family": "relational",
+      "location": {
+        "column": 5,
+        "end_line": 8,
+        "line": 8,
+        "path": "orders-api/pyproject.toml",
+        "symbol": null
+      },
+      "name": "sqlalchemy",
+      "source": "manifest",
+      "version": ">=2.0"
+    }
+  ],
+  "detectors": {
+    "javascript": "1",
+    "manifest": "1",
+    "prisma-schema": "1",
+    "python": "1",
+    "sql-file": "1"
+  },
+  "diagnostics": [],
+  "facts": [
+    {
+      "certainty": "inferred",
+      "component_id": "00674249bbe51ea1",
+      "detector": "python",
+      "dialect": null,
+      "id": "f7c395417d5a2e96",
+      "location": {
+        "column": 13,
+        "end_line": 24,
+        "line": 24,
+        "path": "orders-api/app/main.py",
+        "symbol": "get_order"
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis get() on key 'order:{\u2026}', generalised to the pattern 'order:*'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "order:*"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "00674249bbe51ea1",
+      "detector": "python",
+      "dialect": null,
+      "id": "59921023874ebf05",
+      "location": {
+        "column": 28,
+        "end_line": 27,
+        "line": 27,
+        "path": "orders-api/app/main.py",
+        "symbol": "get_order"
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "SQLAlchemy select(Order); model Order resolved to table 'orders' (orders-api/app/models.py:23, exact)",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "00674249bbe51ea1",
+      "detector": "python",
+      "dialect": null,
+      "id": "f13bd495000246be",
+      "location": {
+        "column": 4,
+        "end_line": 31,
+        "line": 31,
+        "path": "orders-api/app/main.py",
+        "symbol": "get_order"
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis setex() on key 'order:{\u2026}', generalised to the pattern 'order:*'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "order:*"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "284774e45d05af9c",
+      "detector": "python",
+      "dialect": null,
+      "id": "5a2165ea0414aa9f",
+      "location": {
+        "column": 7,
+        "end_line": 37,
+        "line": 37,
+        "path": "orders-api/app/main.py",
+        "symbol": "create_order"
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis incr() on key 'ratelimit:orders:{\u2026}', generalised to the pattern 'ratelimit:orders:*'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "ratelimit:orders:*"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "284774e45d05af9c",
+      "detector": "python",
+      "dialect": null,
+      "id": "94fd0d5b3a9dedac",
+      "location": {
+        "column": 4,
+        "end_line": 40,
+        "line": 40,
+        "path": "orders-api/app/main.py",
+        "symbol": "create_order"
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "session.add(Order(...)); model Order resolved to table 'orders' (orders-api/app/models.py:23, exact)",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "284774e45d05af9c",
+      "detector": "python",
+      "dialect": null,
+      "id": "571441ec43781d84",
+      "location": {
+        "column": 8,
+        "end_line": 43,
+        "line": 42,
+        "path": "orders-api/app/main.py",
+        "symbol": "create_order"
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "session.add(OrderItem(...)); model OrderItem resolved to table 'order_items' (orders-api/app/models.py:36, exact)",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "order_items"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "284774e45d05af9c",
+      "detector": "python",
+      "dialect": null,
+      "id": "e972a01fb985320c",
+      "location": {
+        "column": 4,
+        "end_line": 45,
+        "line": 45,
+        "path": "orders-api/app/main.py",
+        "symbol": "create_order"
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "pymongo insert_one() on collection 'activity_events'",
+      "target": {
+        "engine": "mongodb",
+        "family": "document",
+        "fields": [
+          "type",
+          "order_id",
+          "customer_id"
+        ],
+        "kind": "collection",
+        "name": "activity_events"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "ae3e794497d3dab3",
+      "detector": "python",
+      "dialect": null,
+      "id": "aec656b74f7d1d45",
+      "location": {
+        "column": 8,
+        "end_line": 53,
+        "line": 53,
+        "path": "orders-api/app/main.py",
+        "symbol": "cancel_order"
+      },
+      "operation": "write",
+      "query": "UPDATE orders SET status = 'cancelled' WHERE id = :id AND status = 'pending'",
+      "query_sha256": "fa0abb55455bc7d825b825503e084692d82b820a2dc0fc5099bb00f7cec8197b",
+      "reason": "sqlalchemy text() construct; literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "status",
+          "id"
+        ],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "ae3e794497d3dab3",
+      "detector": "python",
+      "dialect": null,
+      "id": "8f360f47a7431ac8",
+      "location": {
+        "column": 4,
+        "end_line": 57,
+        "line": 57,
+        "path": "orders-api/app/main.py",
+        "symbol": "cancel_order"
+      },
+      "operation": "delete",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis delete() on key 'order:{\u2026}', generalised to the pattern 'order:*'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "order:*"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a8ede1c0ab082ead",
+      "detector": "python",
+      "dialect": null,
+      "id": "00a78532c17a1cbf",
+      "location": {
+        "column": 27,
+        "end_line": 63,
+        "line": 63,
+        "path": "orders-api/app/main.py",
+        "symbol": "top_customers"
+      },
+      "operation": "read",
+      "query": "SELECT c.id, c.email, SUM(o.total) AS lifetime_value\n    FROM customers c JOIN orders o ON o.customer_id = c.id\n    WHERE o.status = 'paid'\n    GROUP BY c.id, c.email",
+      "query_sha256": "7023335ddcedff0a75bc51dd06bbc530ffc41dc13b913e87a5caa4925504c955",
+      "reason": "sqlalchemy text() construct (via constant CUSTOMER_TOTALS); literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "id",
+          "email"
+        ],
+        "kind": "table",
+        "name": "customers"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a8ede1c0ab082ead",
+      "detector": "python",
+      "dialect": null,
+      "id": "5cd294f8cbd7610e",
+      "location": {
+        "column": 27,
+        "end_line": 63,
+        "line": 63,
+        "path": "orders-api/app/main.py",
+        "symbol": "top_customers"
+      },
+      "operation": "read",
+      "query": "SELECT c.id, c.email, SUM(o.total) AS lifetime_value\n    FROM customers c JOIN orders o ON o.customer_id = c.id\n    WHERE o.status = 'paid'\n    GROUP BY c.id, c.email",
+      "query_sha256": "7023335ddcedff0a75bc51dd06bbc530ffc41dc13b913e87a5caa4925504c955",
+      "reason": "sqlalchemy text() construct (via constant CUSTOMER_TOTALS); literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "total",
+          "customer_id",
+          "status"
+        ],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "d1a635d28868af86",
+      "detector": "python",
+      "dialect": null,
+      "id": "9955251941d73356",
+      "location": {
+        "column": 16,
+        "end_line": 69,
+        "line": 69,
+        "path": "orders-api/app/main.py",
+        "symbol": "customer_activity"
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "pymongo find() on collection 'activity_events'",
+      "target": {
+        "engine": "mongodb",
+        "family": "document",
+        "fields": [
+          "customer_id"
+        ],
+        "kind": "collection",
+        "name": "activity_events"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "212bf4d6fea9ec00",
+      "detector": "python",
+      "dialect": null,
+      "id": "207879ef370ed426",
+      "location": {
+        "column": 15,
+        "end_line": 74,
+        "line": 74,
+        "path": "orders-api/app/main.py",
+        "symbol": "get_customer"
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "SQLAlchemy get(Customer); model Customer resolved to table 'customers' (orders-api/app/models.py:12, exact)",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "customers"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "5374a81856a6b5a1",
+      "detector": "python",
+      "dialect": null,
+      "id": "f3404d6f07ebf93a",
+      "location": {
+        "column": 0,
+        "end_line": 20,
+        "line": 12,
+        "path": "orders-api/app/models.py",
+        "symbol": "Customer"
+      },
+      "operation": "maps",
+      "query": null,
+      "query_sha256": null,
+      "reason": "sqlalchemy model Customer: __tablename__ declares the table",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "id",
+          "email",
+          "full_name",
+          "created_at"
+        ],
+        "kind": "table",
+        "name": "customers"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "43f6ff1dca747851",
+      "detector": "python",
+      "dialect": null,
+      "id": "920ec67b5f030f43",
+      "location": {
+        "column": 0,
+        "end_line": 33,
+        "line": 23,
+        "path": "orders-api/app/models.py",
+        "symbol": "Order"
+      },
+      "operation": "maps",
+      "query": null,
+      "query_sha256": null,
+      "reason": "sqlalchemy model Order: __tablename__ declares the table",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "id",
+          "customer_id",
+          "status",
+          "total",
+          "created_at"
+        ],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a5168a05822dde90",
+      "detector": "python",
+      "dialect": null,
+      "id": "7d22665a3d4876e8",
+      "location": {
+        "column": 0,
+        "end_line": 45,
+        "line": 36,
+        "path": "orders-api/app/models.py",
+        "symbol": "OrderItem"
+      },
+      "operation": "maps",
+      "query": null,
+      "query_sha256": null,
+      "reason": "sqlalchemy model OrderItem: __tablename__ declares the table",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "id",
+          "order_id",
+          "product_sku",
+          "quantity",
+          "unit_price"
+        ],
+        "kind": "table",
+        "name": "order_items"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "0a09c7c69e276af5",
+      "detector": "python",
+      "dialect": null,
+      "id": "f490698fd1608578",
+      "location": {
+        "column": 16,
+        "end_line": 16,
+        "line": 16,
+        "path": "orders-api/app/tasks.py",
+        "symbol": "send_receipt"
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "SQLAlchemy get(Order); model Order resolved to table 'orders' (orders-api/app/models.py:23, exact)",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "0a09c7c69e276af5",
+      "detector": "python",
+      "dialect": null,
+      "id": "9a7ce675956f8fcc",
+      "location": {
+        "column": 8,
+        "end_line": 19,
+        "line": 19,
+        "path": "orders-api/app/tasks.py",
+        "symbol": "send_receipt"
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "pymongo insert_one() on collection 'activity_events'",
+      "target": {
+        "engine": "mongodb",
+        "family": "document",
+        "fields": [
+          "type",
+          "order_id"
+        ],
+        "kind": "collection",
+        "name": "activity_events"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "27072edb3f59c7e8",
+      "detector": "python",
+      "dialect": null,
+      "id": "b35f0598e63e75ec",
+      "location": {
+        "column": 12,
+        "end_line": 27,
+        "line": 27,
+        "path": "orders-api/app/tasks.py",
+        "symbol": "expire_pending_orders"
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "SQLAlchemy update(Order); model Order resolved to table 'orders' (orders-api/app/models.py:23, exact)",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "27072edb3f59c7e8",
+      "detector": "python",
+      "dialect": null,
+      "id": "7c413bc83dc5cfb7",
+      "location": {
+        "column": 4,
+        "end_line": 30,
+        "line": 30,
+        "path": "orders-api/app/tasks.py",
+        "symbol": "expire_pending_orders"
+      },
+      "operation": "delete",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis delete() on key 'stats:pending_orders'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "stats:pending_orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "1b0797115f935dcd",
+      "detector": "python",
+      "dialect": null,
+      "id": "141b24b0cb850d87",
+      "location": {
+        "column": 4,
+        "end_line": 37,
+        "line": 37,
+        "path": "orders-api/app/tasks.py",
+        "symbol": "purge_old_activity"
+      },
+      "operation": "delete",
+      "query": null,
+      "query_sha256": null,
+      "reason": "pymongo delete_many() on collection 'activity_events'",
+      "target": {
+        "engine": "mongodb",
+        "family": "document",
+        "fields": [
+          "created_at"
+        ],
+        "kind": "collection",
+        "name": "activity_events"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "1b0797115f935dcd",
+      "detector": "python",
+      "dialect": null,
+      "id": "987d5f86db8546d1",
+      "location": {
+        "column": 24,
+        "end_line": 39,
+        "line": 39,
+        "path": "orders-api/app/tasks.py",
+        "symbol": "purge_old_activity"
+      },
+      "operation": "delete",
+      "query": null,
+      "query_sha256": null,
+      "reason": "SQLAlchemy delete(Order); model Order resolved to table 'orders' (orders-api/app/models.py:23, exact)",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "8e26c61a64daa606",
+      "detector": "python",
+      "dialect": null,
+      "id": "abdd37e5e8bdad48",
+      "location": {
+        "column": 4,
+        "end_line": 20,
+        "line": 14,
+        "path": "orders-api/migrations/versions/0001_customers_orders.py",
+        "symbol": "upgrade"
+      },
+      "operation": "ddl",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Alembic op.create_table()",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "customers"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "8e26c61a64daa606",
+      "detector": "python",
+      "dialect": null,
+      "id": "4eb73007666fb12b",
+      "location": {
+        "column": 4,
+        "end_line": 28,
+        "line": 21,
+        "path": "orders-api/migrations/versions/0001_customers_orders.py",
+        "symbol": "upgrade"
+      },
+      "operation": "ddl",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Alembic op.create_table()",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "8e26c61a64daa606",
+      "detector": "python",
+      "dialect": null,
+      "id": "a0437114ad0b9016",
+      "location": {
+        "column": 4,
+        "end_line": 29,
+        "line": 29,
+        "path": "orders-api/migrations/versions/0001_customers_orders.py",
+        "symbol": "upgrade"
+      },
+      "operation": "ddl",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Alembic op.create_index()",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "8e26c61a64daa606",
+      "detector": "python",
+      "dialect": null,
+      "id": "09489ecd83685732",
+      "location": {
+        "column": 4,
+        "end_line": 33,
+        "line": 33,
+        "path": "orders-api/migrations/versions/0001_customers_orders.py",
+        "symbol": "downgrade"
+      },
+      "operation": "ddl",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Alembic op.drop_table()",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "8e26c61a64daa606",
+      "detector": "python",
+      "dialect": null,
+      "id": "5d1ab72aee3e0608",
+      "location": {
+        "column": 4,
+        "end_line": 34,
+        "line": 34,
+        "path": "orders-api/migrations/versions/0001_customers_orders.py",
+        "symbol": "downgrade"
+      },
+      "operation": "ddl",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Alembic op.drop_table()",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "customers"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "583a192903a41cfe",
+      "detector": "python",
+      "dialect": null,
+      "id": "41934f5c59a11924",
+      "location": {
+        "column": 4,
+        "end_line": 21,
+        "line": 14,
+        "path": "orders-api/migrations/versions/0002_order_items.py",
+        "symbol": "upgrade"
+      },
+      "operation": "ddl",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Alembic op.create_table()",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "order_items"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "583a192903a41cfe",
+      "detector": "python",
+      "dialect": null,
+      "id": "d46490e9545d5e50",
+      "location": {
+        "column": 4,
+        "end_line": 22,
+        "line": 22,
+        "path": "orders-api/migrations/versions/0002_order_items.py",
+        "symbol": "upgrade"
+      },
+      "operation": "ddl",
+      "query": "CREATE INDEX ix_order_items_sku ON order_items (product_sku)",
+      "query_sha256": "edc45d28a0ca38a168d366a589bc3605099dbbf738893fc4ae75459fb1056140",
+      "reason": "Alembic op.execute(); literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "product_sku"
+        ],
+        "kind": "table",
+        "name": "order_items"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "583a192903a41cfe",
+      "detector": "python",
+      "dialect": null,
+      "id": "7081485ed6415e66",
+      "location": {
+        "column": 4,
+        "end_line": 26,
+        "line": 26,
+        "path": "orders-api/migrations/versions/0002_order_items.py",
+        "symbol": "downgrade"
+      },
+      "operation": "ddl",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Alembic op.drop_table()",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "order_items"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": null,
+      "detector": "sql-file",
+      "dialect": null,
+      "id": "c76898fd7077108b",
+      "location": {
+        "column": 0,
+        "end_line": 8,
+        "line": 4,
+        "path": "storefront/db/reports.sql",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": "SELECT p.sku, p.name, i.on_hand - i.reserved AS available\nFROM products p\nJOIN inventory i ON i.product_id = p.id\nWHERE i.on_hand - i.reserved < $1\nORDER BY available",
+      "query_sha256": "86c76e511c086e02635ccf13f5cf5255a7fe8e79d4dc04ecef584ffb5c916910",
+      "reason": "statement in a .sql file; literal SQL with bind parameters",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "on_hand",
+          "reserved",
+          "product_id"
+        ],
+        "kind": "table",
+        "name": "inventory"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": null,
+      "detector": "sql-file",
+      "dialect": null,
+      "id": "7796e43d192a5937",
+      "location": {
+        "column": 0,
+        "end_line": 8,
+        "line": 4,
+        "path": "storefront/db/reports.sql",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": "SELECT p.sku, p.name, i.on_hand - i.reserved AS available\nFROM products p\nJOIN inventory i ON i.product_id = p.id\nWHERE i.on_hand - i.reserved < $1\nORDER BY available",
+      "query_sha256": "86c76e511c086e02635ccf13f5cf5255a7fe8e79d4dc04ecef584ffb5c916910",
+      "reason": "statement in a .sql file; literal SQL with bind parameters",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "sku",
+          "name",
+          "id"
+        ],
+        "kind": "table",
+        "name": "products"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": null,
+      "detector": "sql-file",
+      "dialect": null,
+      "id": "196c178b5b38a2a7",
+      "location": {
+        "column": 0,
+        "end_line": 17,
+        "line": 11,
+        "path": "storefront/db/reports.sql",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": "SELECT oi.product_sku, SUM(oi.quantity) AS units\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'paid'\nGROUP BY oi.product_sku\nORDER BY units DESC\nLIMIT 20",
+      "query_sha256": "66385c9471d242a2ffd23573aa5fae6380866bf95983853dc2c7bf686a2529d9",
+      "reason": "statement in a .sql file; literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "product_sku",
+          "quantity",
+          "order_id"
+        ],
+        "kind": "table",
+        "name": "order_items"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": null,
+      "detector": "sql-file",
+      "dialect": null,
+      "id": "2c127f585c5545e0",
+      "location": {
+        "column": 0,
+        "end_line": 17,
+        "line": 11,
+        "path": "storefront/db/reports.sql",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": "SELECT oi.product_sku, SUM(oi.quantity) AS units\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'paid'\nGROUP BY oi.product_sku\nORDER BY units DESC\nLIMIT 20",
+      "query_sha256": "66385c9471d242a2ffd23573aa5fae6380866bf95983853dc2c7bf686a2529d9",
+      "reason": "statement in a .sql file; literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "id",
+          "status"
+        ],
+        "kind": "table",
+        "name": "orders"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a8a589623082fcc2",
+      "detector": "sql-file",
+      "dialect": null,
+      "id": "64348142053f8c76",
+      "location": {
+        "column": 0,
+        "end_line": 9,
+        "line": 2,
+        "path": "storefront/prisma/migrations/20250101000000_catalogue/migration.sql",
+        "symbol": null
+      },
+      "operation": "ddl",
+      "query": "CREATE TABLE \"products\" (\n    \"id\" SERIAL NOT NULL,\n    \"sku\" TEXT NOT NULL,\n    \"name\" TEXT NOT NULL,\n    \"price_cents\" INTEGER NOT NULL,\n    \"active\" BOOLEAN NOT NULL DEFAULT true,\n    CONSTRAINT \"products_pkey\" PRIMARY KEY (\"id\")\n)",
+      "query_sha256": "97dbb98709594af55bda1173b6033f5b01642130f2696a4366adf4f2c3a41b68",
+      "reason": "statement in a .sql file (migration); literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "products"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a8a589623082fcc2",
+      "detector": "sql-file",
+      "dialect": null,
+      "id": "fdb5af193981a585",
+      "location": {
+        "column": 0,
+        "end_line": 17,
+        "line": 12,
+        "path": "storefront/prisma/migrations/20250101000000_catalogue/migration.sql",
+        "symbol": null
+      },
+      "operation": "ddl",
+      "query": "CREATE TABLE \"inventory\" (\n    \"product_id\" INTEGER NOT NULL,\n    \"on_hand\" INTEGER NOT NULL,\n    \"reserved\" INTEGER NOT NULL DEFAULT 0,\n    CONSTRAINT \"inventory_pkey\" PRIMARY KEY (\"product_id\")\n)",
+      "query_sha256": "a84547f4d0fcea9c61cd1c314febdc776c16509baf1829ede5053e83701ec881",
+      "reason": "statement in a .sql file (migration); literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "inventory"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a8a589623082fcc2",
+      "detector": "sql-file",
+      "dialect": null,
+      "id": "a22b4c29848e81cc",
+      "location": {
+        "column": 0,
+        "end_line": 20,
+        "line": 20,
+        "path": "storefront/prisma/migrations/20250101000000_catalogue/migration.sql",
+        "symbol": null
+      },
+      "operation": "ddl",
+      "query": "CREATE UNIQUE INDEX \"products_sku_key\" ON \"products\"(\"sku\")",
+      "query_sha256": "b52ecb443443a4349ea6124036cdd0e48dd3d4fb456af50593818b46999c308b",
+      "reason": "statement in a .sql file (migration); literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "sku"
+        ],
+        "kind": "table",
+        "name": "products"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a8a589623082fcc2",
+      "detector": "sql-file",
+      "dialect": null,
+      "id": "1acc2e94c06bd5ec",
+      "location": {
+        "column": 0,
+        "end_line": 23,
+        "line": 23,
+        "path": "storefront/prisma/migrations/20250101000000_catalogue/migration.sql",
+        "symbol": null
+      },
+      "operation": "ddl",
+      "query": "ALTER TABLE \"inventory\" ADD CONSTRAINT \"inventory_product_id_fkey\" FOREIGN KEY (\"product_id\") REFERENCES \"products\"(\"id\") ON DELETE RESTRICT ON UPDATE CASCADE",
+      "query_sha256": "8612dcc3f715d5529f78d25e97db128f2868d8924c1e52e7764d411c04bf67a4",
+      "reason": "statement in a .sql file (migration); literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "inventory"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a8a589623082fcc2",
+      "detector": "sql-file",
+      "dialect": null,
+      "id": "a9b9c92604596c0c",
+      "location": {
+        "column": 0,
+        "end_line": 23,
+        "line": 23,
+        "path": "storefront/prisma/migrations/20250101000000_catalogue/migration.sql",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": "ALTER TABLE \"inventory\" ADD CONSTRAINT \"inventory_product_id_fkey\" FOREIGN KEY (\"product_id\") REFERENCES \"products\"(\"id\") ON DELETE RESTRICT ON UPDATE CASCADE",
+      "query_sha256": "8612dcc3f715d5529f78d25e97db128f2868d8924c1e52e7764d411c04bf67a4",
+      "reason": "statement in a .sql file (migration); literal SQL",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "products"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "1e360f9b6ba6abc8",
+      "detector": "prisma-schema",
+      "dialect": null,
+      "id": "be3a1cb9b38a4458",
+      "location": {
+        "column": 0,
+        "end_line": 20,
+        "line": 11,
+        "path": "storefront/prisma/schema.prisma",
+        "symbol": "Product"
+      },
+      "operation": "maps",
+      "query": null,
+      "query_sha256": null,
+      "reason": "prisma model Product: @@map declares the name",
+      "target": {
+        "engine": "postgresql",
+        "family": "relational",
+        "fields": [
+          "id",
+          "sku",
+          "name",
+          "price_cents",
+          "active"
+        ],
+        "kind": "table",
+        "name": "products"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "11286af463334597",
+      "detector": "prisma-schema",
+      "dialect": null,
+      "id": "8c1d9323d84d19ab",
+      "location": {
+        "column": 0,
+        "end_line": 29,
+        "line": 22,
+        "path": "storefront/prisma/schema.prisma",
+        "symbol": "Inventory"
+      },
+      "operation": "maps",
+      "query": null,
+      "query_sha256": null,
+      "reason": "prisma model Inventory: @@map declares the name",
+      "target": {
+        "engine": "postgresql",
+        "family": "relational",
+        "fields": [
+          "product_id",
+          "on_hand",
+          "reserved"
+        ],
+        "kind": "table",
+        "name": "inventory"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "2f5fcac56a580a0c",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "38930de8cb533c9b",
+      "location": {
+        "column": 12,
+        "end_line": 11,
+        "line": 11,
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Prisma client inventory.updateMany(); model Inventory resolved to table 'inventory' (storefront/prisma/schema.prisma:22, exact)",
+      "target": {
+        "engine": "postgresql",
+        "family": "relational",
+        "fields": [
+          "reserved"
+        ],
+        "kind": "table",
+        "name": "inventory"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "2f5fcac56a580a0c",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "a9a8d85eacbeafa3",
+      "location": {
+        "column": 12,
+        "end_line": 11,
+        "line": 11,
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "relation 'product' of Inventory used in the same call; model Product resolved to table 'products' (storefront/prisma/schema.prisma:11)",
+      "target": {
+        "engine": "postgresql",
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "products"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "2f5fcac56a580a0c",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "1bfb39f77736af64",
+      "location": {
+        "column": 10,
+        "end_line": 13,
+        "line": 13,
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis set() on key 'checkout:${\u2026}:status', generalised to the pattern 'checkout:*:status'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "checkout:*:status"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "93e8a381a72e8f27",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "acec5dae54a5023b",
+      "location": {
+        "column": 8,
+        "end_line": 21,
+        "line": 21,
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "operation": "delete",
+      "query": null,
+      "query_sha256": null,
+      "reason": "MongoDB driver deleteMany() on collection 'product_reviews'",
+      "target": {
+        "engine": "mongodb",
+        "family": "document",
+        "fields": [
+          "approved",
+          "createdAt"
+        ],
+        "kind": "collection",
+        "name": "product_reviews"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "93e8a381a72e8f27",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "523ab335f715106d",
+      "location": {
+        "column": 8,
+        "end_line": 22,
+        "line": 22,
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "operation": "delete",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis del() on key 'catalogue:all'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "catalogue:all"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "be75610fd87953ad",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "49e7858b474853a7",
+      "location": {
+        "column": 8,
+        "end_line": 9,
+        "line": 9,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis hset() on key 'cart:${\u2026}', generalised to the pattern 'cart:*'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "cart:*"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "be75610fd87953ad",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "b6e48ff8f5e43bf6",
+      "location": {
+        "column": 8,
+        "end_line": 10,
+        "line": 10,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis expire() on key 'cart:${\u2026}', generalised to the pattern 'cart:*'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "cart:*"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "2fa2f6edf4557bb2",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "3bdb287478592a48",
+      "location": {
+        "column": 22,
+        "end_line": 15,
+        "line": 15,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis hgetall() on key 'cart:${\u2026}', generalised to the pattern 'cart:*'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "cart:*"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "2fa2f6edf4557bb2",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "ac611c051677c3db",
+      "location": {
+        "column": 10,
+        "end_line": 20,
+        "line": 17,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Prisma client inventory.updateMany(); model Inventory resolved to table 'inventory' (storefront/prisma/schema.prisma:22, exact)",
+      "target": {
+        "engine": "postgresql",
+        "family": "relational",
+        "fields": [
+          "reserved"
+        ],
+        "kind": "table",
+        "name": "inventory"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "2fa2f6edf4557bb2",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "07c3d2a3d5c5d612",
+      "location": {
+        "column": 10,
+        "end_line": 20,
+        "line": 17,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "relation 'product' of Inventory used in the same call; model Product resolved to table 'products' (storefront/prisma/schema.prisma:11)",
+      "target": {
+        "engine": "postgresql",
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "products"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "2fa2f6edf4557bb2",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "5843080ac705be44",
+      "location": {
+        "column": 8,
+        "end_line": 23,
+        "line": 23,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "operation": "delete",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis del() on key 'cart:${\u2026}', generalised to the pattern 'cart:*'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "cart:*"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a1b49640f3c63267",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "14352849f7b00a58",
+      "location": {
+        "column": 23,
+        "end_line": 8,
+        "line": 8,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis get() on key 'catalogue:all'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "catalogue:all"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "a1b49640f3c63267",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "17a81f2dd0039d8c",
+      "location": {
+        "column": 22,
+        "end_line": 10,
+        "line": 10,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "relation 'inventory' of Product used in the same call; model Inventory resolved to table 'inventory' (storefront/prisma/schema.prisma:22)",
+      "target": {
+        "engine": "postgresql",
+        "family": "relational",
+        "fields": [],
+        "kind": "table",
+        "name": "inventory"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "a1b49640f3c63267",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "a84f64c0cc406a4f",
+      "location": {
+        "column": 22,
+        "end_line": 10,
+        "line": 10,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Prisma client product.findMany(); model Product resolved to table 'products' (storefront/prisma/schema.prisma:11, exact)",
+      "target": {
+        "engine": "postgresql",
+        "family": "relational",
+        "fields": [
+          "active"
+        ],
+        "kind": "table",
+        "name": "products"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "a1b49640f3c63267",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "dfcbe90b8aaa951c",
+      "location": {
+        "column": 8,
+        "end_line": 11,
+        "line": 11,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "redis set() on key 'catalogue:all'",
+      "target": {
+        "engine": "redis",
+        "family": "key_value",
+        "fields": [],
+        "kind": "key_pattern",
+        "name": "catalogue:all"
+      }
+    },
+    {
+      "certainty": "inferred",
+      "component_id": "ff886343b9e41a72",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "39db97d4cdc8ec82",
+      "location": {
+        "column": 24,
+        "end_line": 16,
+        "line": 16,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "Prisma client product.findUnique(); model Product resolved to table 'products' (storefront/prisma/schema.prisma:11, exact)",
+      "target": {
+        "engine": "postgresql",
+        "family": "relational",
+        "fields": [
+          "sku"
+        ],
+        "kind": "table",
+        "name": "products"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "ff886343b9e41a72",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "89324060615bf1ef",
+      "location": {
+        "column": 23,
+        "end_line": 18,
+        "line": 18,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": null,
+      "query_sha256": null,
+      "reason": "MongoDB driver find() on collection 'product_reviews'",
+      "target": {
+        "engine": "mongodb",
+        "family": "document",
+        "fields": [
+          "sku",
+          "approved"
+        ],
+        "kind": "collection",
+        "name": "product_reviews"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "69d1da9ef6132b14",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "b894fb37db578ee6",
+      "location": {
+        "column": 8,
+        "end_line": 23,
+        "line": 23,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "operation": "write",
+      "query": null,
+      "query_sha256": null,
+      "reason": "MongoDB driver insertOne() on collection 'product_reviews'",
+      "target": {
+        "engine": "mongodb",
+        "family": "document",
+        "fields": [
+          "sku",
+          "rating",
+          "text",
+          "approved"
+        ],
+        "kind": "collection",
+        "name": "product_reviews"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "836b5df488330979",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "b1e3c5d044682ce8",
+      "location": {
+        "column": 21,
+        "end_line": 31,
+        "line": 28,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": "SELECT i.on_hand - i.reserved AS available\n    FROM inventory i JOIN products p ON p.id = i.product_id\n    WHERE p.sku = NULL",
+      "query_sha256": "d97d354343af5feff913b93ca56d6e05ae0a67f772c8979b480a35f342e78adf",
+      "reason": "tagged SQL template $queryRaw``; literal SQL with bind parameters",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "on_hand",
+          "reserved",
+          "product_id"
+        ],
+        "kind": "table",
+        "name": "inventory"
+      }
+    },
+    {
+      "certainty": "exact",
+      "component_id": "836b5df488330979",
+      "detector": "javascript",
+      "dialect": null,
+      "id": "d63343a4bbb70f7e",
+      "location": {
+        "column": 21,
+        "end_line": 31,
+        "line": 28,
+        "path": "storefront/src/routes/products.ts",
+        "symbol": null
+      },
+      "operation": "read",
+      "query": "SELECT i.on_hand - i.reserved AS available\n    FROM inventory i JOIN products p ON p.id = i.product_id\n    WHERE p.sku = NULL",
+      "query_sha256": "d97d354343af5feff913b93ca56d6e05ae0a67f772c8979b480a35f342e78adf",
+      "reason": "tagged SQL template $queryRaw``; literal SQL with bind parameters",
+      "target": {
+        "engine": null,
+        "family": "relational",
+        "fields": [
+          "id",
+          "sku"
+        ],
+        "kind": "table",
+        "name": "products"
+      }
+    }
+  ],
+  "files": [
+    {
+      "error_nodes": 0,
+      "language": "python-manifest",
+      "path": "orders-api/pyproject.toml",
+      "sha256": "1f20fb58abf654d701755a3752bcb440a31e27ad5c5b5b01709dabfce9c73bce",
+      "size": 323,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "python",
+      "path": "orders-api/app/__init__.py",
+      "sha256": "1490f6c2a2ec6aa9e44a9f1fc6c1d88d761f9b1eceac147482ffc0134d0113dc",
+      "size": 53,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "python",
+      "path": "orders-api/app/db.py",
+      "sha256": "977a6844cb15895668b261d29b37c6b2a8e6eb3f25624fb14360c684b3dca1bc",
+      "size": 601,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "python",
+      "path": "orders-api/app/main.py",
+      "sha256": "2131c4b4d7df28c40871d9d414958d3f71d4fd07b369799d22b4b3889fe65793",
+      "size": 2842,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "python",
+      "path": "orders-api/app/models.py",
+      "sha256": "16dda4e0a8a687354e2c6434482e7178be86ca05b5263ca1d6915ff7f3d25a0b",
+      "size": 1454,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "python",
+      "path": "orders-api/app/tasks.py",
+      "sha256": "adc3515c300fda1912dee7d8034244077501ffd4589c91b0880fbc772aa3e269",
+      "size": 1370,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "python",
+      "path": "orders-api/migrations/versions/0001_customers_orders.py",
+      "sha256": "1eedc9b351060934d74815433aaa580d4e38d27e995ebbb0d9f659861ae669f5",
+      "size": 1054,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "python",
+      "path": "orders-api/migrations/versions/0002_order_items.py",
+      "sha256": "18ae3ab63c4fa73f3bb91ecf1b53536adb3ce29af051a3cd71206fce6155c210",
+      "size": 676,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "npm-manifest",
+      "path": "storefront/package.json",
+      "sha256": "3d06aa33ab3332fbb732d71a688d8898f46977d9d7a9c29ca7abc4cf52fe4f60",
+      "size": 513,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "sql",
+      "path": "storefront/db/reports.sql",
+      "sha256": "88d9916cfb00682bfb773496eaf46c773a6d80399a94443bf9e43937dcd4a8f9",
+      "size": 472,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "prisma",
+      "path": "storefront/prisma/schema.prisma",
+      "sha256": "ccdf0e8dfeae754615452b3e225dee5081409a4c2756631739162c1404ac125c",
+      "size": 667,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "sql",
+      "path": "storefront/prisma/migrations/20250101000000_catalogue/migration.sql",
+      "sha256": "fa19ab56b71ceb8a1dd268fce8d1cebf156cbd69dd5f636ec2a0a420f6781353",
+      "size": 721,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "typescript",
+      "path": "storefront/src/server.ts",
+      "sha256": "e28028ac3ed7d29b26807f438d48aafd1d0156ae2f083e6878b9d6e575fdac07",
+      "size": 348,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "typescript",
+      "path": "storefront/src/jobs/queues.ts",
+      "sha256": "cf9d9b30fd86962247021ed911d4d69bc5e2c13375759fb65a1acb2b765d4642",
+      "size": 141,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "typescript",
+      "path": "storefront/src/jobs/workers.ts",
+      "sha256": "5d95ab253cd68ed6f66da0f54e0499ea48228172e2ae65607c27522be86acdc3",
+      "size": 904,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "typescript",
+      "path": "storefront/src/lib/clients.ts",
+      "sha256": "d7ecc54ddaa80e86d929c1163e0749e9ffcd64a7de505c6e4e9f17a14661bb9d",
+      "size": 386,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "typescript",
+      "path": "storefront/src/routes/cart.ts",
+      "sha256": "3cf70c705c3ae6de843c87bacf0cf5775f9f9e736bc32bc43a09189f678b2c2f",
+      "size": 899,
+      "status": "analyzed"
+    },
+    {
+      "error_nodes": 0,
+      "language": "typescript",
+      "path": "storefront/src/routes/products.ts",
+      "sha256": "9db81a12f0228ce3e9dc482a3912d3f4445aa63d2cde50718520258f667ef9e1",
+      "size": 1285,
+      "status": "analyzed"
+    }
+  ],
+  "languages": {
+    "npm-manifest": 1,
+    "prisma": 1,
+    "python": 7,
+    "python-manifest": 1,
+    "sql": 2,
+    "typescript": 6
+  },
+  "limitations": [
+    "Static analysis only: code is never executed. Queries assembled at runtime are reported with 'inferred' or 'uncertain' certainty, or not at all when no static text remains.",
+    "Supported languages: Python, JavaScript, TypeScript (incl. JSX/TSX), SQL files, Prisma schemas. Other languages are counted but not analysed.",
+    "Recognised libraries are listed in the source-analysis documentation; data access through other libraries, internal wrappers or code generation is not detected.",
+    "Names resolved through framework conventions (default table names, model references across files) are 'inferred': the deployed schema may differ.",
+    "Facts describe what the code can access, not what runs in production or how often."
+  ],
+  "migrations": [
+    {
+      "language": "python",
+      "path": "orders-api/migrations/versions/0001_customers_orders.py",
+      "tool": "alembic",
+      "version": "0001"
+    },
+    {
+      "language": "python",
+      "path": "orders-api/migrations/versions/0002_order_items.py",
+      "tool": "alembic",
+      "version": "0002"
+    },
+    {
+      "language": "sql",
+      "path": "storefront/prisma/migrations/20250101000000_catalogue/migration.sql",
+      "tool": "prisma",
+      "version": "20250101000000"
+    }
+  ],
+  "stats": {
+    "analyzed_files": 18,
+    "components": {
+      "connection": 6,
+      "endpoint": 13,
+      "job": 5,
+      "migration": 3,
+      "orm_model": 5
+    },
+    "dependencies": 35,
+    "facts": 61,
+    "facts_by_certainty": {
+      "exact": 38,
+      "inferred": 23
+    },
+    "files": 18,
+    "migrations": 3
+  }
+}

@@ -1,5 +1,5 @@
 [tool.uv.workspace]
-members = ["backend", "connectors"]
+members = ["backend", "connectors", "analysis"]
 
 [tool.uv]
 package = false

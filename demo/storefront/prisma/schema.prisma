@@ -1,0 +1,29 @@
+// Demo Shop catalogue (demonstration data only)
+datasource db {
+  provider = "postgresql"
+  url      = env("DEMO_DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Product {
+  id          Int        @id @default(autoincrement())
+  sku         String     @unique
+  name        String
+  priceCents  Int        @map("price_cents")
+  active      Boolean    @default(true)
+  inventory   Inventory?
+
+  @@map("products")
+}
+
+model Inventory {
+  productId Int     @id @map("product_id")
+  onHand    Int     @map("on_hand")
+  reserved  Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@map("inventory")
+}
