@@ -83,3 +83,9 @@ Secrets encrypted at rest with context-bound AAD; write-only in API and UI; reda
 ## 9. Next objectives (Phase 3, pending approval)
 
 Schema/metadata discovery per family, snapshot storage, and the Database Explorer, built on the capability model so unsupported engines degrade honestly.
+
+## 10. CI
+
+GitHub Actions run 48479195795 on commit `8a14ebd`: all 8 jobs passed — Connectors SDK (3.12, 3.13),
+Connector conformance against real databases, Backend (3.12, 3.13), Frontend, dependency and secret
+scanning, Docker Compose smoke test.
