@@ -57,7 +57,7 @@ Per-engine discovery:
 | Frontend | **25 tests passed**; typecheck, lint, production build OK |
 | Docker Compose smoke test | Images rebuilt, stack healthy. The smoke test now captures a snapshot **through the real Celery worker**, polls the job, and checks engine, fingerprint, browsable objects and password absence: **OK** |
 | Browser walkthrough (Playwright, real stack) | Captured v1 of a seeded PostgreSQL database and browsed `shop.orders.total`. Ran real DDL (dropped a view, added a column, widened `numeric(10,2)` → `numeric(12,2)`, added a comment) and captured v2. The diff showed 1 added, 4 removed, 2 modified (the comment change flagged non-structural), with before/after values. Capability matrix rendered. No console errors |
-| Secret scanning | gitleaks on the staged change (see §10) |
+| Secret scanning | gitleaks on the staged change: no leaks; CI secret scan passed |
 
 Bugs found and fixed by these tests:
 
@@ -117,4 +117,6 @@ Application source analysis and GitHub integration: repository connection with l
 
 ## 10. CI
 
-See the commit that adds this report; the CI result is recorded below once the run completes.
+GitHub Actions run 48494041660 on commit `2954f0a`: all 8 jobs passed — Connectors SDK (3.12, 3.13),
+Connector conformance against real databases, Backend (3.12, 3.13), Frontend, dependency and secret
+scanning, Docker Compose smoke test (which now captures a snapshot through the real worker).
