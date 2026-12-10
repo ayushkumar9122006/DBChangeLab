@@ -322,6 +322,11 @@ async def run_source_scan_job(
         }
         if error.get("retryable") and claim.attempt < claim.max_attempts:
             retry_in = float(settings.source_scan_retry_base_s * 2 ** (claim.attempt - 1))
+            # Waiting less than GitHub asked for would only spend another attempt.
+            retry_in = min(
+                max(retry_in, float(error.get("retry_after_s") or 0)),
+                float(settings.source_scan_max_retry_delay_s),
+            )
             job.status = JobStatus.QUEUED.value
             job.error = {**error, "will_retry_in_s": retry_in}
             job.progress_message = f"Attempt {claim.attempt} failed; retrying"

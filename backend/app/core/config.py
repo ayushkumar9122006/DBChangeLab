@@ -127,6 +127,9 @@ class Settings(BaseSettings):
     )
     source_scan_max_attempts: int = Field(3, ge=1, le=10)
     source_scan_retry_base_s: int = Field(30, ge=1, le=3600)
+    source_scan_max_retry_delay_s: int = Field(
+        3900, ge=1, description="Longest wait before retrying a scan (GitHub rate limits)."
+    )
     source_scan_rate_per_hour: int = Field(30, ge=1)
     source_archive_max_bytes: int = Field(
         200_000_000, ge=1_000_000, description="Largest compressed repository archive accepted."

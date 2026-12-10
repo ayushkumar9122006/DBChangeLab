@@ -17,6 +17,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Capability Matrix", path: "capabilities" },
   { label: "Database Explorer", path: "explorer" },
   { label: "Schema Intelligence", path: "schemas" },
+  { label: "Source Analysis", path: "source" },
   { label: "Dependency Graph", plannedPhase: 5 },
   { label: "Change Impact Lab", plannedPhase: 6 },
   { label: "Compatibility Simulator", plannedPhase: 7 },
@@ -27,7 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Deployment Risk", plannedPhase: 12 },
   { label: "Post-Deployment Verification", plannedPhase: 13 },
   { label: "Change Passports", plannedPhase: 14 },
-  { label: "GitHub Integration", plannedPhase: 4 },
+  { label: "GitHub Integration", path: "github" },
   { label: "AI Assistant", plannedPhase: 15 },
   { label: "Settings & Security", path: "settings" },
 ];

@@ -74,6 +74,7 @@ class FakeGithub:
         )
         self.tokens: dict[str, dict[str, Any]] = {}
         self.fail_commits = 0
+        self.rate_limit_reset: float | None = None
         self.requests: list[httpx.Request] = []
 
     def _auth(self, request: httpx.Request) -> str | None:
@@ -130,6 +131,11 @@ class FakeGithub:
             if self.fail_commits:
                 self.fail_commits -= 1
                 return httpx.Response(503)
+            if self.rate_limit_reset is not None:
+                reset, self.rate_limit_reset = self.rate_limit_reset, None
+                return httpx.Response(403, headers={
+                    "x-ratelimit-remaining": "0", "x-ratelimit-reset": str(int(reset)),
+                }, json={"message": "API rate limit exceeded"})  # fmt: skip
             ref = "/".join(parts[4:])
             if ref not in ("main", "trunk", "v1.0"):
                 return httpx.Response(404)
@@ -481,6 +487,19 @@ async def test_scan_failures_retries_and_cancellation(src: dict[str, Any]) -> No
     await _run(src["app"], resp.json())
     done = (await src["owner"].get(f"{src['jobs']}/{resp.json()['id']}")).json()
     assert done["status"] == "succeeded"
+
+    # Rate limited: the retry waits until GitHub's reset time, not the short backoff.
+    src["fake"].rate_limit_reset = time.time() + 600
+    resp = await src["owner"].post(scans)
+    outcome = await _run(src["app"], resp.json())
+    assert outcome.retry_in is not None and 590 <= outcome.retry_in <= 601
+    queued = (await src["owner"].get(f"{src['jobs']}/{resp.json()['id']}")).json()
+    assert queued["error"]["category"] == "rate_limited"
+    assert "Try again in about 10 minute(s)" in queued["error"]["message"]
+    await _run(src["app"], resp.json())
+    assert (await src["owner"].get(f"{src['jobs']}/{resp.json()['id']}")).json()[
+        "status"
+    ] == "succeeded"
 
     # Cancelled before a worker picks it up.
     resp = await src["owner"].post(scans)

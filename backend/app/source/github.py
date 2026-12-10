@@ -44,9 +44,31 @@ class GithubError(Exception):
     category: str  # not_found, access_denied, rate_limited, network_error, archive_too_large, configuration_error, invalid_input
     message: str
     retryable: bool = False
+    retry_after_s: float | None = None  # when GitHub says how long to wait
 
     def to_dict(self) -> dict[str, Any]:
-        return {"category": self.category, "message": self.message, "retryable": self.retryable}
+        out: dict[str, Any] = {
+            "category": self.category,
+            "message": self.message,
+            "retryable": self.retryable,
+        }
+        if self.retry_after_s is not None:
+            out["retry_after_s"] = self.retry_after_s
+        return out
+
+
+def _rate_limit_wait(response: httpx.Response, now: float | None = None) -> float | None:
+    """Seconds until GitHub accepts requests again, from ``retry-after`` (secondary
+    limits) or ``x-ratelimit-reset`` (primary limit), if the response says."""
+    headers = response.headers
+    try:
+        if "retry-after" in headers:
+            return max(1.0, float(headers["retry-after"]))
+        if "x-ratelimit-reset" in headers:
+            return max(1.0, float(headers["x-ratelimit-reset"]) - (now or time.time()))
+    except ValueError:
+        return None
+    return None
 
 
 @dataclass(frozen=True)
@@ -107,10 +129,12 @@ class GithubClient:
             return
         status = response.status_code
         remaining = response.headers.get("x-ratelimit-remaining")
-        if status == 429 or (status == 403 and remaining == "0"):
-            raise GithubError(
-                "rate_limited", "GitHub API rate limit reached; the scan will be retried.", True
-            )
+        if status == 429 or (
+            status == 403 and (remaining == "0" or "retry-after" in response.headers)
+        ):
+            wait = _rate_limit_wait(response)
+            when = f" Try again in about {max(1, round(wait / 60))} minute(s)." if wait else ""
+            raise GithubError("rate_limited", f"GitHub API rate limit reached.{when}", True, wait)
         if status in (401, 403):
             raise GithubError("access_denied", f"GitHub denied access to {what}.")
         if status == 404:
