@@ -555,6 +555,11 @@ async def test_github_app_installation_and_private_repository(
         link, json={"installation_id": 77, "code": "good-code", "state": state}
     )
     assert resp.status_code == 422  # the state was issued to another user
+    # Valid state and code, but an installation this GitHub user cannot see: refused.
+    resp = await src["owner"].post(
+        link, json={"installation_id": 99, "code": "good-code", "state": state}
+    )
+    assert resp.status_code == 403, resp.text
     maintainer = await _member(make_user, src, "maint@example.com", "maintainer")
     assert (await maintainer.post(f"{org_url}/github/install")).status_code == 403
 

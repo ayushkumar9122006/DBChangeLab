@@ -6,7 +6,8 @@
 
 - **Public repositories** are read anonymously through the GitHub REST API and archive
   download (`/repos/{owner}/{name}/tarball/{sha}`). No setup is needed. GitHub's
-  unauthenticated limits apply (60 requests an hour per IP); a scan uses three requests.
+  unauthenticated limits apply (60 requests an hour per IP); adding a repository uses one
+  request and each scan two (commit lookup and archive).
 - **Private repositories** need a GitHub App registered by the operator (not an OAuth app
   and not personal access tokens):
   - App permissions: `contents: read`, `metadata: read`. Nothing else.
