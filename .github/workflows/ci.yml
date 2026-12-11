@@ -71,6 +71,8 @@ jobs:
           git diff --exit-code -- openapi.json
       - name: Tests (real PostgreSQL and Redis)
         run: uv run pytest -q
+      - name: Graph benchmark script still runs (small synthetic graph; timings not checked)
+        run: uv run python scripts/bench_graph.py --tables 100 --components 200 --runs 1
       - name: Live source scan of this repository through the real GitHub API
         # One matrix leg only: anonymous GitHub access allows 60 requests an hour per IP.
         if: matrix.python == '3.12'

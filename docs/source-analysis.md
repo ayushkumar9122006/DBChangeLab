@@ -27,6 +27,25 @@ component (module-level helpers, repositories) are still reported, without a com
 
 No dependency relationships are fabricated: a fact exists only where a detector matched code.
 
+### Calls and enqueues (analyser 0.5.0)
+
+Since analyser version 0.5.0 a scan also records **call relations** between functions,
+methods and components in the same repository, used by the
+[dependency graph](dependency-graph.md) to find indirect dependencies:
+
+- `calls` — a call to a function, method (`self.x()`, `cls.x()`, `this.x()`) or module member
+  resolved by name: in the same file, the enclosing scopes, or one level of local import.
+- `enqueues` — a task or job started asynchronously: Celery `delay`/`apply_async`/`send_task`,
+  Dramatiq `send`, BullMQ/Bull `queue.add`/`addBulk` (matched to the worker of the same queue
+  name). An enqueue is recorded only when the callee resolves to a detected job.
+
+Call relations are always `inferred`. Calls through variables, callbacks, dependency injection,
+decorators that replace the function, or other repositories are not followed. A scan records
+at most 50 000 call relations.
+
+For SQLAlchemy statement chains (`select(Order).where(Order.status == ...)`) and Alembic
+`create_table`/`create_index`, the columns used are now recorded on the fact.
+
 ## Supported languages and libraries
 
 This is the complete list. Anything not listed here is **not** detected.

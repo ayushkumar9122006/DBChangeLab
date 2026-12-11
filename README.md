@@ -8,11 +8,12 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 4 (application source analysis and GitHub integration) complete, awaiting review.**
+> **Status: Phase 5 (application–database dependency graph) complete, awaiting review.**
 > Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
-> JavaScript and TypeScript code from GitHub can be analysed for database usage. The
-> change-impact features (dependency graph, migrations, experiments, ...) are not
+> JavaScript and TypeScript code from GitHub can be analysed for database usage, and the
+> results are joined with schema snapshots into a dependency graph with blast-radius analysis.
+> The change-impact features (migrations, compatibility, experiments, ...) are not
 > implemented yet.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
@@ -44,6 +45,10 @@ analytical, graph and time-series), without forcing them into a single relationa
   (exact / inferred / uncertain) and links to the lines at the scanned commit. Code is not stored.
   Supported languages and libraries, and what is not covered, are listed in
   [docs/source-analysis.md](docs/source-analysis.md).
+- An application–database dependency graph built from those scans and the schema snapshots:
+  blast radius ("what may break if `orders.status` changes"), dependencies and paths, with
+  confirmed / inferred / uncertain edges and the evidence behind each one, drawn with React
+  Flow. See [docs/dependency-graph.md](docs/dependency-graph.md).
 - A React web app for all of the above. Sections that are not built yet are shown as *planned*,
   with the roadmap phase that delivers them.
 - Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 500 automated tests
@@ -94,6 +99,7 @@ Deployment manifests arrive in later phases; they are not created as empty place
 - [Security model](docs/security.md)
 - [Supported databases](docs/database-support-matrix.md) · [Adapter development](docs/adapter-development.md)
 - [Source analysis: coverage and limitations](docs/source-analysis.md)
+- [Dependency graph](docs/dependency-graph.md)
 - [Phase reports](docs/reports/)
 - [Contributing](CONTRIBUTING.md)
 

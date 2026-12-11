@@ -96,6 +96,15 @@ during installation**, and set the five `DBCL_GITHUB_APP_*` values. See
 Behind a TLS-intercepting egress proxy, give the API and worker containers the proxy's CA
 (`SSL_CERT_FILE`) so they can reach GitHub.
 
+### Dependency graphs
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DBCL_GRAPH_AUTO_BUILD` | `true` | Queue a graph build for the project after every successful scan or snapshot. |
+| `DBCL_GRAPH_BUILD_TIMEOUT_S` | `600` | Deadline for one build (loading inputs, building, storing). |
+| `DBCL_GRAPH_BUILD_MAX_ATTEMPTS` | `2` | Attempts for a build whose failure is retryable. |
+| `DBCL_GRAPH_BUILD_RATE_PER_HOUR` | `60` | Manual build requests per project per hour (automatic builds are not counted). |
+
 ### Production guards
 
 With `DBCL_ENVIRONMENT=production` the backend refuses to start if `DBCL_COOKIE_SECURE=false`,

@@ -38,6 +38,8 @@ cd backend && uv run pytest -q -m unit
 | `test_infra_integrations.py` | Redis rate limiter against real Redis; Celery task registration |
 | `test_connections.py` | Connections: encrypted secrets, validation, real connection tests, RBAC, tenancy |
 | `test_source.py` | Repository registration against GitHub, end-to-end scans of `demo/` from a GitHub archive (served by a protocol-level fake that checks JWTs, token scoping and redirects), secret files absent from every table, query text stored only on opt-in, safe archive extraction, failures, retries (including rate limits), cancellation, GitHub App linking and private repositories, permissions, tenant isolation and RLS; plus a **live** scan of this repository through the real GitHub API (`DBCL_LIVE_GITHUB=1`, run in CI) |
+| `test_graph_unit.py` | Name splitting and key-pattern overlap, resolution rules per family (exact, normalized, ambiguous, overlap, not found), certainty rules, column blast radius and path rules |
+| `test_graph.py` | **Acceptance test:** creates the demonstration PostgreSQL schema and Redis keys (`scripts/demo_databases.py`), takes real snapshots, scans `demo/`, and checks the blast radius of `orders.status` against the expected components, certainties and services; resolution and evidence (including GitHub links); table blast radius, dependencies, paths and neighbourhoods; automatic follow-up builds, staleness, deletion with inputs; permissions, tenant isolation and RLS |
 | `test_snapshots.py` | Snapshot jobs against a real PostgreSQL (and SQLite): capture, duplicate requests, cancel, retry with backoff, non-retryable failures, internal errors; explorer browsing/search/paging; versions, fingerprints and diffs after real DDL; cross-engine diff refusal; permissions; tenant isolation and RLS; secrets absent from jobs, snapshots and audit |
 
 ## Connectors (`connectors/tests`)
@@ -105,5 +107,7 @@ also scans this repository at the pushed commit through the real GitHub API.
   walked through manually in a browser against the Compose stack, and the smoke test covers the
   API (including a snapshot captured by the real worker).
 - No automated performance tests yet. Discovery scale was measured manually for Phase 3 (see
-  the phase report); automated performance tests are planned with workload intelligence and
+  the phase report); graph build and traversal time on a synthetic graph can be measured with
+  `backend/scripts/bench_graph.py` (CI only checks that it runs; see
+  [dependency-graph.md](dependency-graph.md#performance)); automated performance tests are planned with workload intelligence and
   benchmarks (Phases 9–10).

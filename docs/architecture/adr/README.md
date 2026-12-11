@@ -27,3 +27,5 @@ New decisions get the next number; superseded records are kept and marked.
 | [0020](0020-source-analysis-package.md) | Source analysis as a separate pure library |
 | [0021](0021-github-access.md) | GitHub access: anonymous public, GitHub App for private |
 | [0022](0022-source-privacy.md) | Source privacy: store findings, not code |
+| [0023](0023-graph-storage.md) | Dependency graphs as immutable versions in PostgreSQL |
+| [0024](0024-graph-certainty-and-confidence.md) | Graph certainty and confidence |

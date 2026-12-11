@@ -159,7 +159,23 @@ dependencies, and gitleaks secret scanning over the git history.
   scans are audited.
 - **Public repositories** are fetched anonymously: no credentials are involved.
 
-## Known gaps (Phase 4)
+## Dependency graphs (Phase 5)
+
+- **No new data leaves the platform:** graphs are built from stored scans and snapshots only.
+  No database or repository is contacted during a build. Evidence keeps the same rules as scan
+  findings: paths, lines and hashes, never code; code links go to GitHub, where the user's own
+  access applies ([ADR 0022](architecture/adr/0022-source-privacy.md)).
+- **Authorization and tenancy:** reading graphs needs `graph.read` (viewer and above), building
+  one `graph.build` (analyst and above). Manual builds are rate-limited per project and
+  audited (`graph.build.request`). The four graph tables and `source_calls` have forced
+  row-level security and same-organization triggers; the application role can insert and
+  delete graphs but never update them. The in-process cache of loaded graphs is keyed by
+  organization and graph id, and is consulted only after the request's organization and project
+  are authorized.
+- **Bounded work:** builds run in the worker with a deadline; API responses are capped (node
+  pages ≤100, neighbourhoods ≤300, traversal items ≤1000, queries ≤500, evidence ≤50 per edge).
+
+## Known gaps (Phase 5)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

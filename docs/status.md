@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 4 (2026-12-10). Only what is listed as **done** exists and is tested.
+Last updated: Phase 5 (2026-12-11). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -8,8 +8,8 @@ Last updated: Phase 4 (2026-12-10). Only what is listed as **done** exists and i
 | 1 | Core foundation | Done (approved) |
 | 2 | Universal adapter foundation + PostgreSQL, MySQL, SQLite, MongoDB, Redis connectors | Done (approved) |
 | 3 | Discovery and schema intelligence | Done (approved) |
-| 4 | Application source analysis, GitHub integration | **Done, awaiting review** (Java deferred) |
-| 5 | Application–database dependency graph | Not started |
+| 4 | Application source analysis, GitHub integration | Done (approved; Java deferred) |
+| 5 | Application–database dependency graph | **Done, awaiting review** |
 | 6 | Migration intelligence and change impact | Not started |
 | 7 | Cross-version compatibility | Not started |
 | 8 | Data contracts | Not started |
@@ -80,13 +80,29 @@ Last updated: Phase 4 (2026-12-10). Only what is listed as **done** exists and i
 | Privacy: no code stored; SQL text opt-in, redacted; secret files skipped unread | ✅ | ✅ setting | ✅ |
 | Demonstration application (`demo/`, clearly labelled) | — | — | ✅ golden test |
 
+## Phase 5 capabilities
+
+See [dependency-graph.md](dependency-graph.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Call and enqueue relations in source scans (analyser 0.5.0; Python, JS/TS; always inferred) | ✅ | — | ✅ unit + golden |
+| Versioned, immutable dependency graphs built from the latest scans and snapshots of a project (RLS, deleted with their inputs) | ✅ | ✅ | ✅ |
+| Node and edge model across database families (tables, columns, collections, fields, key patterns, …; not-found and unresolved nodes) | ✅ | ✅ | ✅ PostgreSQL + Redis real snapshots; MongoDB as not-found |
+| Certainty (confirmed / inferred / uncertain), confidence score, evidence per edge with GitHub links | ✅ | ✅ evidence panel | ✅ |
+| Blast radius, dependencies, path, neighbourhood traversals | ✅ | ✅ (path only inside traversal results) | ✅ acceptance test on the demo app |
+| Automatic rebuild after scans and snapshots; manual builds; stale detection | ✅ | ✅ | ✅ |
+| Graph visualization (React Flow, ELK layout) | — | ✅ | ✅ component test (jsdom) |
+| Demonstration databases from the demo app's own migrations (`scripts/demo_databases.py`) | ✅ | — | ✅ used by the acceptance test |
+
 ## Not implemented yet (by design, later phases)
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
 snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client
 certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, automated
 KEK re-wrapping, MariaDB verification, Java/Kotlin/Go/C#/Ruby/PHP source analysis, GitHub
-webhooks (scan on push), GitLab/Bitbucket, dependency graph,
+webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
+finder in the UI, cross-repository call resolution,
 migration analysis, compatibility, data contracts, workloads, experiments, failure rehearsal,
 risk, verification, Change Passports, AI assistant, email invitations,
 password reset, GitHub/OIDC sign-in, object storage,
