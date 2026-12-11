@@ -7,6 +7,7 @@ import { ConnectionsPage } from "../features/connections/ConnectionsPage";
 import { NewConnectionPage } from "../features/connections/NewConnectionPage";
 import { CreateOrganizationPage } from "../features/organizations/CreateOrganizationPage";
 import { HomeRedirect } from "../features/organizations/HomeRedirect";
+import { GraphPage } from "../features/graph/GraphPage";
 import { OverviewPage } from "../features/overview/OverviewPage";
 import { ProjectDetailPage } from "../features/projects/ProjectDetailPage";
 import { ProjectsPage } from "../features/projects/ProjectsPage";
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
           { path: "schemas", element: <SchemaIntelligencePage /> },
           { path: "source", element: <SourcePage /> },
           { path: "source/:projectId/scans/:scanId", element: <ScanPage /> },
+          { path: "graph", element: <GraphPage /> },
           { path: "github", element: <GithubPage /> },
           {
             path: "settings",

@@ -18,6 +18,7 @@ const allPermissions = [
   "connection.read", "connection.test", "connection.manage", "connection.manage_production",
   "schema.snapshot", "schema.delete",
   "source.read", "source.scan", "repository.manage", "github.manage",
+  "graph.read", "graph.build",
 ];
 
 export function org(role: string, permissions: string[] = allPermissions) {

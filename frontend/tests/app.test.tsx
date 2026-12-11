@@ -27,8 +27,9 @@ describe("application shell", () => {
     expect(within(nav).getByRole("link", { name: "Database Connections" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Database Explorer" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Schema Intelligence" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: /Dependency Graph/ })).toBeNull();
-    const planned = within(nav).getByText("Dependency Graph").closest("[aria-disabled]");
+    expect(within(nav).getByRole("link", { name: "Dependency Graph" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: /Change Impact Lab/ })).toBeNull();
+    const planned = within(nav).getByText("Change Impact Lab").closest("[aria-disabled]");
     expect(planned).toHaveAttribute("aria-disabled", "true");
   });
 
