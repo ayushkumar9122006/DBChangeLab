@@ -123,6 +123,22 @@ if [ -n "${SMOKE_GITHUB_REPO:-}" ]; then
   echo "  scanned: $facts findings"
 fi
 
+echo "dependency graph: built automatically by the worker from the snapshot (and scan)"
+graph=""
+for _ in $(seq 1 120); do
+  graph="$(curl -sS -b "$JAR" "$PROJECT_URL/graphs/latest")"
+  case "$graph" in *'"stale":false'*) break ;; *) graph=""; sleep 1 ;; esac
+done
+[ -n "$graph" ] || fail "no up-to-date dependency graph was built"
+GRAPH_ID="$(printf '%s' "$graph" | json '["id"]')"
+nodes="$(printf '%s' "$graph" | json '["node_count"]')"
+[ "$nodes" -gt 0 ] || fail "graph has no nodes: $graph"
+DB_NODE_ID="$(curl -fsS -b "$JAR" "$PROJECT_URL/graphs/$GRAPH_ID/nodes?layer=database&limit=1" \
+  | json '["items"][0]["id"]')"
+blast="$(curl -fsS -b "$JAR" "$PROJECT_URL/graphs/$GRAPH_ID/nodes/$DB_NODE_ID/blast-radius")"
+[ "$(printf '%s' "$blast" | json '["start"]["id"]')" = "$DB_NODE_ID" ] || fail "blast radius: $blast"
+echo "  graph: $nodes nodes"
+
 echo "logout invalidates the session"
 curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -X POST "$BASE/api/v1/auth/logout" >/dev/null
 code="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/api/v1/auth/me")"

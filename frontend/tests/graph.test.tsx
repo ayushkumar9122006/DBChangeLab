@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
+import { nodeContext } from "../src/features/graph/GraphPage";
+import type { GraphNode } from "../src/features/graph/hooks";
 import { renderAt } from "./render";
 import { ORG_ID, problem, server, signedIn } from "./server";
 
@@ -29,9 +31,10 @@ const graph = {
   inputs: [{ kind: "scan", id: SCAN_ID, label: "acme/shop", detail: "commit 3f2a9c1" }],
   stale: false,
 };
-const node = (id: number, kind: string, label: string, layer = "application", status = "present") => ({
-  id, key: `${kind}:${label}`, kind, label, layer, status, parent_id: null, attributes: {},
-});
+const node = (
+  id: number, kind: string, label: string,
+  layer: GraphNode["layer"] = "application", status: GraphNode["status"] = "present",
+): GraphNode => ({ id, key: `${kind}:${label}`, kind, label, layer, status, parent_id: null, attributes: {} });
 const orders = node(1, "table", "public.orders", "database");
 const status = { ...node(2, "column", "status", "database"), parent_id: 1 };
 const cancel = node(3, "endpoint", "POST /orders/{order_id}/cancel");
@@ -199,5 +202,14 @@ describe("dependency graph", () => {
       timeout: 4000,
     });
     expect(within(canvas).getByText("GET /orders/{order_id}")).toBeInTheDocument();
+  });
+
+  it("tells same-named nodes apart by where they live", () => {
+    const n = (key: string, label: string) => ({ ...node(9, "column", label), key });
+    expect(nodeContext(n("db:c1:column:public/orders/id", "id"))).toBe("public.orders.id");
+    expect(nodeContext(n("db:c2:key_pattern:db5/order%3A%2A", "order:*"))).toBe("db5.order:*");
+    expect(nodeContext(n("code:r:function:app/main.py::create_order", "create_order"))).toBe("app/main.py");
+    expect(nodeContext(n("code:r:component:a1", "GET /orders"))).toBeNull();
+    expect(nodeContext(n("db:c1", "demo-shop-postgres"))).toBeNull();
   });
 });

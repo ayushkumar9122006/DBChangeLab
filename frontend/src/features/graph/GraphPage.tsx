@@ -42,12 +42,36 @@ const CATEGORY_LABEL: Record<string, string> = {
   other: "Other",
 };
 
-function NodeTitle({ node }: { node: GraphNode }) {
+/**
+ * Where a node lives, from its key, so that same-named nodes (the many `id` columns) can be
+ * told apart: `db:{conn}:column:public/orders/id` → `public.orders.id`,
+ * `code:{repo}:function:app/main.py::create` → `app/main.py`.
+ */
+export function nodeContext(node: GraphNode): string | null {
+  const parts = node.key.split(":");
+  let where: string | null = null;
+  if (parts[0] === "db" && parts.length > 3) where = parts.slice(3).join(":").replaceAll("/", ".");
+  else if (parts[0] === "code" && (parts[2] === "function" || parts[2] === "file")) {
+    where = parts.slice(3).join(":").split("::")[0] ?? null;
+  }
+  if (where) {
+    try {
+      where = decodeURIComponent(where); // object keys escape ':' and '*' (Redis key patterns)
+    } catch {
+      // keep the raw key
+    }
+  }
+  return where && where !== node.label ? where : null;
+}
+
+function NodeTitle({ node, showWhere = false }: { node: GraphNode; showWhere?: boolean }) {
+  const where = showWhere ? nodeContext(node) : null;
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-1.5">
+    <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
       <span className="font-medium text-slate-100">{node.label}</span>
       <span className="text-xs text-slate-500">{node.kind.replaceAll("_", " ")}</span>
       {node.status !== "present" ? <Badge tone="amber">{node.status.replace("_", " ")}</Badge> : null}
+      {where ? <span className="basis-full truncate font-mono text-[10px] text-slate-500">{where}</span> : null}
     </span>
   );
 }
@@ -233,7 +257,7 @@ function NodeSearch({
                   aria-current={n.id === selected ? "true" : undefined}
                   className={`w-full rounded px-1.5 py-1 text-left hover:bg-slate-800 ${n.id === selected ? "bg-slate-800" : ""}`}
                 >
-                  <NodeTitle node={n} />
+                  <NodeTitle node={n} showWhere />
                 </button>
               </li>
             ))}
@@ -506,7 +530,7 @@ function NodePanel(props: { orgId: string; projectId: string; graphId: string; n
   return (
     <Card className="space-y-2 p-4 text-sm">
       <h2 className="text-sm font-semibold text-slate-100">
-        <NodeTitle node={n} />
+        <NodeTitle node={n} showWhere />
       </h2>
       <p className="break-all font-mono text-[11px] text-slate-500">{n.key}</p>
       {n.parent ? (
