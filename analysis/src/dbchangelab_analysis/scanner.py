@@ -13,10 +13,13 @@ from typing import Any
 
 from dbchangelab_analysis.detectors import files as file_detectors
 from dbchangelab_analysis.detectors import javascript, python
-from dbchangelab_analysis.detectors.base import Export, FileContext, short_hash
+from dbchangelab_analysis.detectors.base import CallSite, Export, FileContext, short_hash
 from dbchangelab_analysis.inventory import ANALYZED_LANGUAGES, InventoryLimits, walk
 from dbchangelab_analysis.model import (
+    CallKind,
+    CallRelation,
     Certainty,
+    CodeRef,
     Component,
     ComponentKind,
     Diagnostic,
@@ -30,7 +33,8 @@ from dbchangelab_analysis.model import (
 )
 from dbchangelab_analysis.parsing import count_errors, parse
 
-ANALYZER_VERSION = "0.4.1"
+ANALYZER_VERSION = "0.5.0"
+MAX_CALLS = 50_000
 DETECTORS = {
     python.DETECTOR: python.VERSION,
     javascript.DETECTOR: javascript.VERSION,
@@ -49,6 +53,9 @@ LIMITATIONS = [
     "Names resolved through framework conventions (default table names, model references "
     "across files) are 'inferred': the deployed schema may differ.",
     "Facts describe what the code can access, not what runs in production or how often.",
+    "Calls between functions are resolved by name only (same file, enclosing scopes, "
+    "self/this methods, one level of local import) and are 'inferred'. Calls through object "
+    "instances, callbacks, dependency injection or dynamic dispatch are not followed.",
 ]
 
 
@@ -204,6 +211,8 @@ def scan_directory(
     _resolve_models(contexts)
     for ctx in contexts:
         _attach(ctx)
+    result.calls = _resolve_calls(contexts, result)
+    for ctx in contexts:
         result.components.extend(ctx.components)
         result.facts.extend(ctx.facts)
         result.dependencies.extend(ctx.dependencies)
@@ -229,6 +238,10 @@ def scan_directory(
             f.operation.value,
         )
     )
+    result.calls.sort(
+        key=lambda c: (c.location.path, c.location.line, c.location.column, c.callee.path,
+                       c.callee.symbol or "")
+    )  # fmt: skip
     result.dependencies.sort(key=lambda d: (d.ecosystem, d.name, d.source, d.location.path))
     result.migrations.sort(key=lambda m: m.path)
     result.duration_ms = round((time.monotonic() - started) * 1000, 1)
@@ -456,3 +469,188 @@ def _attach(ctx: FileContext) -> None:
         containing = [c for c in holders if c.span[0] <= fact.offset < c.span[1]]
         if containing:
             fact.component_id = min(containing, key=lambda c: c.span[1] - c.span[0]).id
+
+
+HOLDER_KINDS = (ComponentKind.ENDPOINT, ComponentKind.JOB, ComponentKind.MIGRATION)
+
+
+def _holder(ctx: FileContext, offset: int) -> Component | None:
+    containing = [
+        c for c in ctx.components if c.kind in HOLDER_KINDS and c.span[0] <= offset < c.span[1]
+    ]
+    return min(containing, key=lambda c: c.span[1] - c.span[0]) if containing else None
+
+
+class _CallIndex:
+    """Where functions and jobs are defined, to resolve recorded call sites."""
+
+    def __init__(self, contexts: list[FileContext]) -> None:
+        self.by_path = {ctx.path: ctx for ctx in contexts}
+        self.paths = set(self.by_path)
+        # (path, symbol) -> component defined by that function (endpoint handler, job)
+        self.components: dict[tuple[str, str], Component] = {}
+        self.jobs_by_name: dict[str, list[Component]] = {}
+        self.jobs_by_queue: dict[tuple[str, str], list[Component]] = {}
+        self.job_ids: set[str] = set()
+        for ctx in contexts:
+            for comp in ctx.components:
+                if comp.kind not in (ComponentKind.ENDPOINT, ComponentKind.JOB):
+                    continue
+                symbol = comp.location.symbol
+                if (
+                    symbol
+                    and symbol in ctx.definitions
+                    and (comp.location.line == ctx.definitions[symbol].line)
+                ):
+                    self.components.setdefault((ctx.path, symbol), comp)
+                if comp.kind == ComponentKind.JOB:
+                    self.job_ids.add(comp.id)
+                    self.jobs_by_name.setdefault(comp.name, []).append(comp)
+                    queue = comp.attributes.get("queue")
+                    if isinstance(queue, str):
+                        self.jobs_by_queue.setdefault((comp.framework, queue), []).append(comp)
+
+    def ref(self, path: str, symbol: str) -> CodeRef:
+        comp = self.components.get((path, symbol))
+        return CodeRef(path=path, symbol=symbol, component_id=comp.id if comp else None)
+
+    def _in_scope(self, ctx: FileContext, caller: str | None, name: str) -> str | None:
+        parts = caller.split(".") if caller else []
+        for depth in range(len(parts), -1, -1):
+            prefix = ".".join(parts[:depth])
+            # A class body is not an enclosing scope for the functions inside it.
+            if prefix and prefix in ctx.classes:
+                continue
+            symbol = f"{prefix}.{name}" if prefix else name
+            if symbol in ctx.definitions:
+                return symbol
+        return None
+
+    def _module(self, ctx: FileContext, local: str) -> tuple[FileContext, str | None] | None:
+        """The scanned file behind a locally imported name, and the name inside it (a class
+        or function), or None for the module itself."""
+        module, name = ctx.local_imports[local]
+        if ctx.language == "python":
+            joined = module + name if module.endswith(".") else f"{module}.{name}"
+            target = resolve_module(ctx.path, ctx.language, joined, self.paths)
+            if target is not None:
+                return self.by_path[target], None
+        target = resolve_module(ctx.path, ctx.language, module, self.paths)
+        if target is None or target == ctx.path:
+            return None
+        return self.by_path[
+            target
+        ], None if name == "default" and ctx.language != "python" else name
+
+    def resolve(self, ctx: FileContext, site: CallSite) -> tuple[list[CodeRef], str] | None:
+        mode = site.ref[0]
+        if mode == "name":
+            name = site.ref[1]
+            symbol = self._in_scope(ctx, site.caller, name)
+            if symbol is not None:
+                return [self.ref(ctx.path, symbol)], f"{name}() is defined in the same file"
+            if name in ctx.local_imports:
+                found = self._module(ctx, name)
+                if found is not None and found[1] is not None and found[1] in found[0].definitions:
+                    return [self.ref(found[0].path, found[1])], (
+                        f"{name} is imported from {found[0].path}"
+                    )
+            return None
+        if mode == "member":
+            owner, name = site.ref[1], site.ref[2]
+            symbol = f"{owner}.{name}"
+            if owner in ctx.classes and symbol in ctx.definitions:
+                return [
+                    self.ref(ctx.path, symbol)
+                ], f"method {name} of class {owner} in the same file"
+            return None
+        if mode == "module":
+            local, name = site.ref[1], site.ref[2]
+            found = self._module(ctx, local)
+            if found is None:
+                return None
+            target, inner = found
+            symbol = f"{inner}.{name}" if inner else name
+            if symbol in target.definitions:
+                return [self.ref(target.path, symbol)], f"{local}.{name} resolves to {target.path}"
+            return None
+        if mode == "task":
+            jobs = self.jobs_by_name.get(site.ref[1], [])
+            refs = [
+                CodeRef(path=j.location.path, symbol=j.location.symbol, component_id=j.id)
+                for j in jobs
+            ]
+            return (refs, f"job registered as '{site.ref[1]}'") if refs else None
+        if mode == "queue":
+            queue, framework = site.ref[1], site.ref[2]
+            jobs = self.jobs_by_queue.get((framework, queue), [])
+            refs = [
+                CodeRef(path=j.location.path, symbol=j.location.symbol, component_id=j.id)
+                for j in jobs
+            ]
+            return (
+                (refs, f"{framework} queue '{queue}' is processed by this worker") if refs else None
+            )
+        return None
+
+
+def _resolve_calls(contexts: list[FileContext], result: ScanResult) -> list[CallRelation]:
+    """Turn recorded call sites into relations between code in the scanned files.
+
+    Calls to anything outside the scanned files (libraries, builtins) are not kept. A call
+    with no enclosing function or component (module-level code) has no caller and is
+    dropped. ``enqueues`` must reach a recognised background job.
+    """
+    index = _CallIndex(contexts)
+    out: dict[str, CallRelation] = {}
+    for ctx in contexts:
+        for site in ctx.call_sites:
+            holder = _holder(ctx, site.offset)
+            if site.caller is None and holder is None:
+                continue
+            resolved = index.resolve(ctx, site)
+            if resolved is None:
+                continue
+            callees, reason = resolved
+            caller = CodeRef(path=ctx.path, symbol=site.caller,
+                             component_id=holder.id if holder else None)  # fmt: skip
+            if site.caller is not None and holder is None:
+                caller = index.ref(ctx.path, site.caller)
+            for callee in callees:
+                if (
+                    site.kind == CallKind.ENQUEUES.value
+                    and callee.component_id not in index.job_ids
+                ):
+                    continue
+                if (callee.path, callee.symbol, callee.component_id) == (
+                    caller.path,
+                    caller.symbol,
+                    caller.component_id,
+                ):
+                    continue  # recursion adds no dependency
+                if callee.component_id is not None and callee.component_id == caller.component_id:
+                    continue
+                relation = CallRelation(
+                    id=short_hash(
+                        "call",
+                        ctx.path,
+                        site.offset,
+                        callee.path,
+                        callee.symbol,
+                        callee.component_id,
+                    ),
+                    kind=CallKind(site.kind),
+                    caller=caller,
+                    callee=callee,
+                    location=site.location,
+                    reason=f"{reason}; resolved by name, not by running the code",
+                )
+                out.setdefault(relation.id, relation)
+                if len(out) >= MAX_CALLS:
+                    result.complete = False
+                    result.diagnostics.append(
+                        Diagnostic(path=None, level="warning",
+                                   message=f"call limit reached: only the first {MAX_CALLS} calls were kept")
+                    )  # fmt: skip
+                    return list(out.values())
+    return list(out.values())

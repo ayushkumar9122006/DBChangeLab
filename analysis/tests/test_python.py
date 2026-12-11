@@ -315,3 +315,55 @@ def test_driver_import_does_not_name_the_engine_of_orm_sql(tmp_path: Path) -> No
     )
     assert facts(result, name="audit_events")[0].target.engine is None
     assert facts(result, name="notes")[0].target.engine == "sqlite"  # unambiguous: kept
+
+
+def test_sqlalchemy_statement_chain_and_alembic_columns(tmp_path: Path) -> None:
+    result = scan(
+        tmp_path,
+        {
+            "app/models.py": """
+                from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+                class Base(DeclarativeBase):
+                    pass
+
+                class Order(Base):
+                    __tablename__ = "orders"
+                    id: Mapped[int] = mapped_column(primary_key=True)
+                    status: Mapped[str]
+            """,
+            "app/jobs.py": """
+                from sqlalchemy import update, select
+                from app.models import Order
+
+                def expire(session, cutoff):
+                    session.execute(
+                        update(Order).where(Order.status == "pending", Order.id > cutoff)
+                        .values(status="expired")
+                    )
+                    return session.scalars(select(Order).order_by(Order.id)).all()
+            """,
+            "migrations/versions/0001_init.py": """
+                import sqlalchemy as sa
+                from alembic import op
+
+                revision = "0001"
+                down_revision = None
+
+                def upgrade():
+                    op.create_table(
+                        "orders",
+                        sa.Column("id", sa.Integer, primary_key=True),
+                        sa.Column("status", sa.String(20)),
+                    )
+                    op.create_index("ix_orders_status", "orders", ["status"])
+            """,
+        },
+    )
+    write = facts(result, name="orders", op="write", path="app/jobs.py")
+    assert len(write) == 1 and write[0].target.fields == ["status", "id"]
+    assert write[0].certainty.value == "inferred"
+    read = facts(result, name="orders", op="read", path="app/jobs.py")
+    assert read[0].target.fields == ["id"]
+    ddl = facts(result, name="orders", op="ddl")
+    assert sorted(f.target.fields for f in ddl) == [["id", "status"], ["status"]]

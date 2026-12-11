@@ -319,6 +319,75 @@
         "title": "AuditEventOut",
         "type": "object"
       },
+      "BlastRadiusOut": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "description": "category -> certainty -> number of nodes",
+            "title": "Counts",
+            "type": "object"
+          },
+          "graph_id": {
+            "format": "uuid",
+            "title": "Graph Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReachedOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/QueryOut"
+            },
+            "title": "Queries",
+            "type": "array"
+          },
+          "queries_total": {
+            "title": "Queries Total",
+            "type": "integer"
+          },
+          "start": {
+            "$ref": "#/components/schemas/NodeOut"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "graph_id",
+          "start",
+          "total",
+          "counts",
+          "items",
+          "truncated",
+          "notes",
+          "queries",
+          "queries_total"
+        ],
+        "title": "BlastRadiusOut",
+        "type": "object"
+      },
       "CapabilityOut": {
         "properties": {
           "conditions": {
@@ -837,6 +906,125 @@
         "title": "DiffSummaryOut",
         "type": "object"
       },
+      "EdgeDetailOut": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "certainty": {
+            "enum": [
+              "confirmed",
+              "inferred",
+              "uncertain"
+            ],
+            "title": "Certainty",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "dst": {
+            "title": "Dst",
+            "type": "integer"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_total": {
+            "title": "Evidence Total",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/NodeOut"
+          },
+          "src": {
+            "title": "Src",
+            "type": "integer"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NodeOut"
+          }
+        },
+        "required": [
+          "id",
+          "src",
+          "dst",
+          "kind",
+          "certainty",
+          "confidence",
+          "attributes",
+          "evidence",
+          "evidence_total",
+          "source",
+          "target"
+        ],
+        "title": "EdgeDetailOut",
+        "type": "object"
+      },
+      "EdgeOut": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "certainty": {
+            "enum": [
+              "confirmed",
+              "inferred",
+              "uncertain"
+            ],
+            "title": "Certainty",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "dst": {
+            "title": "Dst",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "src": {
+            "title": "Src",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "src",
+          "dst",
+          "kind",
+          "certainty",
+          "confidence",
+          "attributes"
+        ],
+        "title": "EdgeOut",
+        "type": "object"
+      },
       "EnvironmentClass": {
         "enum": [
           "development",
@@ -846,6 +1034,59 @@
         ],
         "title": "EnvironmentClass",
         "type": "string"
+      },
+      "EvidenceOut": {
+        "description": "One piece of evidence behind an edge. ``type`` is source_fact (a database access\nfound in code), call (a static call or enqueue), schema (database metadata from a\nsnapshot), manifest (service grouping) or derived (aggregated from other edges).",
+        "properties": {
+          "certainty": {
+            "enum": [
+              "confirmed",
+              "inferred",
+              "uncertain"
+            ],
+            "title": "Certainty",
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Link to the source lines at the scanned commit",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "type",
+          "certainty",
+          "data"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
       },
       "FactOut": {
         "properties": {
@@ -1012,6 +1253,216 @@
           "app_configured"
         ],
         "title": "GithubStatusOut",
+        "type": "object"
+      },
+      "GraphDetailOut": {
+        "properties": {
+          "builder_version": {
+            "title": "Builder Version",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "number"
+          },
+          "edge_count": {
+            "title": "Edge Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/GraphInputOut"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "node_count": {
+            "title": "Node Count",
+            "type": "integer"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "stats": {
+            "additionalProperties": true,
+            "title": "Stats",
+            "type": "object"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "job_id",
+          "version",
+          "builder_version",
+          "node_count",
+          "edge_count",
+          "stats",
+          "warnings",
+          "duration_ms",
+          "created_at",
+          "limitations",
+          "inputs",
+          "stale"
+        ],
+        "title": "GraphDetailOut",
+        "type": "object"
+      },
+      "GraphInputOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "source_scan",
+              "schema_snapshot"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "label",
+          "detail"
+        ],
+        "title": "GraphInputOut",
+        "type": "object"
+      },
+      "GraphOut": {
+        "properties": {
+          "builder_version": {
+            "title": "Builder Version",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "number"
+          },
+          "edge_count": {
+            "title": "Edge Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "node_count": {
+            "title": "Node Count",
+            "type": "integer"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "stats": {
+            "additionalProperties": true,
+            "title": "Stats",
+            "type": "object"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "job_id",
+          "version",
+          "builder_version",
+          "node_count",
+          "edge_count",
+          "stats",
+          "warnings",
+          "duration_ms",
+          "created_at"
+        ],
+        "title": "GraphOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1502,6 +1953,197 @@
         "title": "MyOrganizationOut",
         "type": "object"
       },
+      "NodeDetailOut": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "edges_truncated": {
+            "title": "Edges Truncated",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "incoming": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeOut"
+            },
+            "title": "Incoming",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "layer": {
+            "enum": [
+              "application",
+              "database"
+            ],
+            "title": "Layer",
+            "type": "string"
+          },
+          "neighbours": {
+            "items": {
+              "$ref": "#/components/schemas/NodeOut"
+            },
+            "title": "Neighbours",
+            "type": "array"
+          },
+          "outgoing": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeOut"
+            },
+            "title": "Outgoing",
+            "type": "array"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NodeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "status": {
+            "enum": [
+              "present",
+              "not_found",
+              "unresolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "layer",
+          "kind",
+          "label",
+          "status",
+          "parent_id",
+          "attributes",
+          "parent",
+          "incoming",
+          "outgoing",
+          "neighbours",
+          "edges_truncated"
+        ],
+        "title": "NodeDetailOut",
+        "type": "object"
+      },
+      "NodeOut": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "layer": {
+            "enum": [
+              "application",
+              "database"
+            ],
+            "title": "Layer",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "status": {
+            "enum": [
+              "present",
+              "not_found",
+              "unresolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "layer",
+          "kind",
+          "label",
+          "status",
+          "parent_id",
+          "attributes"
+        ],
+        "title": "NodeOut",
+        "type": "object"
+      },
+      "NodePageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NodeOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "NodePageOut",
+        "type": "object"
+      },
       "ObjectChangeOut": {
         "properties": {
           "attributes": {
@@ -1745,6 +2387,34 @@
         "title": "Page[FactOut]",
         "type": "object"
       },
+      "Page_GraphOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GraphOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[GraphOut]",
+        "type": "object"
+      },
       "Page_JobOut_": {
         "properties": {
           "items": {
@@ -1857,6 +2527,52 @@
         "title": "Page[SnapshotOut]",
         "type": "object"
       },
+      "PathOut": {
+        "properties": {
+          "certainty": {
+            "anyOf": [
+              {
+                "enum": [
+                  "confirmed",
+                  "inferred",
+                  "uncertain"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certainty"
+          },
+          "found": {
+            "title": "Found",
+            "type": "boolean"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeOut"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "found",
+          "certainty",
+          "nodes",
+          "steps"
+        ],
+        "title": "PathOut",
+        "type": "object"
+      },
       "Permission": {
         "enum": [
           "org.read",
@@ -1877,7 +2593,9 @@
           "source.read",
           "source.scan",
           "repository.manage",
-          "github.manage"
+          "github.manage",
+          "graph.read",
+          "graph.build"
         ],
         "title": "Permission",
         "type": "string"
@@ -1992,6 +2710,141 @@
           }
         },
         "title": "ProjectUpdate",
+        "type": "object"
+      },
+      "QueryOut": {
+        "description": "A code location whose database access touches an affected object.",
+        "properties": {
+          "certainty": {
+            "enum": [
+              "confirmed",
+              "inferred",
+              "uncertain"
+            ],
+            "title": "Certainty",
+            "type": "string"
+          },
+          "edge_id": {
+            "title": "Edge Id",
+            "type": "integer"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "integer"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "query_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query Sha256"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "integer"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "node_id",
+          "edge_id",
+          "target_id",
+          "target",
+          "operation",
+          "certainty",
+          "path",
+          "line",
+          "url",
+          "query_sha256",
+          "reason"
+        ],
+        "title": "QueryOut",
+        "type": "object"
+      },
+      "ReachedOut": {
+        "properties": {
+          "category": {
+            "enum": [
+              "database_object",
+              "component",
+              "code",
+              "service",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "certainty": {
+            "enum": [
+              "confirmed",
+              "inferred",
+              "uncertain"
+            ],
+            "title": "Certainty",
+            "type": "string"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "direct": {
+            "title": "Direct",
+            "type": "boolean"
+          },
+          "node": {
+            "$ref": "#/components/schemas/NodeOut"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "title": "Path",
+            "type": "array"
+          }
+        },
+        "required": [
+          "node",
+          "category",
+          "certainty",
+          "depth",
+          "direct",
+          "path"
+        ],
+        "title": "ReachedOut",
         "type": "object"
       },
       "RegisterRequest": {
@@ -2806,6 +3659,95 @@
         "title": "SnapshotRequest",
         "type": "object"
       },
+      "StepOut": {
+        "properties": {
+          "certainty": {
+            "description": "What this edge counts for on this path",
+            "enum": [
+              "confirmed",
+              "inferred",
+              "uncertain"
+            ],
+            "title": "Certainty",
+            "type": "string"
+          },
+          "dst": {
+            "title": "Dst",
+            "type": "integer"
+          },
+          "edge_certainty": {
+            "description": "The edge's own certainty",
+            "enum": [
+              "confirmed",
+              "inferred",
+              "uncertain"
+            ],
+            "title": "Edge Certainty",
+            "type": "string"
+          },
+          "edge_id": {
+            "title": "Edge Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          },
+          "src": {
+            "title": "Src",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "edge_id",
+          "src",
+          "dst",
+          "relation",
+          "kind",
+          "certainty",
+          "edge_certainty"
+        ],
+        "title": "StepOut",
+        "type": "object"
+      },
+      "SubgraphOut": {
+        "properties": {
+          "centre": {
+            "title": "Centre",
+            "type": "integer"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeOut"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeOut"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "centre",
+          "nodes",
+          "edges",
+          "truncated"
+        ],
+        "title": "SubgraphOut",
+        "type": "object"
+      },
       "TargetOut": {
         "properties": {
           "engine": {
@@ -2904,6 +3846,62 @@
           "components"
         ],
         "title": "TargetSummaryOut",
+        "type": "object"
+      },
+      "TraversalOut": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "description": "category -> certainty -> number of nodes",
+            "title": "Counts",
+            "type": "object"
+          },
+          "graph_id": {
+            "format": "uuid",
+            "title": "Graph Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReachedOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "start": {
+            "$ref": "#/components/schemas/NodeOut"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "graph_id",
+          "start",
+          "total",
+          "counts",
+          "items",
+          "truncated",
+          "notes"
+        ],
+        "title": "TraversalOut",
         "type": "object"
       },
       "UnsavedConnectionTest": {
@@ -4924,6 +5922,857 @@
         "summary": "Test Saved Connection",
         "tags": [
           "connections"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs": {
+      "get": {
+        "operationId": "list_graphs_api_v1_organizations__org_id__projects__project_id__graphs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from next_cursor",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor from next_cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_GraphOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Graphs",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/build": {
+      "post": {
+        "description": "Build a new graph version from the project's latest scans and snapshots. An active\nbuild of the project is returned instead of starting another one.",
+        "operationId": "build_api_v1_organizations__org_id__projects__project_id__graphs_build_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Build",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}": {
+      "get": {
+        "description": "A graph by id, or ``latest``.",
+        "operationId": "get_graph_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "title": "Graph Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Graph",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/edges/{edge_id}": {
+      "get": {
+        "description": "An edge with the evidence it was derived from (up to 50 items; ``evidence_total``\ncounts all of them).",
+        "operationId": "get_edge_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__edges__edge_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "title": "Graph Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "edge_id",
+            "required": true,
+            "schema": {
+              "title": "Edge Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EdgeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Edge",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes": {
+      "get": {
+        "description": "Search nodes by label (case-insensitive substring), kind, layer and status.",
+        "operationId": "search_nodes_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "title": "Graph Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "layer",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "application",
+                    "database"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Layer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "present",
+                    "not_found",
+                    "unresolved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodePageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Nodes",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes/{node_id}": {
+      "get": {
+        "operationId": "get_node_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "title": "Graph Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Node",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes/{node_id}/blast-radius": {
+      "get": {
+        "description": "What may be affected if this object changes or is removed, each with the path of\nedges that leads to it and the certainty of that path (its weakest edge). ``queries``\nlists the code locations whose database access touches an affected object.",
+        "operationId": "blast_radius_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__blast_radius_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "title": "Graph Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlastRadiusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Blast Radius",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes/{node_id}/dependencies": {
+      "get": {
+        "description": "What this code depends on: database objects it accesses itself (direct) or through\nthe functions and jobs it calls or enqueues (indirect).",
+        "operationId": "dependencies_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__dependencies_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "title": "Graph Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraversalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dependencies",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes/{node_id}/neighbourhood": {
+      "get": {
+        "description": "Nodes within ``depth`` edges of the node and the edges among them.",
+        "operationId": "neighbourhood_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__neighbourhood_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "title": "Graph Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "depth",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 3,
+              "minimum": 1,
+              "title": "Depth",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 120,
+              "maximum": 300,
+              "minimum": 2,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubgraphOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Neighbourhood",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/path": {
+      "get": {
+        "description": "The most certain, then shortest, dependency path between two nodes.",
+        "operationId": "path_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__path_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "title": "Graph Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "title": "From",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "title": "To",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Path",
+        "tags": [
+          "graph"
         ]
       }
     },

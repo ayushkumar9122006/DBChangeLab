@@ -138,6 +138,14 @@ class Settings(BaseSettings):
         1_000_000_000, ge=1_000_000, description="Largest total size of extracted files."
     )
     source_extract_max_files: int = Field(200_000, ge=100)
+
+    # Dependency graphs
+    graph_auto_build: bool = Field(
+        True, description="Rebuild a project's dependency graph after each scan or snapshot."
+    )
+    graph_build_timeout_s: int = Field(600, ge=10, le=7200)
+    graph_build_max_attempts: int = Field(2, ge=1, le=10)
+    graph_build_rate_per_hour: int = Field(60, ge=1, description="Manual builds per project.")
     source_max_files: int = Field(20_000, ge=100, description="Source files analysed per scan.")
     source_max_file_bytes: int = Field(1_000_000, ge=10_000)
     source_work_dir: str | None = Field(

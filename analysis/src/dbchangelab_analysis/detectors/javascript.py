@@ -197,6 +197,7 @@ class JavaScriptDetector:
         self.repo_vars: dict[str, str] = {}  # TypeORM repository var -> entity
         self.schemas: dict[str, list[str]] = {}  # mongoose schema var -> fields
         self.migration_tool: str | None = None
+        self.queue_names: dict[str, tuple[str, str]] = {}  # queue var -> (queue name, package)
 
     # -- bindings ------------------------------------------------------------------------
     def binding(self, node: Node | None) -> tuple[str, str] | None:
@@ -254,6 +255,8 @@ class JavaScriptDetector:
                 self.mongo_dbs.add(local)
             elif export.role == "mongo_collection" and export.value:
                 self.collections[local] = export.value
+            elif export.role == "job_queue" and export.value:
+                self.queue_names[local] = (export.value, export.package)
             elif export.role in CONNECTION_ROLES or export.role == "drizzle":
                 self.roles[local] = (export.role, export.engine)
                 self.role_packages[local] = export.package
@@ -270,6 +273,8 @@ class JavaScriptDetector:
                 exports[name] = Export(role, package, engine)
         for name in self.mongo_dbs:
             exports[name] = Export("mongo_db", "mongodb", "mongodb")
+        for name, (queue, package) in self.queue_names.items():
+            exports[name] = Export("job_queue", package, None, queue)
         for name, collection in self.collections.items():
             exports[name] = Export("mongo_collection", "mongodb", "mongodb", collection)
 
@@ -416,6 +421,11 @@ class JavaScriptDetector:
             bound = self.binding(callee)
             if bound is not None:
                 self.role_packages[name] = npm_package(bound[0])
+            if role[0] == "queue" and bound is not None:
+                args = _args(value)
+                queue = js_string(args[0]) if args else None
+                if queue is not None and not queue.dynamic:
+                    self.queue_names[name] = (queue.value, npm_package(bound[0]))
             return
         if value.type == "call_expression":
             fn = value.child_by_field_name("function")
@@ -520,12 +530,18 @@ class JavaScriptDetector:
             name = text(node.child_by_field_name("name"))
             inner = [*scope, name] if name else scope
             if kind in ("class_declaration", "abstract_class_declaration"):
+                if name:
+                    self.ctx.classes.add(".".join(inner))
                 self._class(node, inner)
+            elif name:
+                self.ctx.define(".".join(inner), node)
         elif kind == "variable_declarator" and _is_function(node.child_by_field_name("value")):
             inner = [*scope, text(node.child_by_field_name("name"))]
+            self.ctx.define(".".join(inner), node)
         elif kind == "pair" and _is_function(node.child_by_field_name("value")):
             key = node.child_by_field_name("key")
             inner = [*scope, text(key)]
+            self.ctx.define(".".join(inner), node)
         elif kind in ("call_expression", "new_expression"):
             self._call(node, ".".join(scope) or None)
         for child in node.children:
@@ -649,6 +665,7 @@ class JavaScriptDetector:
         fn = call.child_by_field_name("function")
         if fn is None:
             return
+        self._call_site(call, fn, symbol)
         args_node = call.child_by_field_name("arguments")
         if args_node is not None and args_node.type == "template_string":
             self._tagged(call, fn, args_node, symbol)
@@ -701,6 +718,32 @@ class JavaScriptDetector:
             self._sequelize_init(call, text(obj), args, symbol)
             return
         self._model_call(call, obj, method, symbol)
+
+    def _call_site(self, call: Node, fn: Node, symbol: str | None) -> None:
+        fn = _unwrap(fn) or fn
+        if fn.type == "identifier":
+            self.ctx.call_site("calls", ("name", text(fn)), symbol, call)
+            return
+        if fn.type != "member_expression":
+            return
+        obj = _unwrap(fn.child_by_field_name("object"))
+        prop = text(fn.child_by_field_name("property"))
+        if obj is None:
+            return
+        if obj.type == "this":
+            if symbol and "." in symbol:
+                self.ctx.call_site(
+                    "calls", ("member", symbol.rsplit(".", 1)[0], prop), symbol, call
+                )
+            return
+        if obj.type != "identifier":
+            return
+        owner = text(obj)
+        if owner in self.queue_names and prop in ("add", "addBulk"):
+            queue, package = self.queue_names[owner]
+            self.ctx.call_site("enqueues", ("queue", queue, package), symbol, call)
+        elif owner in self.ctx.local_imports:
+            self.ctx.call_site("calls", ("module", owner, prop), symbol, call)
 
     def _identifier_call(self, call: Node, name: str, args: list[Node], symbol: str | None) -> None:
         bound = self.bindings.get(name)
@@ -902,7 +945,8 @@ class JavaScriptDetector:
             name = js_string(args[0]) if len(args) > 1 else None
             self.ctx.component(
                 ComponentKind.JOB, name.value if name else self.leaf(obj), call, "bull", symbol,
-                body=handler if _is_function(handler) else None, queue=self.leaf(obj),
+                body=handler if _is_function(handler) else None,
+                queue=self.queue_names.get(self.leaf(obj), (self.leaf(obj), ""))[0],
             )  # fmt: skip
             return True
         if (

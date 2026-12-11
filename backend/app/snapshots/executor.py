@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from dbchangelab_connectors.sdk.adapter import Adapter
@@ -44,9 +44,11 @@ log = get_logger(__name__)
 
 @dataclass
 class JobOutcome:
-    """What the dispatcher should do next: nothing, or retry after ``retry_in`` seconds."""
+    """What the dispatcher should do next: retry after ``retry_in`` seconds, and/or start
+    the jobs in ``follow_up`` ((job id, organization id) pairs created after this job)."""
 
     retry_in: float | None = None
+    follow_up: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)
 
 
 @dataclass

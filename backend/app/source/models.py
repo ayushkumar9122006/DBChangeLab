@@ -167,3 +167,31 @@ class SourceFact(IdMixin, Base):
     query: Mapped[str | None] = mapped_column(Text)
     query_sha256: Mapped[str | None] = mapped_column(String(64))
     dialect: Mapped[str | None] = mapped_column(String(32))
+
+
+class SourceCall(IdMixin, Base):
+    """A static call or job enqueue between two pieces of code in the scanned repository."""
+
+    __tablename__ = "source_calls"
+    __table_args__ = (Index("ix_source_calls_scan", "scan_id"),)
+
+    scan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("source_scans.id", ondelete="CASCADE"))
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"))
+    analyzer_id: Mapped[str] = mapped_column(String(32))
+    kind: Mapped[str] = mapped_column(String(16))  # calls | enqueues
+    caller_path: Mapped[str] = mapped_column(Text)
+    caller_symbol: Mapped[str | None] = mapped_column(Text)
+    caller_component_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("source_components.id", ondelete="CASCADE")
+    )
+    callee_path: Mapped[str] = mapped_column(Text)
+    callee_symbol: Mapped[str | None] = mapped_column(Text)
+    callee_component_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("source_components.id", ondelete="CASCADE")
+    )
+    certainty: Mapped[str] = mapped_column(String(16))
+    reason: Mapped[str] = mapped_column(Text)
+    path: Mapped[str] = mapped_column(Text)
+    line: Mapped[int]
+    end_line: Mapped[int]
+    column: Mapped[int]

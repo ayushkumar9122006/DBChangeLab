@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
 from app.connections.router import router as connections_router
+from app.graph.router import router as graph_router
 from app.jobs.router import router as jobs_router
 from app.organizations.router import router as organizations_router
 from app.projects.router import router as projects_router
@@ -16,6 +17,7 @@ api_v1.include_router(projects_router)
 api_v1.include_router(connections_router)
 api_v1.include_router(snapshots_router)
 api_v1.include_router(source_router)
+api_v1.include_router(graph_router)
 api_v1.include_router(jobs_router)
 api_v1.include_router(audit_router)
 

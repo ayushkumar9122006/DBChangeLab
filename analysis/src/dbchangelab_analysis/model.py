@@ -111,6 +111,38 @@ class Fact(BaseModel):
     offset: int = Field(0, exclude=True)
 
 
+class CallKind(StrEnum):
+    CALLS = "calls"  # a function or component calls a function defined in the scanned code
+    ENQUEUES = "enqueues"  # code hands work to a background job (Celery .delay, BullMQ add)
+
+
+class CodeRef(BaseModel):
+    """A function or component in the scanned code."""
+
+    path: str
+    symbol: str | None = Field(
+        None, description="Dotted function name; None for a component without one"
+    )
+    component_id: str | None = None
+
+
+class CallRelation(BaseModel):
+    """A static call from one piece of code to another, both in the scanned repository.
+
+    Resolved by name only (same file, an enclosing scope, ``self``/``this`` methods, or one
+    level of local import), so always ``inferred``: dynamic dispatch, shadowing and calls
+    through instances are not followed.
+    """
+
+    id: str
+    kind: CallKind
+    caller: CodeRef
+    callee: CodeRef
+    location: Location
+    certainty: Certainty = Certainty.INFERRED
+    reason: str
+
+
 class Dependency(BaseModel):
     """A database driver, ORM or framework the code uses."""
 
@@ -166,6 +198,7 @@ class ScanResult(BaseModel):
     files: list[FileRecord] = Field(default_factory=list)
     components: list[Component] = Field(default_factory=list)
     facts: list[Fact] = Field(default_factory=list)
+    calls: list[CallRelation] = Field(default_factory=list)
     dependencies: list[Dependency] = Field(default_factory=list)
     migrations: list[MigrationFile] = Field(default_factory=list)
     diagnostics: list[Diagnostic] = Field(default_factory=list)
@@ -186,6 +219,7 @@ class ScanResult(BaseModel):
             "facts": len(self.facts),
             "facts_by_certainty": by_certainty,
             "components": by_kind,
+            "calls": len(self.calls),
             "dependencies": len(self.dependencies),
             "migrations": len(self.migrations),
         }

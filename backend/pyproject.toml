@@ -78,6 +78,7 @@ ignore = ["PLR0913", "PLR0917", "PLR2004", "PLC0415", "S101", "RUF012"]
 "app/core/ids.py" = ["PLW0603"]
 # Table names in these queries are fixed constants of the test module; fixtures are long literals.
 "tests/test_source.py" = ["E501", "S608", "ASYNC240"]
+"tests/test_graph*.py" = ["E501", "S608"]
 # Long argument lists are kept on one line per call inside "fmt: skip" blocks.
 "app/source/*.py" = ["E501", "PLR0911", "PLR0912", "PLR0915"]
 

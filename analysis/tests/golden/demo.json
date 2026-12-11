@@ -1,5 +1,53 @@
 {
-  "analyzer_version": "0.4.1",
+  "analyzer_version": "0.5.0",
+  "calls": [
+    {
+      "callee": {
+        "component_id": "0a09c7c69e276af5",
+        "path": "orders-api/app/tasks.py",
+        "symbol": "send_receipt"
+      },
+      "caller": {
+        "component_id": "284774e45d05af9c",
+        "path": "orders-api/app/main.py",
+        "symbol": "create_order"
+      },
+      "certainty": "inferred",
+      "id": "c997d0df8dd719a9",
+      "kind": "enqueues",
+      "location": {
+        "column": 4,
+        "end_line": 46,
+        "line": 46,
+        "path": "orders-api/app/main.py",
+        "symbol": "create_order"
+      },
+      "reason": "send_receipt is imported from orders-api/app/tasks.py; resolved by name, not by running the code"
+    },
+    {
+      "callee": {
+        "component_id": "2f5fcac56a580a0c",
+        "path": "storefront/src/jobs/workers.ts",
+        "symbol": null
+      },
+      "caller": {
+        "component_id": "2fa2f6edf4557bb2",
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "certainty": "inferred",
+      "id": "266d18abed28fabb",
+      "kind": "enqueues",
+      "location": {
+        "column": 8,
+        "end_line": 22,
+        "line": 22,
+        "path": "storefront/src/routes/cart.ts",
+        "symbol": null
+      },
+      "reason": "bullmq queue 'checkout' is processed by this worker; resolved by name, not by running the code"
+    }
+  ],
   "complete": true,
   "components": [
     {
@@ -1316,7 +1364,9 @@
       "target": {
         "engine": null,
         "family": "relational",
-        "fields": [],
+        "fields": [
+          "id"
+        ],
         "kind": "table",
         "name": "orders"
       }
@@ -1777,7 +1827,10 @@
       "target": {
         "engine": null,
         "family": "relational",
-        "fields": [],
+        "fields": [
+          "status",
+          "created_at"
+        ],
         "kind": "table",
         "name": "orders"
       }
@@ -1854,7 +1907,10 @@
       "target": {
         "engine": null,
         "family": "relational",
-        "fields": [],
+        "fields": [
+          "status",
+          "created_at"
+        ],
         "kind": "table",
         "name": "orders"
       }
@@ -1879,7 +1935,12 @@
       "target": {
         "engine": null,
         "family": "relational",
-        "fields": [],
+        "fields": [
+          "id",
+          "email",
+          "full_name",
+          "created_at"
+        ],
         "kind": "table",
         "name": "customers"
       }
@@ -1904,7 +1965,13 @@
       "target": {
         "engine": null,
         "family": "relational",
-        "fields": [],
+        "fields": [
+          "id",
+          "customer_id",
+          "status",
+          "total",
+          "created_at"
+        ],
         "kind": "table",
         "name": "orders"
       }
@@ -1929,7 +1996,9 @@
       "target": {
         "engine": null,
         "family": "relational",
-        "fields": [],
+        "fields": [
+          "customer_id"
+        ],
         "kind": "table",
         "name": "orders"
       }
@@ -2004,7 +2073,13 @@
       "target": {
         "engine": null,
         "family": "relational",
-        "fields": [],
+        "fields": [
+          "id",
+          "order_id",
+          "product_sku",
+          "quantity",
+          "unit_price"
+        ],
         "kind": "table",
         "name": "order_items"
       }
@@ -3049,7 +3124,8 @@
     "Supported languages: Python, JavaScript, TypeScript (incl. JSX/TSX), SQL files, Prisma schemas. Other languages are counted but not analysed.",
     "Recognised libraries are listed in the source-analysis documentation; data access through other libraries, internal wrappers or code generation is not detected.",
     "Names resolved through framework conventions (default table names, model references across files) are 'inferred': the deployed schema may differ.",
-    "Facts describe what the code can access, not what runs in production or how often."
+    "Facts describe what the code can access, not what runs in production or how often.",
+    "Calls between functions are resolved by name only (same file, enclosing scopes, self/this methods, one level of local import) and are 'inferred'. Calls through object instances, callbacks, dependency injection or dynamic dispatch are not followed."
   ],
   "migrations": [
     {
@@ -3073,6 +3149,7 @@
   ],
   "stats": {
     "analyzed_files": 18,
+    "calls": 2,
     "components": {
       "connection": 6,
       "endpoint": 13,

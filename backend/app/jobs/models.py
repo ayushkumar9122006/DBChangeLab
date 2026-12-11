@@ -33,6 +33,7 @@ FINAL_STATUSES = (JobStatus.SUCCEEDED.value, JobStatus.FAILED.value, JobStatus.C
 class JobKind(StrEnum):
     SCHEMA_SNAPSHOT = "schema.snapshot"
     SOURCE_SCAN = "source.scan"
+    GRAPH_BUILD = "graph.build"
 
 
 class BackgroundJob(IdMixin, TimestampMixin, Base):

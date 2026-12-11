@@ -45,6 +45,10 @@ class Permission(StrEnum):
     REPOSITORY_MANAGE = "repository.manage"
     # Link and unlink GitHub App installations for the organization.
     GITHUB_MANAGE = "github.manage"
+    # Read dependency graphs, evidence and blast radius (combines source and schema data).
+    GRAPH_READ = "graph.read"
+    # Build a dependency graph from the latest scans and snapshots.
+    GRAPH_BUILD = "graph.build"
 
 
 _VIEWER = frozenset(
@@ -54,12 +58,14 @@ _VIEWER = frozenset(
         Permission.PROJECT_READ,
         Permission.CONNECTION_READ,
         Permission.SOURCE_READ,
+        Permission.GRAPH_READ,
     }
 )
 _ANALYST = _VIEWER | {
     Permission.CONNECTION_TEST,
     Permission.SCHEMA_SNAPSHOT,
     Permission.SOURCE_SCAN,
+    Permission.GRAPH_BUILD,
 }
 _MAINTAINER = _ANALYST | {
     Permission.PROJECT_CREATE,

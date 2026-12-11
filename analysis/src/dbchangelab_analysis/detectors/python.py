@@ -460,8 +460,10 @@ class PythonDetector:
         symbol = ".".join(inner)
         body = node.child_by_field_name("body")
         if node.type == "class_definition":
+            self.ctx.classes.add(symbol)
             self._class(node, name, symbol)
         else:
+            self.ctx.define(symbol, node)
             for decorator in decorators:
                 self._decorator(decorator, node, name, symbol)
         if node.type == "class_definition":
@@ -746,6 +748,7 @@ class PythonDetector:
             return
         qualified = self.qualified(fn)
         args, kw = _call_args(call)
+        self._call_site(call, fn, symbol, args)
         if qualified in CONNECT:
             self._connection(call, symbol, qualified, args, kw)
             return
@@ -827,6 +830,45 @@ class PythonDetector:
                             fields.append(col.value)
                 self._model(call, name.value, symbol or name.value, "sqlalchemy", name.value,
                             Certainty.EXACT, "Table() declares the table", fields, Family.RELATIONAL, TargetKind.TABLE)  # fmt: skip
+
+    def _code_ref(self, node: Node | None, symbol: str | None) -> tuple[str, ...] | None:
+        """How to find the function a callee expression names, if it is one we can follow."""
+        if node is None:
+            return None
+        if node.type == "identifier":
+            return ("name", text(node))
+        if node.type != "attribute":
+            return None
+        obj = node.child_by_field_name("object")
+        attr = text(node.child_by_field_name("attribute"))
+        if obj is None or obj.type != "identifier":
+            return None
+        owner = text(obj)
+        if owner in ("self", "cls"):
+            return ("member", symbol.rsplit(".", 1)[0], attr) if symbol and "." in symbol else None
+        if owner in self.ctx.local_imports:
+            return ("module", owner, attr)
+        return None
+
+    def _call_site(self, call: Node, fn: Node, symbol: str | None, args: list[Node]) -> None:
+        if fn.type == "attribute":
+            method = text(fn.child_by_field_name("attribute"))
+            obj = fn.child_by_field_name("object")
+            # The callee must resolve to a recognised job, so the method name is enough here
+            # (the caller usually imports the task, not the job library).
+            if method in ("delay", "apply_async", "send"):
+                ref = self._code_ref(obj, symbol)
+                if ref is not None:
+                    self.ctx.call_site("enqueues", ref, symbol, call)
+                return
+            if method == "send_task" and args:  # resolved only to a job of that name
+                name = py_string(args[0], self.constants)
+                if name is not None and not name.dynamic:
+                    self.ctx.call_site("enqueues", ("task", name.value), symbol, call)
+                return
+        ref = self._code_ref(fn, symbol)
+        if ref is not None:
+            self.ctx.call_site("calls", ref, symbol, call)
 
     def _sql(self, call: Node, symbol: str | None, arg: Node, how: str) -> None:
         value = py_string(arg, self.constants)
@@ -963,20 +1005,53 @@ class PythonDetector:
         ):
             return
         op = SA_OPERATIONS[method]
-        for arg in args[:4]:
-            model = text(arg)
-            field = None
-            if arg.type == "attribute":
-                model = text(arg.child_by_field_name("object"))
-                field = text(arg.child_by_field_name("attribute"))
+        models = [
+            text(a.child_by_field_name("object")) if a.type == "attribute" else text(a)
+            for a in args[:4]
+        ]
+        single = len({m for m in models if _MODEL_NAME.match(m)}) == 1
+        for arg, model in zip(args[:4], models, strict=False):
+            field = text(arg.child_by_field_name("attribute")) if arg.type == "attribute" else None
             if not _MODEL_NAME.match(model):
                 continue
+            fields = [field] if field else []
+            if single and obj is None:
+                # update(M).where(M.status == x).values(total=y): columns named in the chain.
+                fields = list(dict.fromkeys([*fields, *self._chain_fields(call, model)]))
             self.ctx.model_fact(
                 DETECTOR, call, symbol, "sqlalchemy", model, op, f"SQLAlchemy {method}({text(arg)[:60]})",
-                Family.RELATIONAL, True, [field] if field else None,
+                Family.RELATIONAL, True, fields or None,
             )  # fmt: skip
             if op != Operation.READ:
                 break
+
+    def _chain_fields(self, call: Node, model: str) -> list[str]:
+        """Attributes of ``model`` used in the method chain built on ``call``
+        (``.where(Model.col == ...)``, ``.order_by(Model.col)``), and keyword names given
+        to ``.values()``. Not every column the statement touches: ORM statements may use
+        more (defaults, relationships), so the result is never treated as complete."""
+        out: list[str] = []
+        node = call
+        for _ in range(16):
+            parent = node.parent
+            if parent is None or parent.type != "attribute":
+                break
+            outer = parent.parent
+            if outer is None or outer.type != "call":
+                break
+            method = text(parent.child_by_field_name("attribute"))
+            args, kw = _call_args(outer)
+            if method == "values":
+                out.extend(kw)
+            for arg in [*args, *kw.values()]:
+                for found in walk(arg):
+                    if (
+                        found.type == "attribute"
+                        and text(found.child_by_field_name("object")) == model
+                    ):
+                        out.append(text(found.child_by_field_name("attribute")))
+            node = outer
+        return out
 
     def _django_query(self, call: Node, symbol: str | None) -> None:
         # Only the outermost call of a chain: Order.objects.filter(...).delete()
@@ -1055,7 +1130,18 @@ class PythonDetector:
         if table is None or table.dynamic:
             return
         fields: list[str] = []
-        if method in ("add_column",) and len(args) > 1 and args[1].type == "call":
+        if method == "create_table":
+            for arg in args[1:]:
+                if arg.type == "call" and text(arg.child_by_field_name("function")).endswith(
+                    "Column"
+                ):
+                    col_args, _ = _call_args(arg)
+                    col = py_string(col_args[0]) if col_args else None
+                    if col is not None and not col.dynamic:
+                        fields.append(col.value)
+        elif method == "create_index" and len(args) > 2:
+            fields = _strings(args[2])
+        elif method in ("add_column",) and len(args) > 1 and args[1].type == "call":
             col_args, _ = _call_args(args[1])
             col = py_string(col_args[0]) if col_args else None
             fields = [col.value] if col else []

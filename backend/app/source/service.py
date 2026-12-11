@@ -12,8 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import Conflict, NotFound
+from app.core.ids import uuid7
 from app.source.models import (
     GithubInstallation,
+    SourceCall,
     SourceComponent,
     SourceFact,
     SourceFile,
@@ -202,6 +204,18 @@ async def store_scan(
     for i in range(0, len(facts), INSERT_BATCH):
         db.add_all(facts[i : i + INSERT_BATCH])
         await db.flush()
+    calls = [
+        {"id": uuid7(), "scan_id": scan.id, "org_id": org_id, "analyzer_id": c.id,
+         "kind": c.kind.value, "caller_path": c.caller.path, "caller_symbol": c.caller.symbol,
+         "caller_component_id": component_ids.get(c.caller.component_id or ""),
+         "callee_path": c.callee.path, "callee_symbol": c.callee.symbol,
+         "callee_component_id": component_ids.get(c.callee.component_id or ""),
+         "certainty": c.certainty.value, "reason": c.reason, "path": c.location.path,
+         "line": c.location.line, "end_line": c.location.end_line, "column": c.location.column}
+        for c in result.calls
+    ]  # fmt: skip
+    for i in range(0, len(calls), INSERT_BATCH):
+        await db.execute(insert(SourceCall), calls[i : i + INSERT_BATCH])
     return scan
 
 

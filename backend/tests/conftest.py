@@ -38,7 +38,8 @@ TABLES = (
     "connection_secrets, database_connections, org_data_keys, audit_events, user_sessions, "
     "projects, memberships, organizations, users, schema_objects, schema_snapshots, "
     "background_jobs, source_facts, source_components, source_files, source_scans, "
-    "source_repositories, github_installations"
+    "source_repositories, github_installations, source_calls, dependency_graphs, graph_inputs, "
+    "graph_nodes, graph_edges"
 )
 # Per-session random key-encryption key for the tests.
 TEST_KEK = base64.b64encode(os.urandom(32)).decode()

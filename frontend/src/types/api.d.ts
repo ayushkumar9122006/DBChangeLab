@@ -490,6 +490,205 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Graphs */
+        get: operations["list_graphs_api_v1_organizations__org_id__projects__project_id__graphs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Build
+         * @description Build a new graph version from the project's latest scans and snapshots. An active
+         *     build of the project is returned instead of starting another one.
+         */
+        post: operations["build_api_v1_organizations__org_id__projects__project_id__graphs_build_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Graph
+         * @description A graph by id, or ``latest``.
+         */
+        get: operations["get_graph_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/edges/{edge_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Edge
+         * @description An edge with the evidence it was derived from (up to 50 items; ``evidence_total``
+         *     counts all of them).
+         */
+        get: operations["get_edge_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__edges__edge_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Nodes
+         * @description Search nodes by label (case-insensitive substring), kind, layer and status.
+         */
+        get: operations["search_nodes_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Node */
+        get: operations["get_node_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes/{node_id}/blast-radius": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blast Radius
+         * @description What may be affected if this object changes or is removed, each with the path of
+         *     edges that leads to it and the certainty of that path (its weakest edge). ``queries``
+         *     lists the code locations whose database access touches an affected object.
+         */
+        get: operations["blast_radius_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__blast_radius_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes/{node_id}/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dependencies
+         * @description What this code depends on: database objects it accesses itself (direct) or through
+         *     the functions and jobs it calls or enqueues (indirect).
+         */
+        get: operations["dependencies_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__dependencies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/nodes/{node_id}/neighbourhood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Neighbourhood
+         * @description Nodes within ``depth`` edges of the node and the edges among them.
+         */
+        get: operations["neighbourhood_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__neighbourhood_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/graphs/{graph_id}/path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Path
+         * @description The most certain, then shortest, dependency path between two nodes.
+         */
+        get: operations["path_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__path_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/repositories": {
         parameters: {
             query?: never;
@@ -842,6 +1041,36 @@ export interface components {
             /** Resource Type */
             resource_type: string | null;
         };
+        /** BlastRadiusOut */
+        BlastRadiusOut: {
+            /**
+             * Counts
+             * @description category -> certainty -> number of nodes
+             */
+            counts: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /**
+             * Graph Id
+             * Format: uuid
+             */
+            graph_id: string;
+            /** Items */
+            items: components["schemas"]["ReachedOut"][];
+            /** Notes */
+            notes: string[];
+            /** Queries */
+            queries: components["schemas"]["QueryOut"][];
+            /** Queries Total */
+            queries_total: number;
+            start: components["schemas"]["NodeOut"];
+            /** Total */
+            total: number;
+            /** Truncated */
+            truncated: boolean;
+        };
         /** CapabilityOut */
         CapabilityOut: {
             /** Conditions */
@@ -1056,11 +1285,87 @@ export interface components {
             /** Structural */
             structural: number;
         };
+        /** EdgeDetailOut */
+        EdgeDetailOut: {
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Certainty
+             * @enum {string}
+             */
+            certainty: "confirmed" | "inferred" | "uncertain";
+            /** Confidence */
+            confidence: number;
+            /** Dst */
+            dst: number;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /** Evidence Total */
+            evidence_total: number;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            source: components["schemas"]["NodeOut"];
+            /** Src */
+            src: number;
+            target: components["schemas"]["NodeOut"];
+        };
+        /** EdgeOut */
+        EdgeOut: {
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Certainty
+             * @enum {string}
+             */
+            certainty: "confirmed" | "inferred" | "uncertain";
+            /** Confidence */
+            confidence: number;
+            /** Dst */
+            dst: number;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Src */
+            src: number;
+        };
         /**
          * EnvironmentClass
          * @enum {string}
          */
         EnvironmentClass: "development" | "test" | "staging" | "production";
+        /**
+         * EvidenceOut
+         * @description One piece of evidence behind an edge. ``type`` is source_fact (a database access
+         *     found in code), call (a static call or enqueue), schema (database metadata from a
+         *     snapshot), manifest (service grouping) or derived (aggregated from other edges).
+         */
+        EvidenceOut: {
+            /**
+             * Certainty
+             * @enum {string}
+             */
+            certainty: "confirmed" | "inferred" | "uncertain";
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Detail */
+            detail?: string | null;
+            /** Type */
+            type: string;
+            /**
+             * Url
+             * @description Link to the source lines at the scanned commit
+             */
+            url?: string | null;
+        };
         /** FactOut */
         FactOut: {
             /** Certainty */
@@ -1117,6 +1422,101 @@ export interface components {
              * @default true
              */
             public_repositories: boolean;
+        };
+        /** GraphDetailOut */
+        GraphDetailOut: {
+            /** Builder Version */
+            builder_version: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Edge Count */
+            edge_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inputs */
+            inputs: components["schemas"]["GraphInputOut"][];
+            /** Job Id */
+            job_id: string | null;
+            /** Limitations */
+            limitations: string[];
+            /** Node Count */
+            node_count: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Stale */
+            stale: boolean;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+            /** Version */
+            version: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** GraphInputOut */
+        GraphInputOut: {
+            /** Detail */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "source_scan" | "schema_snapshot";
+            /** Label */
+            label: string;
+        };
+        /** GraphOut */
+        GraphOut: {
+            /** Builder Version */
+            builder_version: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Edge Count */
+            edge_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Node Count */
+            node_count: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+            /** Version */
+            version: number;
+            /** Warnings */
+            warnings: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1326,6 +1726,76 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** NodeDetailOut */
+        NodeDetailOut: {
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Edges Truncated */
+            edges_truncated: boolean;
+            /** Id */
+            id: number;
+            /** Incoming */
+            incoming: components["schemas"]["EdgeOut"][];
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /**
+             * Layer
+             * @enum {string}
+             */
+            layer: "application" | "database";
+            /** Neighbours */
+            neighbours: components["schemas"]["NodeOut"][];
+            /** Outgoing */
+            outgoing: components["schemas"]["EdgeOut"][];
+            parent: components["schemas"]["NodeOut"] | null;
+            /** Parent Id */
+            parent_id: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "present" | "not_found" | "unresolved";
+        };
+        /** NodeOut */
+        NodeOut: {
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /**
+             * Layer
+             * @enum {string}
+             */
+            layer: "application" | "database";
+            /** Parent Id */
+            parent_id: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "present" | "not_found" | "unresolved";
+        };
+        /** NodePageOut */
+        NodePageOut: {
+            /** Items */
+            items: components["schemas"]["NodeOut"][];
+            /** Total */
+            total: number;
+        };
         /** ObjectChangeOut */
         ObjectChangeOut: {
             /** Attributes */
@@ -1392,6 +1862,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[GraphOut] */
+        Page_GraphOut_: {
+            /** Items */
+            items: components["schemas"]["GraphOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[JobOut] */
         Page_JobOut_: {
             /** Items */
@@ -1420,11 +1897,22 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** PathOut */
+        PathOut: {
+            /** Certainty */
+            certainty: ("confirmed" | "inferred" | "uncertain") | null;
+            /** Found */
+            found: boolean;
+            /** Nodes */
+            nodes: components["schemas"]["NodeOut"][];
+            /** Steps */
+            steps: components["schemas"]["StepOut"][];
+        };
         /**
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build";
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -1472,6 +1960,57 @@ export interface components {
             description?: string | null;
             /** Name */
             name?: string | null;
+        };
+        /**
+         * QueryOut
+         * @description A code location whose database access touches an affected object.
+         */
+        QueryOut: {
+            /**
+             * Certainty
+             * @enum {string}
+             */
+            certainty: "confirmed" | "inferred" | "uncertain";
+            /** Edge Id */
+            edge_id: number;
+            /** Line */
+            line: number;
+            /** Node Id */
+            node_id: number;
+            /** Operation */
+            operation: string;
+            /** Path */
+            path: string;
+            /** Query Sha256 */
+            query_sha256: string | null;
+            /** Reason */
+            reason: string;
+            /** Target */
+            target: string;
+            /** Target Id */
+            target_id: number;
+            /** Url */
+            url: string | null;
+        };
+        /** ReachedOut */
+        ReachedOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "database_object" | "component" | "code" | "service" | "other";
+            /**
+             * Certainty
+             * @enum {string}
+             */
+            certainty: "confirmed" | "inferred" | "uncertain";
+            /** Depth */
+            depth: number;
+            /** Direct */
+            direct: boolean;
+            node: components["schemas"]["NodeOut"];
+            /** Path */
+            path: components["schemas"]["StepOut"][];
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -1869,6 +2408,42 @@ export interface components {
              */
             sample_keys: number;
         };
+        /** StepOut */
+        StepOut: {
+            /**
+             * Certainty
+             * @description What this edge counts for on this path
+             * @enum {string}
+             */
+            certainty: "confirmed" | "inferred" | "uncertain";
+            /** Dst */
+            dst: number;
+            /**
+             * Edge Certainty
+             * @description The edge's own certainty
+             * @enum {string}
+             */
+            edge_certainty: "confirmed" | "inferred" | "uncertain";
+            /** Edge Id */
+            edge_id: number;
+            /** Kind */
+            kind: string;
+            /** Relation */
+            relation: string;
+            /** Src */
+            src: number;
+        };
+        /** SubgraphOut */
+        SubgraphOut: {
+            /** Centre */
+            centre: number;
+            /** Edges */
+            edges: components["schemas"]["EdgeOut"][];
+            /** Nodes */
+            nodes: components["schemas"]["NodeOut"][];
+            /** Truncated */
+            truncated: boolean;
+        };
         /** TargetOut */
         TargetOut: {
             /** Engine */
@@ -1905,6 +2480,32 @@ export interface components {
             operations: {
                 [key: string]: number;
             };
+        };
+        /** TraversalOut */
+        TraversalOut: {
+            /**
+             * Counts
+             * @description category -> certainty -> number of nodes
+             */
+            counts: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /**
+             * Graph Id
+             * Format: uuid
+             */
+            graph_id: string;
+            /** Items */
+            items: components["schemas"]["ReachedOut"][];
+            /** Notes */
+            notes: string[];
+            start: components["schemas"]["NodeOut"];
+            /** Total */
+            total: number;
+            /** Truncated */
+            truncated: boolean;
         };
         /** UnsavedConnectionTest */
         UnsavedConnectionTest: {
@@ -3110,6 +3711,360 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_graphs_api_v1_organizations__org_id__projects__project_id__graphs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_GraphOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    build_api_v1_organizations__org_id__projects__project_id__graphs_build_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_graph_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                graph_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_edge_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__edges__edge_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                graph_id: string;
+                edge_id: number;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdgeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_nodes_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                kind?: string | null;
+                layer?: ("application" | "database") | null;
+                status?: ("present" | "not_found" | "unresolved") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                graph_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_node_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                graph_id: string;
+                node_id: number;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    blast_radius_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__blast_radius_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                graph_id: string;
+                node_id: number;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlastRadiusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dependencies_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__dependencies_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                graph_id: string;
+                node_id: number;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraversalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    neighbourhood_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__nodes__node_id__neighbourhood_get: {
+        parameters: {
+            query?: {
+                depth?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                graph_id: string;
+                node_id: number;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubgraphOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    path_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__path_get: {
+        parameters: {
+            query: {
+                from: number;
+                to: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                graph_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathOut"];
                 };
             };
             /** @description Validation Error */

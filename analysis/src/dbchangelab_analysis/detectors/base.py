@@ -43,6 +43,22 @@ class Export:
     value: str | None = None
 
 
+@dataclass(frozen=True)
+class CallSite:
+    """A call recorded during detection, resolved to its callee after all files are read.
+
+    ``ref`` forms: ("name", n) a plain call; ("member", owner, n) ``self.n()``/``this.n()``
+    inside ``owner``; ("module", local, n) ``mod.n()`` on a locally imported module or class;
+    ("task", name) a job by registered name; ("queue", name, framework) a job queue.
+    """
+
+    kind: str  # "calls" or "enqueues"
+    ref: tuple[str, ...]
+    caller: str | None
+    location: Location
+    offset: int
+
+
 @dataclass
 class FileContext:
     path: str
@@ -68,6 +84,10 @@ class FileContext:
     local_imports: dict[str, tuple[str, str]] = field(default_factory=dict)
     exports: dict[str, Export] = field(default_factory=dict)
     seeds: dict[str, Export] = field(default_factory=dict)
+    # Functions defined in the file (dotted symbol -> location), class symbols, and calls.
+    definitions: dict[str, Location] = field(default_factory=dict)
+    classes: set[str] = field(default_factory=set)
+    call_sites: list[CallSite] = field(default_factory=list)
 
     # -- engine hints -------------------------------------------------------------------
     def engine_for(self, family: Family) -> str | None:
@@ -97,6 +117,16 @@ class FileContext:
         return Location(path=self.path, line=line, end_line=end_line, column=column, symbol=symbol)
 
     # -- recording ----------------------------------------------------------------------
+    def define(self, symbol: str, node: Locatable) -> None:
+        self.definitions.setdefault(symbol, self.location(node, symbol))
+
+    def call_site(
+        self, kind: str, ref: tuple[str, ...], caller: str | None, node: Locatable
+    ) -> None:
+        self.call_sites.append(
+            CallSite(kind, ref, caller, self.location(node, caller), node.start_byte)
+        )
+
     def component(
         self,
         kind: ComponentKind,
