@@ -73,4 +73,6 @@ validation reports, before-and-after comparison and violation evidence.
 
 ## 10. CI
 
-Recorded after the push.
+GitHub Actions run 51659920424 on commit `e1174b5`: **all 10 jobs passed**. Backend: 207
+passed, 1 skipped (including the MySQL rule cases). The Compose smoke test scanned this
+repository through GitHub (419 findings) and created a compatibility report.
