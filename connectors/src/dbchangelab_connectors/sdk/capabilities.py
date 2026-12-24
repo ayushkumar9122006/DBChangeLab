@@ -122,8 +122,7 @@ CAPABILITY_CATALOG: dict[str, CapabilityDefinition] = {
         _d(
             "change.parse",
             "Migration analysis",
-            "Read migrations for this engine into change operations and analyse them "
-            "statically.",
+            "Read migrations for this engine into change operations and analyse them statically.",
         ),
         _d("contracts.execute", "Data contracts", "Execute data contracts natively.", phase=8),
         _d("workload.capture", "Workload capture", "Read workload statistics.", phase=9),
