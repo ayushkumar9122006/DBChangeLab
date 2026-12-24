@@ -76,3 +76,8 @@ validation reports, before-and-after comparison and violation evidence.
 GitHub Actions run 51659920424 on commit `e1174b5`: **all 10 jobs passed**. Backend: 207
 passed, 1 skipped (including the MySQL rule cases). The Compose smoke test scanned this
 repository through GitHub (419 findings) and created a compatibility report.
+
+Run 51660457833 on commit `afabf3d` (report text only) **failed** in the smoke test: the API
+answered 503 when the test started the GitHub scan. The likely cause is GitHub's anonymous rate
+limit on the shared runner address; the job log does not include the API's error. The smoke
+test depends on that limit, which makes it flaky.
