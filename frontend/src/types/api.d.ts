@@ -414,6 +414,45 @@ export interface paths {
         patch: operations["update_project_api_v1_organizations__org_id__projects__project_id__patch"];
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/change-analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Analyses */
+        get: operations["list_analyses_api_v1_organizations__org_id__projects__project_id__change_analyses_get"];
+        put?: never;
+        /**
+         * Create Analysis
+         * @description Analyse a migration against the latest snapshot of a connection and the dependency
+         *     graph. Static: nothing is executed and no database is contacted.
+         */
+        post: operations["create_analysis_api_v1_organizations__org_id__projects__project_id__change_analyses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/change-analyses/{analysis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Analysis */
+        get: operations["get_analysis_api_v1_organizations__org_id__projects__project_id__change_analyses__analysis_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/connections": {
         parameters: {
             query?: never;
@@ -681,6 +720,26 @@ export interface paths {
          * @description The most certain, then shortest, dependency path between two nodes.
          */
         get: operations["path_api_v1_organizations__org_id__projects__project_id__graphs__graph_id__path_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Migrations
+         * @description The migrations found by the latest scan of each repository, ordered into chains.
+         */
+        get: operations["list_migrations_api_v1_organizations__org_id__projects__project_id__migrations_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -995,6 +1054,137 @@ export interface components {
              */
             verified_versions: string[];
         };
+        /** AnalysisOut */
+        AnalysisOut: {
+            /** Analysis Version */
+            analysis_version: string;
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /** Conclusive */
+            conclusive: boolean;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Engine */
+            engine: string;
+            /** Finding Counts */
+            finding_counts: {
+                [key: string]: number;
+            };
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /** Graph Id */
+            graph_id: string | null;
+            /** Graph Version */
+            graph_version: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Impact */
+            impact: components["schemas"]["ImpactOut"][];
+            /** Limitations */
+            limitations: string[];
+            /** Migration Path */
+            migration_path: string | null;
+            /** Operations */
+            operations: components["schemas"]["OperationOut"][];
+            /**
+             * Risk Level
+             * @enum {string}
+             */
+            risk_level: "critical" | "high" | "medium" | "low" | "none" | "unknown";
+            /** Scan Id */
+            scan_id: string | null;
+            /** Server Version */
+            server_version: string | null;
+            /** Snapshot Id */
+            snapshot_id: string | null;
+            /** Snapshot Version */
+            snapshot_version: number | null;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "repository" | "sql";
+        };
+        /**
+         * AnalysisRequest
+         * @description Either a migration found by the latest scan of a repository, or SQL text.
+         */
+        AnalysisRequest: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Path */
+            path?: string | null;
+            /** Repository Id */
+            repository_id?: string | null;
+            /** Sql */
+            sql?: string | null;
+        };
+        /** AnalysisSummaryOut */
+        AnalysisSummaryOut: {
+            /** Analysis Version */
+            analysis_version: string;
+            /** Conclusive */
+            conclusive: boolean;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Engine */
+            engine: string;
+            /** Finding Counts */
+            finding_counts: {
+                [key: string]: number;
+            };
+            /** Graph Id */
+            graph_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Migration Path */
+            migration_path: string | null;
+            /**
+             * Risk Level
+             * @enum {string}
+             */
+            risk_level: "critical" | "high" | "medium" | "low" | "none" | "unknown";
+            /** Scan Id */
+            scan_id: string | null;
+            /** Server Version */
+            server_version: string | null;
+            /** Snapshot Id */
+            snapshot_id: string | null;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "repository" | "sql";
+        };
         /** AttributeChangeOut */
         AttributeChangeOut: {
             /** After */
@@ -1040,6 +1230,21 @@ export interface components {
             resource_id: string | null;
             /** Resource Type */
             resource_type: string | null;
+        };
+        /** BehaviourOut */
+        BehaviourOut: {
+            /** Algorithm */
+            algorithm: string | null;
+            /** Blocks Reads */
+            blocks_reads: boolean;
+            /** Blocks Writes */
+            blocks_writes: boolean;
+            /** Lock */
+            lock: string | null;
+            /** Note */
+            note: string | null;
+            /** Work */
+            work: string;
         };
         /** BlastRadiusOut */
         BlastRadiusOut: {
@@ -1096,6 +1301,29 @@ export interface components {
              * @description Engine versions on which conformance tests confirmed the declared level (adapter catalogue only; empty means not proven by the suite).
              */
             verified_on?: string[];
+        };
+        /** ChainOut */
+        ChainOut: {
+            /** Directory */
+            directory: string;
+            /** Migrations */
+            migrations: components["schemas"]["MigrationOut"][];
+            /** Problems */
+            problems: string[];
+            /** Tool */
+            tool: string;
+        };
+        /** CheckOut */
+        CheckOut: {
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ran" | "partial" | "skipped";
         };
         /** ComponentOut */
         ComponentOut: {
@@ -1407,6 +1635,31 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** FindingOut */
+        FindingOut: {
+            /** Code */
+            code: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /** Detail */
+            detail: string;
+            /** Evidence */
+            evidence: string[];
+            /** Operation */
+            operation: number | null;
+            /** Recommendation */
+            recommendation: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /** Title */
+            title: string;
+        };
         /** GithubStatusOut */
         GithubStatusOut: {
             /**
@@ -1522,6 +1775,47 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImpactItemOut */
+        ImpactItemOut: {
+            /**
+             * Certainty
+             * @enum {string}
+             */
+            certainty: "confirmed" | "inferred" | "uncertain";
+            /** Direct */
+            direct: boolean;
+            /** Edge Id */
+            edge_id: number | null;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Line */
+            line: number | null;
+            /** Node Id */
+            node_id: number;
+            /** Path */
+            path: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /** ImpactOut */
+        ImpactOut: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["ImpactItemOut"][];
+            /** Node Id */
+            node_id: number;
+            /** Object */
+            object: string;
+            /** Operation */
+            operation: number;
+            /** Total */
+            total: number;
         };
         /** InstallStartOut */
         InstallStartOut: {
@@ -1706,6 +2000,22 @@ export interface components {
         MemberUpdate: {
             role: components["schemas"]["Role"];
         };
+        /** MigrationOut */
+        MigrationOut: {
+            /** Head */
+            head: boolean;
+            /**
+             * Operation Count
+             * @description None: this format is not analysed
+             */
+            operation_count: number | null;
+            /** Path */
+            path: string;
+            /** Revision */
+            revision: string | null;
+            /** Version */
+            version: string | null;
+        };
         /** MyOrganizationOut */
         MyOrganizationOut: {
             /**
@@ -1822,6 +2132,31 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** OperationOut */
+        OperationOut: {
+            behaviour: components["schemas"]["BehaviourOut"] | null;
+            /** Column */
+            column: string | null;
+            /** Description */
+            description: string;
+            /** Estimated Rows */
+            estimated_rows: number | null;
+            /** Index */
+            index: number;
+            /** Kind */
+            kind: string;
+            /** Line */
+            line: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "applies" | "already_applied" | "conflict" | "new_object" | "unknown";
+            /** Status Detail */
+            status_detail: string | null;
+            /** Table */
+            table: string | null;
+        };
         /** OrganizationCreate */
         OrganizationCreate: {
             /** Name */
@@ -1833,6 +2168,13 @@ export interface components {
         OrganizationUpdate: {
             /** Name */
             name: string;
+        };
+        /** Page[AnalysisSummaryOut] */
+        Page_AnalysisSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["AnalysisSummaryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /** Page[AuditEventOut] */
         Page_AuditEventOut_: {
@@ -1912,7 +2254,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze";
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -2048,6 +2390,25 @@ export interface components {
              * @default false
              */
             store_query_text: boolean;
+        };
+        /** RepositoryMigrationsOut */
+        RepositoryMigrationsOut: {
+            /** Chains */
+            chains: components["schemas"]["ChainOut"][];
+            /** Commit Sha */
+            commit_sha: string;
+            /**
+             * Needs Rescan
+             * @description The scan predates migration analysis
+             */
+            needs_rescan: boolean;
+            /** Repository */
+            repository: string;
+            /**
+             * Repository Id
+             * Format: uuid
+             */
+            repository_id: string;
         };
         /** RepositoryOut */
         RepositoryOut: {
@@ -3481,6 +3842,111 @@ export interface operations {
             };
         };
     };
+    list_analyses_api_v1_organizations__org_id__projects__project_id__change_analyses_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AnalysisSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_analysis_api_v1_organizations__org_id__projects__project_id__change_analyses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_analysis_api_v1_organizations__org_id__projects__project_id__change_analyses__analysis_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                analysis_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_connections_api_v1_organizations__org_id__projects__project_id__connections_get: {
         parameters: {
             query?: {
@@ -4065,6 +4531,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PathOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_migrations_api_v1_organizations__org_id__projects__project_id__migrations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryMigrationsOut"][];
                 };
             };
             /** @description Validation Error */

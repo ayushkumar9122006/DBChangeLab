@@ -17,6 +17,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from dbchangelab_analysis.migrations.model import MigrationOperation
+
 
 class Certainty(StrEnum):
     EXACT = "exact"
@@ -161,6 +163,12 @@ class MigrationFile(BaseModel):
     tool: str
     version: str | None = None
     language: str
+    revision: str | None = None
+    parents: list[str] = Field(default_factory=list)
+    direction: str = "up"
+    operations: list[MigrationOperation] | None = Field(
+        None, description="None when this migration format is not analysed"
+    )
 
 
 class FileStatus(StrEnum):

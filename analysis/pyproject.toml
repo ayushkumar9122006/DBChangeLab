@@ -47,6 +47,8 @@ ignore = ["PLR0913", "PLR0917", "PLR2004", "PLC0415", "S101", "RUF012", "PLR0911
 # better unwrapped.
 "src/dbchangelab_analysis/detectors/*.py" = ["E501", "PLR0915"]
 "src/dbchangelab_analysis/scanner.py" = ["E501", "PLR0915"]
+# Grammar readers: one branch per statement form.
+"src/dbchangelab_analysis/migrations/{sql,python}.py" = ["E501", "PLR0915", "SIM102"]
 
 [tool.mypy]
 python_version = "3.12"

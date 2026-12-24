@@ -12,6 +12,7 @@ from pathlib import PurePosixPath
 from dbchangelab_analysis import sql as sqlmod
 from dbchangelab_analysis.detectors.base import FileContext
 from dbchangelab_analysis.libraries import NPM, PYPI
+from dbchangelab_analysis.migrations.sql import parse_sql_script
 from dbchangelab_analysis.model import (
     Certainty,
     ComponentKind,
@@ -118,9 +119,18 @@ def detect_sql_file(ctx: FileContext) -> None:
     migration = migration_tool_for_sql(ctx.path)
     if migration is not None:
         tool, version = migration
-        ctx.migrations.append(
-            MigrationFile(path=ctx.path, tool=tool, version=version, language="sql")
+        name = PurePosixPath(ctx.path).name
+        down = name.endswith(".down.sql") or (tool == "flyway" and name.startswith("U"))
+        script = parse_sql_script(
+            ctx.source.decode("utf-8", errors="replace"),
+            in_transaction=True if tool == "flyway" else None,
         )
+        ctx.migrations.append(
+            MigrationFile(
+                path=ctx.path, tool=tool, version=version, language="sql",
+                direction="down" if down else "up", operations=script.operations,
+            )
+        )  # fmt: skip
         ctx.component(
             ComponentKind.MIGRATION, PurePosixPath(ctx.path).name, Span.of(ctx.source, 0, len(ctx.source)),
             tool, None, version=version,

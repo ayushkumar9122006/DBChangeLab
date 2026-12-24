@@ -46,6 +46,11 @@ at most 50 000 call relations.
 For SQLAlchemy statement chains (`select(Order).where(Order.status == ...)`) and Alembic
 `create_table`/`create_index`, the columns used are now recorded on the fact.
 
+### Migration operations (analyser 0.6.0)
+
+SQL, Alembic and Django migrations are also read into ordered operations, with revision and
+parent where the tool has them. See [migration analysis](migration-analysis.md).
+
 ## Supported languages and libraries
 
 This is the complete list. Anything not listed here is **not** detected.

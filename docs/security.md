@@ -175,7 +175,18 @@ dependencies, and gitleaks secret scanning over the git history.
 - **Bounded work:** builds run in the worker with a deadline; API responses are capped (node
   pages ≤100, neighbourhoods ≤300, traversal items ≤1000, queries ≤500, evidence ≤50 per edge).
 
-## Known gaps (Phase 5)
+## Change analysis (Phase 6)
+
+- **Nothing is executed:** migrations are parsed, never run or imported, and no database or
+  repository is contacted during an analysis.
+- **No SQL text or literal values are stored:** proposed SQL is reduced to its SHA-256 and
+  operations (object names, types, flags).
+- **Authorization and tenancy:** `change.read` (viewer and above), `change.analyze` (analyst
+  and above); audited as `change.analyzed` and rate-limited per project. `change_analyses` has
+  forced row-level security and a same-project trigger; the application role cannot update it.
+- **Bounded input:** proposed SQL is capped at 200 000 characters.
+
+## Known gaps (Phase 6)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

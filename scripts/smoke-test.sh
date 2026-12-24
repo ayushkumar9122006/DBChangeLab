@@ -139,6 +139,25 @@ blast="$(curl -fsS -b "$JAR" "$PROJECT_URL/graphs/$GRAPH_ID/nodes/$DB_NODE_ID/bl
 [ "$(printf '%s' "$blast" | json '["start"]["id"]')" = "$DB_NODE_ID" ] || fail "blast radius: $blast"
 echo "  graph: $nodes nodes"
 
+echo "change impact: analyse proposed SQL against the snapshot (nothing is executed)"
+analysis="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+  -d "{\"connection_id\":\"$CONN_ID\",\"sql\":\"ALTER TABLE smoke_missing DROP COLUMN x\"}" \
+  "$PROJECT_URL/change-analyses")"
+[ "$(printf '%s' "$analysis" | json '["findings"][0]["code"]')" = "conflict" ] || fail "analysis: $analysis"
+if [ -n "${SMOKE_GITHUB_REPO:-}" ]; then
+  echo "change impact: analyse a migration found by the real scan (this repository's demo)"
+  migrations="$(curl -fsS -b "$JAR" "$PROJECT_URL/migrations")"
+  request="$(printf '%s' "$migrations" | CONN_ID="$CONN_ID" python3 -c '
+import json, os, sys
+repo = json.load(sys.stdin)[0]
+path = next(m["path"] for c in repo["chains"] if c["tool"] == "alembic" for m in c["migrations"] if m["head"])
+print(json.dumps({"connection_id": os.environ["CONN_ID"], "repository_id": repo["repository_id"], "path": path}))')"
+  analysis="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+    -d "$request" "$PROJECT_URL/change-analyses")"
+  [ "$(printf '%s' "$analysis" | json '["operations"].__len__()')" -gt 0 ] || fail "no operations: $analysis"
+  echo "  risk: $(printf '%s' "$analysis" | json '["risk_level"]')"
+fi
+
 echo "logout invalidates the session"
 curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -X POST "$BASE/api/v1/auth/logout" >/dev/null
 code="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/api/v1/auth/me")"

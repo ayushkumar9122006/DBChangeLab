@@ -28,8 +28,9 @@ describe("application shell", () => {
     expect(within(nav).getByRole("link", { name: "Database Explorer" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Schema Intelligence" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Dependency Graph" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: /Change Impact Lab/ })).toBeNull();
-    const planned = within(nav).getByText("Change Impact Lab").closest("[aria-disabled]");
+    expect(within(nav).getByRole("link", { name: "Change Impact Lab" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: /Compatibility Simulator/ })).toBeNull();
+    const planned = within(nav).getByText("Compatibility Simulator").closest("[aria-disabled]");
     expect(planned).toHaveAttribute("aria-disabled", "true");
   });
 
@@ -37,7 +38,7 @@ describe("application shell", () => {
     server.use(...signedIn(), emptyProjects);
     renderAt(`/orgs/${ORG_ID}`);
     expect(await screen.findByText(/metadata snapshots and schema diffs/)).toBeInTheDocument();
-    expect(screen.getByText("No change analyses yet")).toBeInTheDocument();
+    expect(screen.getByText(/in the Change Impact Lab/)).toBeInTheDocument();
   });
 
   it("reports organizations the user cannot access", async () => {

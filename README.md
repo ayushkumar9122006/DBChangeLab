@@ -8,13 +8,13 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 5 (application–database dependency graph) complete, awaiting review.**
+> **Status: Phase 6 (migration intelligence and change impact) complete, awaiting review.**
 > Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
 > JavaScript and TypeScript code from GitHub can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.
-> The change-impact features (migrations, compatibility, experiments, ...) are not
-> implemented yet.
+> Migrations can be analysed statically for their impact. Compatibility simulation, experiments
+> and the later features are not implemented yet.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
 
@@ -49,6 +49,10 @@ analytical, graph and time-series), without forcing them into a single relationa
   blast radius ("what may break if `orders.status` changes"), dependencies and paths, with
   confirmed / inferred / uncertain edges and the evidence behind each one, drawn with React
   Flow. See [docs/dependency-graph.md](docs/dependency-graph.md).
+- Migration intelligence: static analysis of SQL, Alembic and Django migrations (or proposed
+  SQL) against a schema snapshot: data loss, breaking renames and type changes, lock and
+  rewrite behaviour, and the code that depends on what changes. Nothing is executed. See
+  [docs/migration-analysis.md](docs/migration-analysis.md).
 - A React web app for all of the above. Sections that are not built yet are shown as *planned*,
   with the roadmap phase that delivers them.
 - Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 500 automated tests
@@ -100,6 +104,7 @@ Deployment manifests arrive in later phases; they are not created as empty place
 - [Supported databases](docs/database-support-matrix.md) · [Adapter development](docs/adapter-development.md)
 - [Source analysis: coverage and limitations](docs/source-analysis.md)
 - [Dependency graph](docs/dependency-graph.md)
+- [Migration intelligence and change impact](docs/migration-analysis.md)
 - [Phase reports](docs/reports/)
 - [Contributing](CONTRIBUTING.md)
 

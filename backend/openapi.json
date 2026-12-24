@@ -188,6 +188,401 @@
         "title": "AdapterOut",
         "type": "object"
       },
+      "AnalysisOut": {
+        "properties": {
+          "analysis_version": {
+            "title": "Analysis Version",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "conclusive": {
+            "title": "Conclusive",
+            "type": "boolean"
+          },
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "finding_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Finding Counts",
+            "type": "object"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingOut"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "graph_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Id"
+          },
+          "graph_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Version"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "impact": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactOut"
+            },
+            "title": "Impact",
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "migration_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration Path"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/OperationOut"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
+          "risk_level": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "none",
+              "unknown"
+            ],
+            "title": "Risk Level",
+            "type": "string"
+          },
+          "scan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Id"
+          },
+          "server_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Version"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          },
+          "snapshot_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Version"
+          },
+          "source_kind": {
+            "enum": [
+              "repository",
+              "sql"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "source_kind",
+          "migration_path",
+          "content_sha256",
+          "engine",
+          "server_version",
+          "analysis_version",
+          "risk_level",
+          "conclusive",
+          "finding_counts",
+          "snapshot_id",
+          "scan_id",
+          "graph_id",
+          "created_at",
+          "snapshot_version",
+          "graph_version",
+          "checks",
+          "operations",
+          "findings",
+          "impact",
+          "limitations"
+        ],
+        "title": "AnalysisOut",
+        "type": "object"
+      },
+      "AnalysisRequest": {
+        "additionalProperties": false,
+        "description": "Either a migration found by the latest scan of a repository, or SQL text.",
+        "properties": {
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "repository_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Id"
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "maxLength": 200000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql"
+          }
+        },
+        "required": [
+          "connection_id"
+        ],
+        "title": "AnalysisRequest",
+        "type": "object"
+      },
+      "AnalysisSummaryOut": {
+        "properties": {
+          "analysis_version": {
+            "title": "Analysis Version",
+            "type": "string"
+          },
+          "conclusive": {
+            "title": "Conclusive",
+            "type": "boolean"
+          },
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "finding_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Finding Counts",
+            "type": "object"
+          },
+          "graph_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "migration_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration Path"
+          },
+          "risk_level": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "none",
+              "unknown"
+            ],
+            "title": "Risk Level",
+            "type": "string"
+          },
+          "scan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Id"
+          },
+          "server_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Version"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          },
+          "source_kind": {
+            "enum": [
+              "repository",
+              "sql"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "source_kind",
+          "migration_path",
+          "content_sha256",
+          "engine",
+          "server_version",
+          "analysis_version",
+          "risk_level",
+          "conclusive",
+          "finding_counts",
+          "snapshot_id",
+          "scan_id",
+          "graph_id",
+          "created_at"
+        ],
+        "title": "AnalysisSummaryOut",
+        "type": "object"
+      },
       "AttributeChangeOut": {
         "properties": {
           "after": {
@@ -317,6 +712,65 @@
           "details"
         ],
         "title": "AuditEventOut",
+        "type": "object"
+      },
+      "BehaviourOut": {
+        "properties": {
+          "algorithm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Algorithm"
+          },
+          "blocks_reads": {
+            "title": "Blocks Reads",
+            "type": "boolean"
+          },
+          "blocks_writes": {
+            "title": "Blocks Writes",
+            "type": "boolean"
+          },
+          "lock": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "work": {
+            "title": "Work",
+            "type": "string"
+          }
+        },
+        "required": [
+          "work",
+          "lock",
+          "blocks_reads",
+          "blocks_writes",
+          "algorithm",
+          "note"
+        ],
+        "title": "BehaviourOut",
         "type": "object"
       },
       "BlastRadiusOut": {
@@ -458,6 +912,68 @@
           "conditions"
         ],
         "title": "CapabilityOut",
+        "type": "object"
+      },
+      "ChainOut": {
+        "properties": {
+          "directory": {
+            "title": "Directory",
+            "type": "string"
+          },
+          "migrations": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationOut"
+            },
+            "title": "Migrations",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "directory",
+          "problems",
+          "migrations"
+        ],
+        "title": "ChainOut",
+        "type": "object"
+      },
+      "CheckOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ran",
+              "partial",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "reason"
+        ],
+        "title": "CheckOut",
         "type": "object"
       },
       "ComponentOut": {
@@ -1224,6 +1740,83 @@
         "title": "FileOut",
         "type": "object"
       },
+      "FindingOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operation"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "title",
+          "detail",
+          "recommendation",
+          "operation",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FindingOut",
+        "type": "object"
+      },
       "GithubStatusOut": {
         "properties": {
           "app_configured": {
@@ -1476,6 +2069,135 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImpactItemOut": {
+        "properties": {
+          "certainty": {
+            "enum": [
+              "confirmed",
+              "inferred",
+              "uncertain"
+            ],
+            "title": "Certainty",
+            "type": "string"
+          },
+          "direct": {
+            "title": "Direct",
+            "type": "boolean"
+          },
+          "edge_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "integer"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "node_id",
+          "kind",
+          "label",
+          "certainty",
+          "direct",
+          "path",
+          "line",
+          "edge_id"
+        ],
+        "title": "ImpactItemOut",
+        "type": "object"
+      },
+      "ImpactOut": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "integer"
+          },
+          "object": {
+            "title": "Object",
+            "type": "string"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "object",
+          "node_id",
+          "counts",
+          "total",
+          "items"
+        ],
+        "title": "ImpactOut",
         "type": "object"
       },
       "InstallStartOut": {
@@ -1911,6 +2633,61 @@
         "title": "MemberUpdate",
         "type": "object"
       },
+      "MigrationOut": {
+        "properties": {
+          "head": {
+            "title": "Head",
+            "type": "boolean"
+          },
+          "operation_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: this format is not analysed",
+            "title": "Operation Count"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "path",
+          "version",
+          "revision",
+          "head",
+          "operation_count"
+        ],
+        "title": "MigrationOut",
+        "type": "object"
+      },
       "MyOrganizationOut": {
         "properties": {
           "created_at": {
@@ -2232,6 +3009,105 @@
         "title": "ObjectPage",
         "type": "object"
       },
+      "OperationOut": {
+        "properties": {
+          "behaviour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BehaviourOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "estimated_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Rows"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "applies",
+              "already_applied",
+              "conflict",
+              "new_object",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Detail"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
+          }
+        },
+        "required": [
+          "index",
+          "kind",
+          "line",
+          "description",
+          "table",
+          "column",
+          "status",
+          "status_detail",
+          "behaviour",
+          "estimated_rows"
+        ],
+        "title": "OperationOut",
+        "type": "object"
+      },
       "OrganizationCreate": {
         "properties": {
           "name": {
@@ -2273,6 +3149,34 @@
           "name"
         ],
         "title": "OrganizationUpdate",
+        "type": "object"
+      },
+      "Page_AnalysisSummaryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[AnalysisSummaryOut]",
         "type": "object"
       },
       "Page_AuditEventOut_": {
@@ -2595,7 +3499,9 @@
           "repository.manage",
           "github.manage",
           "graph.read",
-          "graph.build"
+          "graph.build",
+          "change.read",
+          "change.analyze"
         ],
         "title": "Permission",
         "type": "string"
@@ -2917,6 +3823,44 @@
           "repository"
         ],
         "title": "RepositoryCreate",
+        "type": "object"
+      },
+      "RepositoryMigrationsOut": {
+        "properties": {
+          "chains": {
+            "items": {
+              "$ref": "#/components/schemas/ChainOut"
+            },
+            "title": "Chains",
+            "type": "array"
+          },
+          "commit_sha": {
+            "title": "Commit Sha",
+            "type": "string"
+          },
+          "needs_rescan": {
+            "description": "The scan predates migration analysis",
+            "title": "Needs Rescan",
+            "type": "boolean"
+          },
+          "repository": {
+            "title": "Repository",
+            "type": "string"
+          },
+          "repository_id": {
+            "format": "uuid",
+            "title": "Repository Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository_id",
+          "repository",
+          "commit_sha",
+          "needs_rescan",
+          "chains"
+        ],
+        "title": "RepositoryMigrationsOut",
         "type": "object"
       },
       "RepositoryOut": {
@@ -5448,6 +6392,215 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/change-analyses": {
+      "get": {
+        "operationId": "list_analyses_api_v1_organizations__org_id__projects__project_id__change_analyses_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from next_cursor",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor from next_cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AnalysisSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Analyses",
+        "tags": [
+          "changes"
+        ]
+      },
+      "post": {
+        "description": "Analyse a migration against the latest snapshot of a connection and the dependency\ngraph. Static: nothing is executed and no database is contacted.",
+        "operationId": "create_analysis_api_v1_organizations__org_id__projects__project_id__change_analyses_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Analysis",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/change-analyses/{analysis_id}": {
+      "get": {
+        "operationId": "get_analysis_api_v1_organizations__org_id__projects__project_id__change_analyses__analysis_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "analysis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Analysis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Analysis",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/projects/{project_id}/connections": {
       "get": {
         "operationId": "list_connections_api_v1_organizations__org_id__projects__project_id__connections_get",
@@ -6773,6 +7926,64 @@
         "summary": "Path",
         "tags": [
           "graph"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/migrations": {
+      "get": {
+        "description": "The migrations found by the latest scan of each repository, ordered into chains.",
+        "operationId": "list_migrations_api_v1_organizations__org_id__projects__project_id__migrations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryMigrationsOut"
+                  },
+                  "title": "Response List Migrations Api V1 Organizations  Org Id  Projects  Project Id  Migrations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Migrations",
+        "tags": [
+          "changes"
         ]
       }
     },

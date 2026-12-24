@@ -23,7 +23,7 @@ from pydantic import Field
 from dbchangelab_connectors.relational.base import SqlSession, to_result
 from dbchangelab_connectors.relational.sqlite_discovery import CANONICALIZATION, discover_sqlite
 from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult
-from dbchangelab_connectors.sdk.capabilities import CapabilityProfile, S, U, cap
+from dbchangelab_connectors.sdk.capabilities import CapabilityProfile, P, S, U, cap
 from dbchangelab_connectors.sdk.config import ConnectionConfig, ui
 from dbchangelab_connectors.sdk.errors import (
     AdapterError,
@@ -64,6 +64,11 @@ class SQLiteConfig(ConnectionConfig):
 
 
 _CAPS = CapabilityProfile.build(
+    cap(
+        "change.parse",
+        P,
+        "Common DDL forms are read statically; other statements are reported as not analysed.",
+    ),
     cap("connection.basic", S),
     cap(
         "connection.timeouts",

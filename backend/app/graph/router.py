@@ -82,23 +82,14 @@ def _edge(e: GraphEdge | traversal.GEdge) -> EdgeOut:
     )  # fmt: skip
 
 
-def _source_url(settings: Settings, data: dict[str, Any]) -> str | None:
-    repo, sha, path, line = (
-        data.get("repository"), data.get("commit_sha"), data.get("path"), data.get("line")
-    )  # fmt: skip
-    if not (repo and sha and path and isinstance(line, int)):
-        return None
-    end = data.get("end_line")
-    anchor = f"#L{line}" + (f"-L{end}" if isinstance(end, int) and end > line else "")
-    return f"{settings.github_web_url.rstrip('/')}/{repo}/blob/{sha}/{path}{anchor}"
-
-
 def _evidence(settings: Settings, item: dict[str, Any]) -> EvidenceOut:
     detail = item.get("detail") or item.get("reason")
     return EvidenceOut(
         type=item.get("type", "unknown"), certainty=item.get("certainty", "uncertain"),
         detail=detail,
-        url=_source_url(settings, item) if item.get("type") in ("source_fact", "call") else None,
+        url=service.source_url(settings.github_web_url, item)
+        if item.get("type") in ("source_fact", "call")
+        else None,
         data={k: v for k, v in item.items() if k not in ("type", "certainty")},
     )  # fmt: skip
 
@@ -368,7 +359,7 @@ async def blast_radius(
                 node_id=step.dst, edge_id=edge.edge_id, target_id=step.src,
                 target=loaded.nodes[step.src].label, operation=str(ev.get("operation", "")),
                 certainty=r.certainty.value, path=str(ev.get("path", "")),
-                line=int(ev.get("line", 1)), url=_source_url(settings, ev),
+                line=int(ev.get("line", 1)), url=service.source_url(settings.github_web_url, ev),
                 query_sha256=ev.get("query_sha256"), reason=str(ev.get("reason", "")),
             ))  # fmt: skip
     queries.sort(

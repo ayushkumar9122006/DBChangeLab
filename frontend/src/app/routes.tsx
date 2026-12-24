@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from "react-router";
+import { ChangeImpactPage } from "../features/changes/ChangeImpactPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { RequireAuth } from "../features/auth/RequireAuth";
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
           { path: "source", element: <SourcePage /> },
           { path: "source/:projectId/scans/:scanId", element: <ScanPage /> },
           { path: "graph", element: <GraphPage /> },
+          { path: "change-impact", element: <ChangeImpactPage /> },
           { path: "github", element: <GithubPage /> },
           {
             path: "settings",

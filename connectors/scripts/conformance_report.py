@@ -108,6 +108,7 @@ def main() -> int:
             for k, st in a.declared_capabilities.capabilities.items()
             if CAPABILITY_CATALOG[k].kind == "feature"
             and CAPABILITY_CATALOG[k].planned_phase is None
+            and k != "change.parse"  # platform analysis of migrations, not connectivity
             and st.level is CapabilityLevel.PARTIAL
         ]
         if not versions:

@@ -59,8 +59,8 @@ export function OverviewPage() {
       </div>
       <div className="mt-6">
         <EmptyState
-          title="No change analyses yet"
-          description="Change impact analyses, experiments and Change Passports will appear here once those capabilities are implemented and you run them."
+          title="Change analyses"
+          description="Run and review migration analyses in the Change Impact Lab, per project. Experiments and Change Passports will appear here once those capabilities are implemented."
         />
       </div>
     </>

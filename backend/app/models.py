@@ -13,6 +13,7 @@ MODEL_MODULES = (
     "app.snapshots.models",
     "app.source.models",
     "app.graph.models",
+    "app.changes.models",
 )
 
 

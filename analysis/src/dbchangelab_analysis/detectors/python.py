@@ -13,6 +13,7 @@ from dbchangelab_analysis import sql as sqlmod
 from dbchangelab_analysis.detectors.base import Export, FileContext
 from dbchangelab_analysis.detectors.keys import key_pattern
 from dbchangelab_analysis.libraries import PY_IMPORTS, PYPI
+from dbchangelab_analysis.migrations.python import parse_python_migration
 from dbchangelab_analysis.model import (
     Certainty,
     ComponentKind,
@@ -425,9 +426,15 @@ class PythonDetector:
 
     def _migration(self, tool: str, version: str | None) -> None:
         self.migration_tool = tool
-        self.ctx.migrations.append(
-            MigrationFile(path=self.ctx.path, tool=tool, version=version, language="python")
+        script = parse_python_migration(
+            self.ctx.source.decode("utf-8", errors="replace"), self.ctx.path, tool
         )
+        self.ctx.migrations.append(
+            MigrationFile(
+                path=self.ctx.path, tool=tool, version=version, language="python",
+                revision=script.revision, parents=script.parents, operations=script.operations,
+            )
+        )  # fmt: skip
         self.ctx.component(
             ComponentKind.MIGRATION, PurePosixPath(self.ctx.path).name, self.root, tool, None,
             version=version,

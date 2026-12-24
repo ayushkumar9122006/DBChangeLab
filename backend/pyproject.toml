@@ -73,6 +73,9 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PL"]
 ignore = ["PLR0913", "PLR0917", "PLR2004", "PLC0415", "S101", "RUF012"]
 
 [tool.ruff.lint.per-file-ignores]
+# Rule tables: one branch per statement form and engine.
+"app/changes/{analyzer,behaviour,schema,types}.py" = ["PLR0911", "PLR0912"]
+"app/changes/service.py" = ["PLR0912", "PLR0915"]
 "tests/**" = ["S105", "S106", "PLR0915"]
 "alembic/**" = ["E501", "S608"]
 "app/core/ids.py" = ["PLW0603"]
@@ -120,7 +123,7 @@ name = "Domain modules do not depend on the API composition layer"
 type = "forbidden"
 source_modules = [
     "app.auth", "app.organizations", "app.projects", "app.audit", "app.core", "app.vault",
-    "app.connections", "app.source",
+    "app.connections", "app.source", "app.changes",
 ]
 forbidden_modules = ["app.api", "app.main"]
 

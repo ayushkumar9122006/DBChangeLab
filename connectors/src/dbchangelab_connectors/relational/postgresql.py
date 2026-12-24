@@ -97,6 +97,11 @@ class PostgresConfig(ConnectionConfig):
 
 
 _CAPS = CapabilityProfile.build(
+    cap(
+        "change.parse",
+        P,
+        "Common DDL forms are read statically; other statements are reported as not analysed.",
+    ),
     cap("connection.basic", S),
     cap("connection.tls", S, "Client certificates (mTLS) are not configurable yet."),
     cap("connection.timeouts", S),

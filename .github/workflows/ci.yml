@@ -36,7 +36,18 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s
           --health-timeout 3s --health-retries 20
+      # Target of the migration-rule tests only (app.changes.behaviour against a real server).
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: rules
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot" --health-interval 5s
+          --health-timeout 3s --health-retries 40
     env:
+      DBCL_TEST_MYSQL_URL: mysql://root:root@127.0.0.1:3306/rules
       DBCL_DATABASE_URL: postgresql+asyncpg://dbchangelab:dbchangelab@localhost:5432/dbchangelab
       DBCL_TEST_DATABASE_URL: postgresql+asyncpg://dbchangelab:dbchangelab@localhost:5432/dbchangelab_test
       DBCL_TEST_REDIS_URL: redis://localhost:6379/15

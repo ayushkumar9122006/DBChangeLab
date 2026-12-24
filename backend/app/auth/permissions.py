@@ -49,6 +49,10 @@ class Permission(StrEnum):
     GRAPH_READ = "graph.read"
     # Build a dependency graph from the latest scans and snapshots.
     GRAPH_BUILD = "graph.build"
+    # Read discovered migrations and stored change impact analyses.
+    CHANGE_READ = "change.read"
+    # Run a change impact analysis (static; no database is contacted).
+    CHANGE_ANALYZE = "change.analyze"
 
 
 _VIEWER = frozenset(
@@ -59,6 +63,7 @@ _VIEWER = frozenset(
         Permission.CONNECTION_READ,
         Permission.SOURCE_READ,
         Permission.GRAPH_READ,
+        Permission.CHANGE_READ,
     }
 )
 _ANALYST = _VIEWER | {
@@ -66,6 +71,7 @@ _ANALYST = _VIEWER | {
     Permission.SCHEMA_SNAPSHOT,
     Permission.SOURCE_SCAN,
     Permission.GRAPH_BUILD,
+    Permission.CHANGE_ANALYZE,
 }
 _MAINTAINER = _ANALYST | {
     Permission.PROJECT_CREATE,

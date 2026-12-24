@@ -105,6 +105,12 @@ Behind a TLS-intercepting egress proxy, give the API and worker containers the p
 | `DBCL_GRAPH_BUILD_MAX_ATTEMPTS` | `2` | Attempts for a build whose failure is retryable. |
 | `DBCL_GRAPH_BUILD_RATE_PER_HOUR` | `60` | Manual build requests per project per hour (automatic builds are not counted). |
 
+### Change analysis
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DBCL_CHANGE_ANALYSIS_RATE_PER_HOUR` | `120` | Change analyses per project per hour. |
+
 ### Production guards
 
 With `DBCL_ENVIRONMENT=production` the backend refuses to start if `DBCL_COOKIE_SECURE=false`,
@@ -121,6 +127,7 @@ branch). The smoke test scans one with `SMOKE_GITHUB_REPO` / `SMOKE_GITHUB_REF`.
 |---|---|---|
 | `DBCL_TEST_DATABASE_URL` | `postgresql+asyncpg://dbchangelab:dbchangelab@localhost:5432/dbchangelab_test` | Database **dropped and recreated** by the test suite. Its name must end in `_test`. |
 | `DBCL_TEST_REDIS_URL` | `redis://localhost:6379/15` | Redis database used (and flushed) by Redis integration tests. |
+| `DBCL_TEST_MYSQL_URL` | unset | MySQL server for the migration rule tests, for example `mysql://root:root@127.0.0.1:3306/rules`. Unset: those cases are skipped. |
 
 ## Docker Compose (`.env`)
 

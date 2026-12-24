@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 5 (2026-12-11). Only what is listed as **done** exists and is tested.
+Last updated: Phase 6 (2026-12-24). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -9,8 +9,8 @@ Last updated: Phase 5 (2026-12-11). Only what is listed as **done** exists and i
 | 2 | Universal adapter foundation + PostgreSQL, MySQL, SQLite, MongoDB, Redis connectors | Done (approved) |
 | 3 | Discovery and schema intelligence | Done (approved) |
 | 4 | Application source analysis, GitHub integration | Done (approved; Java deferred) |
-| 5 | Application–database dependency graph | **Done, awaiting review** |
-| 6 | Migration intelligence and change impact | Not started |
+| 5 | Application–database dependency graph | Done (approved) |
+| 6 | Migration intelligence and change impact | **Done, awaiting review** |
 | 7 | Cross-version compatibility | Not started |
 | 8 | Data contracts | Not started |
 | 9 | Workload intelligence | Not started |
@@ -95,6 +95,19 @@ See [dependency-graph.md](dependency-graph.md).
 | Graph visualization (React Flow, ELK layout) | — | ✅ | ✅ component test (jsdom) |
 | Demonstration databases from the demo app's own migrations (`scripts/demo_databases.py`) | ✅ | — | ✅ used by the acceptance test |
 
+## Phase 6 capabilities
+
+See [migration-analysis.md](migration-analysis.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Migration discovery and ordering into chains, with chain problems | ✅ | ✅ | ✅ unit + demo scan |
+| Static operations from SQL, Alembic and Django migrations (analyser 0.6.0) | ✅ | ✅ | ✅ unit + golden (JavaScript builders: not analysed) |
+| Schema impact against the latest snapshot (PostgreSQL, MySQL, SQLite) | ✅ | ✅ | ✅ end to end on PostgreSQL; MySQL and SQLite rules only |
+| Lock, rewrite and refusal rules | ✅ | ✅ | ✅ verified on PostgreSQL 16, MySQL 8.0/8.4, SQLite |
+| Destructive and breaking change detection, risk level, recommendations | ✅ | ✅ | ✅ |
+| Application impact from the dependency graph, with code links | ✅ | ✅ | ✅ on the demo app |
+
 ## Not implemented yet (by design, later phases)
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
@@ -103,7 +116,8 @@ certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discover
 KEK re-wrapping, MariaDB verification, Java/Kotlin/Go/C#/Ruby/PHP source analysis, GitHub
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
-migration analysis, compatibility, data contracts, workloads, experiments, failure rehearsal,
+analysis of JavaScript migration builders and of
+MongoDB/Redis migrations, compatibility, data contracts, workloads, experiments, failure rehearsal,
 risk, verification, Change Passports, AI assistant, email invitations,
 password reset, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, cloud deployment guides.
