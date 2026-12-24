@@ -156,6 +156,13 @@ print(json.dumps({"connection_id": os.environ["CONN_ID"], "repository_id": repo[
     -d "$request" "$PROJECT_URL/change-analyses")"
   [ "$(printf '%s' "$analysis" | json '["operations"].__len__()')" -gt 0 ] || fail "no operations: $analysis"
   echo "  risk: $(printf '%s' "$analysis" | json '["risk_level"]')"
+
+  echo "compatibility: compare the scanned application with a dropped column (nothing is executed)"
+  report="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+    -d "{\"connection_id\":\"$CONN_ID\",\"sql\":\"ALTER TABLE smoke_missing DROP COLUMN x\"}" \
+    "$PROJECT_URL/compatibility-reports")"
+  [ "$(printf '%s' "$report" | json '["matrix"].__len__()')" = "2" ] || fail "report: $report"
+  [ -z "$(printf '%s' "$report" | json '["recommended"] or ""')" ] || fail "unproven change recommended: $report"
 fi
 
 echo "logout invalidates the session"

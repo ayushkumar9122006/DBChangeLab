@@ -453,6 +453,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/compatibility-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_v1_organizations__org_id__projects__project_id__compatibility_reports_get"];
+        put?: never;
+        /** Create Report */
+        post: operations["create_report_api_v1_organizations__org_id__projects__project_id__compatibility_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/compatibility-reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_organizations__org_id__projects__project_id__compatibility_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/connections": {
         parameters: {
             query?: never;
@@ -1185,6 +1220,40 @@ export interface components {
              */
             source_kind: "repository" | "sql";
         };
+        /**
+         * ApplicationIn
+         * @description One repository (deployed on its own schedule) and the scans that stand for its
+         *     versions.
+         */
+        ApplicationIn: {
+            /**
+             * New Scan Id
+             * @description Omit: not evaluated
+             */
+            new_scan_id?: string | null;
+            /**
+             * Old Scan Id
+             * @description Default: the latest scan
+             */
+            old_scan_id?: string | null;
+            /**
+             * Repository Id
+             * Format: uuid
+             */
+            repository_id: string;
+        };
+        /** ApplicationOut */
+        ApplicationOut: {
+            new: components["schemas"]["ScanVersionOut"] | null;
+            old: components["schemas"]["ScanVersionOut"];
+            /** Service */
+            service: string;
+            /**
+             * Unresolved Models
+             * @description Uses whose table is not known (dynamic names, unmapped models)
+             */
+            unresolved_models: number;
+        };
         /** AttributeChangeOut */
         AttributeChangeOut: {
             /** After */
@@ -1302,6 +1371,16 @@ export interface components {
              */
             verified_on?: string[];
         };
+        /** CellOut */
+        CellOut: {
+            /** Issues */
+            issues: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "breaks" | "risk" | "unknown" | "no_issue_found" | "not_evaluated";
+        };
         /** ChainOut */
         ChainOut: {
             /** Directory */
@@ -1324,6 +1403,28 @@ export interface components {
              * @enum {string}
              */
             status: "ran" | "partial" | "skipped";
+        };
+        /**
+         * CompatibilityRequest
+         * @description The change (as for a change analysis) and the application versions.
+         */
+        CompatibilityRequest: {
+            /**
+             * Applications
+             * @description Empty: every repository, latest scan
+             */
+            applications?: components["schemas"]["ApplicationIn"][];
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Path */
+            path?: string | null;
+            /** Repository Id */
+            repository_id?: string | null;
+            /** Sql */
+            sql?: string | null;
         };
         /** ComponentOut */
         ComponentOut: {
@@ -1871,6 +1972,46 @@ export interface components {
             /** Private */
             private: boolean;
         };
+        /** IssueOut */
+        IssueOut: {
+            /**
+             * App Version
+             * @enum {string}
+             */
+            app_version: "old" | "new";
+            /** Certainty */
+            certainty: string;
+            /** Code */
+            code: string;
+            /** Column */
+            column: string | null;
+            /** Component */
+            component: string | null;
+            /** Component Kind */
+            component_kind: string | null;
+            /** Line */
+            line: number;
+            /** Message */
+            message: string;
+            /** Path */
+            path: string;
+            /**
+             * Schema Version
+             * @enum {string}
+             */
+            schema_version: "old" | "transitional" | "new";
+            /** Service */
+            service: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "breaks" | "risk";
+            /** Table */
+            table: string;
+            /** Url */
+            url?: string | null;
+        };
         /** JobOut */
         JobOut: {
             /** Attempts */
@@ -1961,6 +2102,20 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** MatrixRowOut */
+        MatrixRowOut: {
+            /**
+             * App Version
+             * @enum {string}
+             */
+            app_version: "old" | "new";
+            /** Cells */
+            cells: {
+                [key: string]: components["schemas"]["CellOut"];
+            };
+            /** Service */
+            service: string;
         };
         /** MemberAdd */
         MemberAdd: {
@@ -2225,6 +2380,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[ReportSummaryOut] */
+        Page_ReportSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["ReportSummaryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[ScanOut] */
         Page_ScanOut_: {
             /** Items */
@@ -2366,6 +2528,90 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** ReportOut */
+        ReportOut: {
+            /** Applications */
+            applications: components["schemas"]["ApplicationOut"][];
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Content Sha256 */
+            content_sha256: string;
+            /** Contract */
+            contract: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Engine */
+            engine: string;
+            /** Existing Mismatches */
+            existing_mismatches: string[];
+            /** Expand */
+            expand: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issue Count */
+            issue_count: number;
+            /** Issues */
+            issues: components["schemas"]["IssueOut"][];
+            /** Limitations */
+            limitations: string[];
+            /** Matrix */
+            matrix: components["schemas"]["MatrixRowOut"][];
+            /** Migration Path */
+            migration_path: string | null;
+            /** Problems */
+            problems: string[];
+            /** Recommended */
+            recommended: string | null;
+            /** Scenarios */
+            scenarios: components["schemas"]["ScenarioOut"][];
+            /** Schema Versions */
+            schema_versions: components["schemas"]["SchemaVersionOut"][];
+            /** Sequence */
+            sequence: string[];
+            /** Snapshot Version */
+            snapshot_version: number;
+            /** Source Kind */
+            source_kind: string;
+        };
+        /** ReportSummaryOut */
+        ReportSummaryOut: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issue Count */
+            issue_count: number;
+            /** Migration Path */
+            migration_path: string | null;
+            /** Recommended */
+            recommended: string | null;
+            /** Source Kind */
+            source_kind: string;
+        };
         /** RepositoryCreate */
         RepositoryCreate: {
             /**
@@ -2466,6 +2712,28 @@ export interface components {
          * @enum {string}
          */
         Role: "owner" | "admin" | "maintainer" | "analyst" | "viewer";
+        /** RolloutStepOut */
+        RolloutStepOut: {
+            /**
+             * App Version
+             * @enum {string}
+             */
+            app_version: "old" | "new";
+            /** Blocking Services */
+            blocking_services: string[];
+            /** Label */
+            label: string;
+            /**
+             * Schema Version
+             * @enum {string}
+             */
+            schema_version: "old" | "transitional" | "new";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "breaks" | "risk" | "unknown" | "no_issue_found" | "not_evaluated";
+        };
         /** ScanDetailOut */
         ScanDetailOut: {
             /** Analyzer Version */
@@ -2590,6 +2858,34 @@ export interface components {
              */
             ref?: string | null;
         };
+        /** ScanVersionOut */
+        ScanVersionOut: {
+            /** Commit Sha */
+            commit_sha: string;
+            /** Ref */
+            ref: string;
+            /**
+             * Scan Id
+             * Format: uuid
+             */
+            scan_id: string;
+        };
+        /** ScenarioOut */
+        ScenarioOut: {
+            /** Background Jobs At Risk */
+            background_jobs_at_risk: string[];
+            /** Code */
+            code: string;
+            /** Steps */
+            steps: components["schemas"]["RolloutStepOut"][];
+            /** Title */
+            title: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "breaks" | "risk" | "unknown" | "no_issue_found" | "not_evaluated";
+        };
         /** SchemaObjectOut */
         SchemaObjectOut: {
             /** Children */
@@ -2623,6 +2919,16 @@ export interface components {
             statistics: {
                 [key: string]: unknown;
             };
+        };
+        /** SchemaVersionOut */
+        SchemaVersionOut: {
+            /** Description */
+            description: string;
+            /**
+             * Version
+             * @enum {string}
+             */
+            version: "old" | "transitional" | "new";
         };
         /** SnapshotOut */
         SnapshotOut: {
@@ -3934,6 +4240,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_api_v1_organizations__org_id__projects__project_id__compatibility_reports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReportSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_report_api_v1_organizations__org_id__projects__project_id__compatibility_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompatibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_organizations__org_id__projects__project_id__compatibility_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                report_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
                 };
             };
             /** @description Validation Error */

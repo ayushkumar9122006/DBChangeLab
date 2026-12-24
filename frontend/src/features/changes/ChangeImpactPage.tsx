@@ -90,7 +90,7 @@ export function ChangeImpactPage() {
 
 // ---------------------------------------------------------------- request
 
-function migrationOptions(found: RepositoryMigrations[]) {
+export function migrationOptions(found: RepositoryMigrations[]) {
   return found.flatMap((repo) =>
     repo.chains.flatMap((chain) =>
       // Newest first: the migration under review is usually the last one.

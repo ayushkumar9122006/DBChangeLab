@@ -186,7 +186,15 @@ dependencies, and gitleaks secret scanning over the git history.
   forced row-level security and a same-project trigger; the application role cannot update it.
 - **Bounded input:** proposed SQL is capped at 200 000 characters.
 
-## Known gaps (Phase 6)
+## Compatibility reports (Phase 7)
+
+- Built only from stored scans and snapshots; same permissions, rate limit and no-SQL-text rule
+  as change analysis; audited as `compatibility.analyzed`.
+- Both report tables have forced row-level security and same-project triggers, and are never
+  updated. A trigger deletes a report when any scan it used is deleted.
+- At most 10 repositories and 20 000 code uses per scan.
+
+## Known gaps (Phase 7)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

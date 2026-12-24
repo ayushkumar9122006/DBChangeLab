@@ -83,22 +83,22 @@ def repository_migrations(scan: SourceScan, repo: SourceRepository) -> Repositor
 
 
 @dataclass
-class _Migration:
+class Migration:
     operations: list[MigrationOperation]
     scan: SourceScan | None
     path: str | None
     digest: str
 
 
-async def _migration(
+async def load_migration(
     db: AsyncSession, org_id: uuid.UUID, project_id: uuid.UUID, request: AnalysisRequest
-) -> _Migration:
+) -> Migration:
     if request.sql is not None:
         script = parse_sql_script(request.sql)
         if not script.operations:
             raise InvalidInput("The text contains no SQL statements.")
         digest = hashlib.sha256(request.sql.encode()).hexdigest()
-        return _Migration(script.operations, None, None, digest)
+        return Migration(script.operations, None, None, digest)
     for scan, repo in await latest_scans(db, org_id, project_id):
         if repo.id != request.repository_id:
             continue
@@ -116,7 +116,7 @@ async def _migration(
             await _file_hash(db, scan.id, entry["path"])
             or hashlib.sha256(json.dumps(entry["operations"], sort_keys=True).encode()).hexdigest()
         )
-        return _Migration(operations, scan, entry["path"], digest)
+        return Migration(operations, scan, entry["path"], digest)
     raise NotFound("Repository not found, or it has not been scanned yet.")
 
 
@@ -154,7 +154,7 @@ async def run_analysis(
             f"Migration analysis is not available for {engine}. It covers "
             f"{', '.join(sorted(SUPPORTED_ENGINES))}."
         )
-    migration = await _migration(db, org_id, project_id, request)
+    migration = await load_migration(db, org_id, project_id, request)
 
     schema = None
     note = None

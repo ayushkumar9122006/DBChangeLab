@@ -14,6 +14,7 @@ MODEL_MODULES = (
     "app.source.models",
     "app.graph.models",
     "app.changes.models",
+    "app.compatibility.models",
 )
 
 

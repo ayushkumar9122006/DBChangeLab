@@ -583,6 +583,82 @@
         "title": "AnalysisSummaryOut",
         "type": "object"
       },
+      "ApplicationIn": {
+        "additionalProperties": false,
+        "description": "One repository (deployed on its own schedule) and the scans that stand for its\nversions.",
+        "properties": {
+          "new_scan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omit: not evaluated",
+            "title": "New Scan Id"
+          },
+          "old_scan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: the latest scan",
+            "title": "Old Scan Id"
+          },
+          "repository_id": {
+            "format": "uuid",
+            "title": "Repository Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository_id"
+        ],
+        "title": "ApplicationIn",
+        "type": "object"
+      },
+      "ApplicationOut": {
+        "properties": {
+          "new": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanVersionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "old": {
+            "$ref": "#/components/schemas/ScanVersionOut"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "unresolved_models": {
+            "description": "Uses whose table is not known (dynamic names, unmapped models)",
+            "title": "Unresolved Models",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "service",
+          "old",
+          "new",
+          "unresolved_models"
+        ],
+        "title": "ApplicationOut",
+        "type": "object"
+      },
       "AttributeChangeOut": {
         "properties": {
           "after": {
@@ -914,6 +990,31 @@
         "title": "CapabilityOut",
         "type": "object"
       },
+      "CellOut": {
+        "properties": {
+          "issues": {
+            "title": "Issues",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "breaks",
+              "risk",
+              "unknown",
+              "no_issue_found",
+              "not_evaluated"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "issues"
+        ],
+        "title": "CellOut",
+        "type": "object"
+      },
       "ChainOut": {
         "properties": {
           "directory": {
@@ -974,6 +1075,68 @@
           "reason"
         ],
         "title": "CheckOut",
+        "type": "object"
+      },
+      "CompatibilityRequest": {
+        "additionalProperties": false,
+        "description": "The change (as for a change analysis) and the application versions.",
+        "properties": {
+          "applications": {
+            "description": "Empty: every repository, latest scan",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationIn"
+            },
+            "maxItems": 10,
+            "title": "Applications",
+            "type": "array"
+          },
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "repository_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Id"
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "maxLength": 200000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql"
+          }
+        },
+        "required": [
+          "connection_id"
+        ],
+        "title": "CompatibilityRequest",
         "type": "object"
       },
       "ComponentOut": {
@@ -2314,6 +2477,124 @@
         "title": "InstallationRepoOut",
         "type": "object"
       },
+      "IssueOut": {
+        "properties": {
+          "app_version": {
+            "enum": [
+              "old",
+              "new"
+            ],
+            "title": "App Version",
+            "type": "string"
+          },
+          "certainty": {
+            "title": "Certainty",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "component": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component"
+          },
+          "component_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component Kind"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "schema_version": {
+            "enum": [
+              "old",
+              "transitional",
+              "new"
+            ],
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "breaks",
+              "risk"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "message",
+          "service",
+          "app_version",
+          "schema_version",
+          "table",
+          "column",
+          "component",
+          "component_kind",
+          "path",
+          "line",
+          "certainty"
+        ],
+        "title": "IssueOut",
+        "type": "object"
+      },
       "JobOut": {
         "properties": {
           "attempts": {
@@ -2560,6 +2841,43 @@
           "password"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "MatrixRowOut": {
+        "properties": {
+          "app_version": {
+            "enum": [
+              "old",
+              "new"
+            ],
+            "title": "App Version",
+            "type": "string"
+          },
+          "cells": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CellOut"
+            },
+            "propertyNames": {
+              "enum": [
+                "old",
+                "transitional",
+                "new"
+              ]
+            },
+            "title": "Cells",
+            "type": "object"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "app_version",
+          "cells"
+        ],
+        "title": "MatrixRowOut",
         "type": "object"
       },
       "MemberAdd": {
@@ -3375,6 +3693,34 @@
         "title": "Page[ProjectOut]",
         "type": "object"
       },
+      "Page_ReportSummaryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[ReportSummaryOut]",
+        "type": "object"
+      },
       "Page_ScanOut_": {
         "properties": {
           "items": {
@@ -3781,6 +4127,239 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "ReportOut": {
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationOut"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "contract": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Contract",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "existing_mismatches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Existing Mismatches",
+            "type": "array"
+          },
+          "expand": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Expand",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_count": {
+            "title": "Issue Count",
+            "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "matrix": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixRowOut"
+            },
+            "title": "Matrix",
+            "type": "array"
+          },
+          "migration_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration Path"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioOut"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "schema_versions": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaVersionOut"
+            },
+            "title": "Schema Versions",
+            "type": "array"
+          },
+          "sequence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sequence",
+            "type": "array"
+          },
+          "snapshot_version": {
+            "title": "Snapshot Version",
+            "type": "integer"
+          },
+          "source_kind": {
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "source_kind",
+          "migration_path",
+          "content_sha256",
+          "engine",
+          "recommended",
+          "issue_count",
+          "created_at",
+          "snapshot_version",
+          "applications",
+          "schema_versions",
+          "matrix",
+          "scenarios",
+          "issues",
+          "existing_mismatches",
+          "expand",
+          "contract",
+          "sequence",
+          "problems",
+          "limitations"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
+      "ReportSummaryOut": {
+        "properties": {
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_count": {
+            "title": "Issue Count",
+            "type": "integer"
+          },
+          "migration_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration Path"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended"
+          },
+          "source_kind": {
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "source_kind",
+          "migration_path",
+          "content_sha256",
+          "engine",
+          "recommended",
+          "issue_count",
+          "created_at"
+        ],
+        "title": "ReportSummaryOut",
+        "type": "object"
+      },
       "RepositoryCreate": {
         "properties": {
           "access": {
@@ -3989,6 +4568,58 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "RolloutStepOut": {
+        "properties": {
+          "app_version": {
+            "enum": [
+              "old",
+              "new"
+            ],
+            "title": "App Version",
+            "type": "string"
+          },
+          "blocking_services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocking Services",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "schema_version": {
+            "enum": [
+              "old",
+              "transitional",
+              "new"
+            ],
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "breaks",
+              "risk",
+              "unknown",
+              "no_issue_found",
+              "not_evaluated"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_version",
+          "schema_version",
+          "label",
+          "status",
+          "blocking_services"
+        ],
+        "title": "RolloutStepOut",
+        "type": "object"
       },
       "ScanDetailOut": {
         "properties": {
@@ -4248,6 +4879,76 @@
         "title": "ScanRequest",
         "type": "object"
       },
+      "ScanVersionOut": {
+        "properties": {
+          "commit_sha": {
+            "title": "Commit Sha",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "scan_id": {
+            "format": "uuid",
+            "title": "Scan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "ref",
+          "commit_sha"
+        ],
+        "title": "ScanVersionOut",
+        "type": "object"
+      },
+      "ScenarioOut": {
+        "properties": {
+          "background_jobs_at_risk": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Background Jobs At Risk",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RolloutStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "breaks",
+              "risk",
+              "unknown",
+              "no_issue_found",
+              "not_evaluated"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "verdict",
+          "steps",
+          "background_jobs_at_risk"
+        ],
+        "title": "ScenarioOut",
+        "type": "object"
+      },
       "SchemaObjectOut": {
         "properties": {
           "children": {
@@ -4323,6 +5024,29 @@
           "children"
         ],
         "title": "SchemaObjectOut",
+        "type": "object"
+      },
+      "SchemaVersionOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "version": {
+            "enum": [
+              "old",
+              "transitional",
+              "new"
+            ],
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "description"
+        ],
+        "title": "SchemaVersionOut",
         "type": "object"
       },
       "SnapshotOut": {
@@ -6598,6 +7322,214 @@
         "summary": "Get Analysis",
         "tags": [
           "changes"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/compatibility-reports": {
+      "get": {
+        "operationId": "list_reports_api_v1_organizations__org_id__projects__project_id__compatibility_reports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from next_cursor",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor from next_cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ReportSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Reports",
+        "tags": [
+          "compatibility"
+        ]
+      },
+      "post": {
+        "operationId": "create_report_api_v1_organizations__org_id__projects__project_id__compatibility_reports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompatibilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Report",
+        "tags": [
+          "compatibility"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/compatibility-reports/{report_id}": {
+      "get": {
+        "operationId": "get_report_api_v1_organizations__org_id__projects__project_id__compatibility_reports__report_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "compatibility"
         ]
       }
     },

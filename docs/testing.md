@@ -37,6 +37,8 @@ cd backend && uv run pytest -q -m unit
 | `test_platform.py` | Problem-details errors, request ids, security headers, health/readiness, **every route is either explicitly public or requires authentication/permission** |
 | `test_infra_integrations.py` | Redis rate limiter against real Redis; Celery task registration |
 | `test_changes.py` | Change analysis end to end on the demo app: discovery, schema and application impact, inconclusive results, permissions, isolation |
+| `test_compatibility_engine.py` | Matrix, scenario and expand-and-contract rules |
+| `test_compatibility.py` | Reports end to end on the demo app: versions, permissions, isolation, deletion with scans |
 | `test_change_behaviour.py` | Lock, rewrite and refusal rules against real PostgreSQL, SQLite and (with `DBCL_TEST_MYSQL_URL`) MySQL |
 | `test_connections.py` | Connections: encrypted secrets, validation, real connection tests, RBAC, tenancy |
 | `test_source.py` | Repository registration against GitHub, end-to-end scans of `demo/` from a GitHub archive (served by a protocol-level fake that checks JWTs, token scoping and redirects), secret files absent from every table, query text stored only on opt-in, safe archive extraction, failures, retries (including rate limits), cancellation, GitHub App linking and private repositories, permissions, tenant isolation and RLS; plus a **live** scan of this repository through the real GitHub API (`DBCL_LIVE_GITHUB=1`, run in CI) |
