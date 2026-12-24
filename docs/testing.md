@@ -39,6 +39,7 @@ cd backend && uv run pytest -q -m unit
 | `test_changes.py` | Change analysis end to end on the demo app: discovery, schema and application impact, inconclusive results, permissions, isolation |
 | `test_compatibility_engine.py` | Matrix, scenario and expand-and-contract rules |
 | `test_compatibility.py` | Reports end to end on the demo app: versions, permissions, isolation, deletion with scans |
+| `test_contracts.py` | Verdicts and comparison; contracts end to end on PostgreSQL through the worker: versions, evidence report, permissions, isolation |
 | `test_change_behaviour.py` | Lock, rewrite and refusal rules against real PostgreSQL, SQLite and (with `DBCL_TEST_MYSQL_URL`) MySQL |
 | `test_connections.py` | Connections: encrypted secrets, validation, real connection tests, RBAC, tenancy |
 | `test_source.py` | Repository registration against GitHub, end-to-end scans of `demo/` from a GitHub archive (served by a protocol-level fake that checks JWTs, token scoping and redirects), secret files absent from every table, query text stored only on opt-in, safe archive extraction, failures, retries (including rate limits), cancellation, GitHub App linking and private repositories, permissions, tenant isolation and RLS; plus a **live** scan of this repository through the real GitHub API (`DBCL_LIVE_GITHUB=1`, run in CI) |
@@ -60,6 +61,7 @@ cd backend && uv run pytest -q -m unit
   that holds no values, fingerprint stability and independence from options, snapshot
   reproducibility, diff detection of a real schema change and its revert, and progress and
   cancellation.
+  `test_contracts.py` runs every data-contract rule type on each SQL engine.
   Each test records the capabilities it proves; the evidence drives the support matrix.
 
 ```bash

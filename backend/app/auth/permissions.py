@@ -53,6 +53,12 @@ class Permission(StrEnum):
     CHANGE_READ = "change.read"
     # Run a change impact analysis (static; no database is contacted).
     CHANGE_ANALYZE = "change.analyze"
+    # Read data contracts, their history and run results (including redacted samples).
+    CONTRACT_READ = "contract.read"
+    # Define, revise and archive data contracts.
+    CONTRACT_WRITE = "contract.write"
+    # Run contracts read-only against a connection (production needs an admin).
+    CONTRACT_RUN = "contract.run"
 
 
 _VIEWER = frozenset(
@@ -64,6 +70,7 @@ _VIEWER = frozenset(
         Permission.SOURCE_READ,
         Permission.GRAPH_READ,
         Permission.CHANGE_READ,
+        Permission.CONTRACT_READ,
     }
 )
 _ANALYST = _VIEWER | {
@@ -72,6 +79,8 @@ _ANALYST = _VIEWER | {
     Permission.SOURCE_SCAN,
     Permission.GRAPH_BUILD,
     Permission.CHANGE_ANALYZE,
+    Permission.CONTRACT_WRITE,
+    Permission.CONTRACT_RUN,
 }
 _MAINTAINER = _ANALYST | {
     Permission.PROJECT_CREATE,

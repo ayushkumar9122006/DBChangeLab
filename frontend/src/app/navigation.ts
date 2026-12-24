@@ -21,7 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Dependency Graph", path: "graph" },
   { label: "Change Impact Lab", path: "change-impact" },
   { label: "Compatibility Simulator", path: "compatibility" },
-  { label: "Data Contracts", plannedPhase: 8 },
+  { label: "Data Contracts", path: "contracts" },
   { label: "Workload Intelligence", plannedPhase: 9 },
   { label: "Experiments & Benchmarks", plannedPhase: 10 },
   { label: "Failure Rehearsal", plannedPhase: 11 },

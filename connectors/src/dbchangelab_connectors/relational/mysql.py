@@ -93,6 +93,7 @@ class MySQLConfig(ConnectionConfig):
 
 
 _CAPS = CapabilityProfile.build(
+    cap("contracts.execute", S),
     cap(
         "change.parse",
         P,

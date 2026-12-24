@@ -564,6 +564,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contract-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Runs
+         * @description Before and after: the two runs may be on different connections of the same project.
+         */
+        get: operations["compare_runs_api_v1_organizations__org_id__projects__project_id__contract_comparison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contract-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_v1_organizations__org_id__projects__project_id__contract_runs_get"];
+        put?: never;
+        /**
+         * Start Run
+         * @description Start a background job that runs the contracts read-only against the connection.
+         */
+        post: operations["start_run_api_v1_organizations__org_id__projects__project_id__contract_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contract-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_v1_organizations__org_id__projects__project_id__contract_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contract-runs/{run_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_organizations__org_id__projects__project_id__contract_runs__run_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Contracts */
+        get: operations["list_contracts_api_v1_organizations__org_id__projects__project_id__contracts_get"];
+        put?: never;
+        /** Create Contract */
+        post: operations["create_contract_api_v1_organizations__org_id__projects__project_id__contracts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contracts/{contract_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contract */
+        get: operations["get_contract_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Archive Contract
+         * @description Archive: the contract stops running; its versions and past results are kept.
+         */
+        delete: operations["archive_contract_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contracts/{contract_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Version */
+        post: operations["add_version_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/graphs": {
         parameters: {
             query?: never;
@@ -1089,6 +1220,20 @@ export interface components {
              */
             verified_versions: string[];
         };
+        /** AllowedValues */
+        AllowedValues: {
+            /** Column */
+            column: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "allowed_values";
+            /** Values */
+            values: (boolean | number | string)[];
+            /** Where */
+            where?: components["schemas"]["Condition"][];
+        };
         /** AnalysisOut */
         AnalysisOut: {
             /** Analysis Version */
@@ -1405,6 +1550,54 @@ export interface components {
             status: "ran" | "partial" | "skipped";
         };
         /**
+         * Compare
+         * @description A business invariant between two columns of a row, e.g. updated_at >= created_at.
+         */
+        Compare: {
+            /** Column */
+            column: string;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "eq" | "ne" | "lt" | "le" | "gt" | "ge";
+            /** Other */
+            other: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "compare";
+            /** Where */
+            where?: components["schemas"]["Condition"][];
+        };
+        /** ComparedOut */
+        ComparedOut: {
+            base: components["schemas"]["ResultOut"] | null;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "newly_violated" | "fixed" | "worse" | "better" | "still_violated" | "value_changed" | "unchanged" | "not_comparable";
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            head: components["schemas"]["ResultOut"] | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+        };
+        /** ComparisonOut */
+        ComparisonOut: {
+            base: components["schemas"]["RunSummaryOut"];
+            head: components["schemas"]["RunSummaryOut"];
+            /** Items */
+            items: components["schemas"]["ComparedOut"][];
+        };
+        /**
          * CompatibilityRequest
          * @description The change (as for a change analysis) and the application versions.
          */
@@ -1453,6 +1646,15 @@ export interface components {
             location: components["schemas"]["LocationOut"];
             /** Name */
             name: string;
+        };
+        /** Condition */
+        Condition: {
+            /** Column */
+            column: string;
+            /** Op */
+            op: ("eq" | "ne" | "lt" | "le" | "gt" | "ge") | ("in" | "is_null" | "not_null");
+            /** Value */
+            value?: boolean | number | string | (boolean | number | string)[] | null;
         };
         /** ConnectionCreate */
         ConnectionCreate: {
@@ -1574,6 +1776,61 @@ export interface components {
             secrets?: {
                 [key: string]: string | null;
             } | null;
+        };
+        /** ContractDetailOut */
+        ContractDetailOut: {
+            /** Archived */
+            archived: boolean;
+            current: components["schemas"]["VersionOut"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Table */
+            table: string;
+            /** Versions */
+            versions: components["schemas"]["VersionOut"][];
+        };
+        /** ContractIn */
+        ContractIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Rule */
+            rule: components["schemas"]["NotNull"] | components["schemas"]["Unique"] | components["schemas"]["Range"] | components["schemas"]["AllowedValues"] | components["schemas"]["RequiredWhen"] | components["schemas"]["Reference"] | components["schemas"]["Compare"] | components["schemas"]["Metric"];
+            /**
+             * Severity
+             * @default high
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            /**
+             * Table
+             * @description table or schema.table, exact case
+             */
+            table: string;
+        };
+        /** ContractOut */
+        ContractOut: {
+            /** Archived */
+            archived: boolean;
+            current: components["schemas"]["VersionOut"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Table */
+            table: string;
         };
         /** DiffOut */
         DiffOut: {
@@ -2155,6 +2412,26 @@ export interface components {
         MemberUpdate: {
             role: components["schemas"]["Role"];
         };
+        /**
+         * Metric
+         * @description A measured value to compare before and after a change; it never fails by itself.
+         */
+        Metric: {
+            /** Column */
+            column?: string | null;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "count" | "count_distinct" | "sum" | "min" | "max";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "metric";
+            /** Where */
+            where?: components["schemas"]["Condition"][];
+        };
         /** MigrationOut */
         MigrationOut: {
             /** Head */
@@ -2260,6 +2537,18 @@ export interface components {
             items: components["schemas"]["NodeOut"][];
             /** Total */
             total: number;
+        };
+        /** NotNull */
+        NotNull: {
+            /** Columns */
+            columns: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "not_null";
+            /** Where */
+            where?: components["schemas"]["Condition"][];
         };
         /** ObjectChangeOut */
         ObjectChangeOut: {
@@ -2387,6 +2676,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[RunSummaryOut] */
+        Page_RunSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["RunSummaryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[ScanOut] */
         Page_ScanOut_: {
             /** Items */
@@ -2416,7 +2712,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run";
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -2496,6 +2792,22 @@ export interface components {
             /** Url */
             url: string | null;
         };
+        /** Range */
+        Range: {
+            /** Column */
+            column: string;
+            /** Maximum */
+            maximum?: number | string | null;
+            /** Minimum */
+            minimum?: number | string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "range";
+            /** Where */
+            where?: components["schemas"]["Condition"][];
+        };
         /** ReachedOut */
         ReachedOut: {
             /**
@@ -2515,6 +2827,22 @@ export interface components {
             node: components["schemas"]["NodeOut"];
             /** Path */
             path: components["schemas"]["StepOut"][];
+        };
+        /** Reference */
+        Reference: {
+            /** Columns */
+            columns: string[];
+            /** Ref Columns */
+            ref_columns: string[];
+            /** Ref Table */
+            ref_table: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "reference";
+            /** Where */
+            where?: components["schemas"]["Condition"][];
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -2707,6 +3035,61 @@ export interface components {
             /** Store Query Text */
             store_query_text?: boolean | null;
         };
+        /** RequiredWhen */
+        RequiredWhen: {
+            /** Columns */
+            columns: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "required_when";
+            when: components["schemas"]["Condition"];
+            /** Where */
+            where?: components["schemas"]["Condition"][];
+        };
+        /** ResultOut */
+        ResultOut: {
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Error */
+            error: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "passed" | "violated" | "measured" | "error";
+            /** Rule */
+            rule: {
+                [key: string]: unknown;
+            };
+            /** Samples */
+            samples: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            /** Statement */
+            statement: string | null;
+            /** Table */
+            table: string;
+            /** Total */
+            total: number | null;
+            /** Value */
+            value: string | null;
+            /** Version */
+            version: number;
+            /** Violations */
+            violations: number | null;
+        };
         /**
          * Role
          * @enum {string}
@@ -2733,6 +3116,99 @@ export interface components {
              * @enum {string}
              */
             status: "breaks" | "risk" | "unknown" | "no_issue_found" | "not_evaluated";
+        };
+        /** RunOut */
+        RunOut: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Results */
+            results: components["schemas"]["ResultOut"][];
+            /** Server Version */
+            server_version: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "pass" | "warning" | "block" | "inconclusive";
+        };
+        /** RunRequest */
+        RunRequest: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Contract Ids
+             * @description Empty: every active contract
+             */
+            contract_ids?: string[];
+            /**
+             * Label
+             * @description For example 'before migration'
+             * @default
+             */
+            label: string;
+            /**
+             * Samples
+             * @description Store redacted sample rows of violations
+             * @default true
+             */
+            samples: boolean;
+        };
+        /** RunSummaryOut */
+        RunSummaryOut: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Server Version */
+            server_version: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "pass" | "warning" | "block" | "inconclusive";
         };
         /** ScanDetailOut */
         ScanDetailOut: {
@@ -3174,6 +3650,18 @@ export interface components {
             /** Truncated */
             truncated: boolean;
         };
+        /** Unique */
+        Unique: {
+            /** Columns */
+            columns: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "unique";
+            /** Where */
+            where?: components["schemas"]["Condition"][];
+        };
         /** UnsavedConnectionTest */
         UnsavedConnectionTest: {
             /** Adapter Id */
@@ -3216,6 +3704,43 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VersionIn */
+        VersionIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Rule */
+            rule: components["schemas"]["NotNull"] | components["schemas"]["Unique"] | components["schemas"]["Range"] | components["schemas"]["AllowedValues"] | components["schemas"]["RequiredWhen"] | components["schemas"]["Reference"] | components["schemas"]["Compare"] | components["schemas"]["Metric"];
+            /**
+             * Severity
+             * @default high
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+        };
+        /** VersionOut */
+        VersionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Rule */
+            rule: {
+                [key: string]: unknown;
+            };
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            /** Version */
+            version: number;
         };
     };
     responses: never;
@@ -4588,6 +5113,348 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_runs_api_v1_organizations__org_id__projects__project_id__contract_comparison_get: {
+        parameters: {
+            query: {
+                base: string;
+                head: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_organizations__org_id__projects__project_id__contract_runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RunSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_run_api_v1_organizations__org_id__projects__project_id__contract_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_organizations__org_id__projects__project_id__contract_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                run_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_organizations__org_id__projects__project_id__contract_runs__run_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                run_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contracts_api_v1_organizations__org_id__projects__project_id__contracts_get: {
+        parameters: {
+            query?: {
+                archived?: boolean;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_contract_api_v1_organizations__org_id__projects__project_id__contracts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_contract_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                contract_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_contract_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                contract_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_version_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                contract_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDetailOut"];
                 };
             };
             /** @description Validation Error */

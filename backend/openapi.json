@@ -188,6 +188,59 @@
         "title": "AdapterOut",
         "type": "object"
       },
+      "AllowedValues": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "type": {
+            "const": "allowed_values",
+            "title": "Type",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          },
+          "where": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 8,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "column",
+          "values"
+        ],
+        "title": "AllowedValues",
+        "type": "object"
+      },
       "AnalysisOut": {
         "properties": {
           "analysis_version": {
@@ -1077,6 +1130,149 @@
         "title": "CheckOut",
         "type": "object"
       },
+      "Compare": {
+        "additionalProperties": false,
+        "description": "A business invariant between two columns of a row, e.g. updated_at >= created_at.",
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "eq",
+              "ne",
+              "lt",
+              "le",
+              "gt",
+              "ge"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "other": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Other",
+            "type": "string"
+          },
+          "type": {
+            "const": "compare",
+            "title": "Type",
+            "type": "string"
+          },
+          "where": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 8,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "column",
+          "op",
+          "other"
+        ],
+        "title": "Compare",
+        "type": "object"
+      },
+      "ComparedOut": {
+        "properties": {
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change": {
+            "enum": [
+              "newly_violated",
+              "fixed",
+              "worse",
+              "better",
+              "still_violated",
+              "value_changed",
+              "unchanged",
+              "not_comparable"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "contract_id": {
+            "format": "uuid",
+            "title": "Contract Id",
+            "type": "string"
+          },
+          "head": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "contract_id",
+          "name",
+          "change",
+          "note",
+          "base",
+          "head"
+        ],
+        "title": "ComparedOut",
+        "type": "object"
+      },
+      "ComparisonOut": {
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/RunSummaryOut"
+          },
+          "head": {
+            "$ref": "#/components/schemas/RunSummaryOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "base",
+          "head",
+          "items"
+        ],
+        "title": "ComparisonOut",
+        "type": "object"
+      },
       "CompatibilityRequest": {
         "additionalProperties": false,
         "description": "The change (as for a change analysis) and the application versions.",
@@ -1191,6 +1387,86 @@
           "attributes"
         ],
         "title": "ComponentOut",
+        "type": "object"
+      },
+      "Condition": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "op": {
+            "anyOf": [
+              {
+                "enum": [
+                  "eq",
+                  "ne",
+                  "lt",
+                  "le",
+                  "gt",
+                  "ge"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "in",
+                  "is_null",
+                  "not_null"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Op"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "column",
+          "op"
+        ],
+        "title": "Condition",
         "type": "object"
       },
       "ConnectionCreate": {
@@ -1494,6 +1770,163 @@
           }
         },
         "title": "ConnectionUpdate",
+        "type": "object"
+      },
+      "ContractDetailOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "current": {
+            "$ref": "#/components/schemas/VersionOut"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionOut"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "table",
+          "archived",
+          "current",
+          "versions"
+        ],
+        "title": "ContractDetailOut",
+        "type": "object"
+      },
+      "ContractIn": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rule": {
+            "discriminator": {
+              "mapping": {
+                "allowed_values": "#/components/schemas/AllowedValues",
+                "compare": "#/components/schemas/Compare",
+                "metric": "#/components/schemas/Metric",
+                "not_null": "#/components/schemas/NotNull",
+                "range": "#/components/schemas/Range",
+                "reference": "#/components/schemas/Reference",
+                "required_when": "#/components/schemas/RequiredWhen",
+                "unique": "#/components/schemas/Unique"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NotNull"
+              },
+              {
+                "$ref": "#/components/schemas/Unique"
+              },
+              {
+                "$ref": "#/components/schemas/Range"
+              },
+              {
+                "$ref": "#/components/schemas/AllowedValues"
+              },
+              {
+                "$ref": "#/components/schemas/RequiredWhen"
+              },
+              {
+                "$ref": "#/components/schemas/Reference"
+              },
+              {
+                "$ref": "#/components/schemas/Compare"
+              },
+              {
+                "$ref": "#/components/schemas/Metric"
+              }
+            ],
+            "title": "Rule"
+          },
+          "severity": {
+            "default": "high",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "table": {
+            "description": "table or schema.table, exact case",
+            "pattern": "^[^\\x00\\\\.]{1,128}(\\.[^\\x00\\\\.]{1,128})?$",
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule",
+          "name",
+          "table"
+        ],
+        "title": "ContractIn",
+        "type": "object"
+      },
+      "ContractOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "current": {
+            "$ref": "#/components/schemas/VersionOut"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "table",
+          "archived",
+          "current"
+        ],
+        "title": "ContractOut",
         "type": "object"
       },
       "DiffOut": {
@@ -2951,6 +3384,55 @@
         "title": "MemberUpdate",
         "type": "object"
       },
+      "Metric": {
+        "additionalProperties": false,
+        "description": "A measured value to compare before and after a change; it never fails by itself.",
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "measure": {
+            "enum": [
+              "count",
+              "count_distinct",
+              "sum",
+              "min",
+              "max"
+            ],
+            "title": "Measure",
+            "type": "string"
+          },
+          "type": {
+            "const": "metric",
+            "title": "Type",
+            "type": "string"
+          },
+          "where": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 8,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "measure"
+        ],
+        "title": "Metric",
+        "type": "object"
+      },
       "MigrationOut": {
         "properties": {
           "head": {
@@ -3237,6 +3719,41 @@
           "total"
         ],
         "title": "NodePageOut",
+        "type": "object"
+      },
+      "NotNull": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "type": {
+            "const": "not_null",
+            "title": "Type",
+            "type": "string"
+          },
+          "where": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 8,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "columns"
+        ],
+        "title": "NotNull",
         "type": "object"
       },
       "ObjectChangeOut": {
@@ -3721,6 +4238,34 @@
         "title": "Page[ReportSummaryOut]",
         "type": "object"
       },
+      "Page_RunSummaryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[RunSummaryOut]",
+        "type": "object"
+      },
       "Page_ScanOut_": {
         "properties": {
           "items": {
@@ -3847,7 +4392,10 @@
           "graph.read",
           "graph.build",
           "change.read",
-          "change.analyze"
+          "change.analyze",
+          "contract.read",
+          "contract.write",
+          "contract.run"
         ],
         "title": "Permission",
         "type": "string"
@@ -4047,6 +4595,70 @@
         "title": "QueryOut",
         "type": "object"
       },
+      "Range": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "type": {
+            "const": "range",
+            "title": "Type",
+            "type": "string"
+          },
+          "where": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 8,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "column"
+        ],
+        "title": "Range",
+        "type": "object"
+      },
       "ReachedOut": {
         "properties": {
           "category": {
@@ -4097,6 +4709,60 @@
           "path"
         ],
         "title": "ReachedOut",
+        "type": "object"
+      },
+      "Reference": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "ref_columns": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Ref Columns",
+            "type": "array"
+          },
+          "ref_table": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Ref Table",
+            "type": "string"
+          },
+          "type": {
+            "const": "reference",
+            "title": "Type",
+            "type": "string"
+          },
+          "where": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 8,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "columns",
+          "ref_table",
+          "ref_columns"
+        ],
+        "title": "Reference",
         "type": "object"
       },
       "RegisterRequest": {
@@ -4558,6 +5224,171 @@
         "title": "RepositoryUpdate",
         "type": "object"
       },
+      "RequiredWhen": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "type": {
+            "const": "required_when",
+            "title": "Type",
+            "type": "string"
+          },
+          "when": {
+            "$ref": "#/components/schemas/Condition"
+          },
+          "where": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 8,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "when",
+          "columns"
+        ],
+        "title": "RequiredWhen",
+        "type": "object"
+      },
+      "ResultOut": {
+        "properties": {
+          "contract_id": {
+            "format": "uuid",
+            "title": "Contract Id",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "violated",
+              "measured",
+              "error"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "rule": {
+            "additionalProperties": true,
+            "title": "Rule",
+            "type": "object"
+          },
+          "samples": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Samples",
+            "type": "array"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "violations": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Violations"
+          }
+        },
+        "required": [
+          "contract_id",
+          "name",
+          "version",
+          "severity",
+          "table",
+          "rule",
+          "outcome",
+          "total",
+          "violations",
+          "value",
+          "samples",
+          "statement",
+          "error"
+        ],
+        "title": "ResultOut",
+        "type": "object"
+      },
       "Role": {
         "enum": [
           "owner",
@@ -4619,6 +5450,172 @@
           "blocking_services"
         ],
         "title": "RolloutStepOut",
+        "type": "object"
+      },
+      "RunOut": {
+        "properties": {
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ResultOut"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "server_version": {
+            "title": "Server Version",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "warning",
+              "block",
+              "inconclusive"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "label",
+          "engine",
+          "server_version",
+          "verdict",
+          "counts",
+          "created_at",
+          "results"
+        ],
+        "title": "RunOut",
+        "type": "object"
+      },
+      "RunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "contract_ids": {
+            "description": "Empty: every active contract",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Contract Ids",
+            "type": "array"
+          },
+          "label": {
+            "default": "",
+            "description": "For example 'before migration'",
+            "maxLength": 128,
+            "title": "Label",
+            "type": "string"
+          },
+          "samples": {
+            "default": true,
+            "description": "Store redacted sample rows of violations",
+            "title": "Samples",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "connection_id"
+        ],
+        "title": "RunRequest",
+        "type": "object"
+      },
+      "RunSummaryOut": {
+        "properties": {
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "server_version": {
+            "title": "Server Version",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "warning",
+              "block",
+              "inconclusive"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "label",
+          "engine",
+          "server_version",
+          "verdict",
+          "counts",
+          "created_at"
+        ],
+        "title": "RunSummaryOut",
         "type": "object"
       },
       "ScanDetailOut": {
@@ -5572,6 +6569,41 @@
         "title": "TraversalOut",
         "type": "object"
       },
+      "Unique": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "type": {
+            "const": "unique",
+            "title": "Type",
+            "type": "string"
+          },
+          "where": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "maxItems": 8,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "columns"
+        ],
+        "title": "Unique",
+        "type": "object"
+      },
       "UnsavedConnectionTest": {
         "properties": {
           "adapter_id": {
@@ -5668,6 +6700,116 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VersionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "rule": {
+            "discriminator": {
+              "mapping": {
+                "allowed_values": "#/components/schemas/AllowedValues",
+                "compare": "#/components/schemas/Compare",
+                "metric": "#/components/schemas/Metric",
+                "not_null": "#/components/schemas/NotNull",
+                "range": "#/components/schemas/Range",
+                "reference": "#/components/schemas/Reference",
+                "required_when": "#/components/schemas/RequiredWhen",
+                "unique": "#/components/schemas/Unique"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NotNull"
+              },
+              {
+                "$ref": "#/components/schemas/Unique"
+              },
+              {
+                "$ref": "#/components/schemas/Range"
+              },
+              {
+                "$ref": "#/components/schemas/AllowedValues"
+              },
+              {
+                "$ref": "#/components/schemas/RequiredWhen"
+              },
+              {
+                "$ref": "#/components/schemas/Reference"
+              },
+              {
+                "$ref": "#/components/schemas/Compare"
+              },
+              {
+                "$ref": "#/components/schemas/Metric"
+              }
+            ],
+            "title": "Rule"
+          },
+          "severity": {
+            "default": "high",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "title": "VersionIn",
+        "type": "object"
+      },
+      "VersionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "rule": {
+            "additionalProperties": true,
+            "title": "Rule",
+            "type": "object"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "severity",
+          "description",
+          "rule",
+          "created_at"
+        ],
+        "title": "VersionOut",
         "type": "object"
       }
     }
@@ -8007,6 +9149,664 @@
         "summary": "Test Saved Connection",
         "tags": [
           "connections"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contract-comparison": {
+      "get": {
+        "description": "Before and after: the two runs may be on different connections of the same project.",
+        "operationId": "compare_runs_api_v1_organizations__org_id__projects__project_id__contract_comparison_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "base",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Base",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "head",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Head",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Runs",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contract-runs": {
+      "get": {
+        "operationId": "list_runs_api_v1_organizations__org_id__projects__project_id__contract_runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from next_cursor",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor from next_cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RunSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Runs",
+        "tags": [
+          "contracts"
+        ]
+      },
+      "post": {
+        "description": "Start a background job that runs the contracts read-only against the connection.",
+        "operationId": "start_run_api_v1_organizations__org_id__projects__project_id__contract_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Run",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contract-runs/{run_id}": {
+      "get": {
+        "operationId": "get_run_api_v1_organizations__org_id__projects__project_id__contract_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contract-runs/{run_id}/report": {
+      "get": {
+        "operationId": "get_report_api_v1_organizations__org_id__projects__project_id__contract_runs__run_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contracts": {
+      "get": {
+        "operationId": "list_contracts_api_v1_organizations__org_id__projects__project_id__contracts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Archived",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ContractOut"
+                  },
+                  "title": "Response List Contracts Api V1 Organizations  Org Id  Projects  Project Id  Contracts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Contracts",
+        "tags": [
+          "contracts"
+        ]
+      },
+      "post": {
+        "operationId": "create_contract_api_v1_organizations__org_id__projects__project_id__contracts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Contract",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contracts/{contract_id}": {
+      "delete": {
+        "description": "Archive: the contract stops running; its versions and past results are kept.",
+        "operationId": "archive_contract_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contract_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Contract Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Archive Contract",
+        "tags": [
+          "contracts"
+        ]
+      },
+      "get": {
+        "operationId": "get_contract_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contract_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Contract Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Contract",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/contracts/{contract_id}/versions": {
+      "post": {
+        "operationId": "add_version_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contract_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Contract Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Version",
+        "tags": [
+          "contracts"
         ]
       }
     },

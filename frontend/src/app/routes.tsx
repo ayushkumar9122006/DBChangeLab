@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from "react-router";
 import { ChangeImpactPage } from "../features/changes/ChangeImpactPage";
 import { CompatibilityPage } from "../features/compatibility/CompatibilityPage";
+import { ContractsPage } from "../features/contracts/ContractsPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { RequireAuth } from "../features/auth/RequireAuth";
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
           { path: "graph", element: <GraphPage /> },
           { path: "change-impact", element: <ChangeImpactPage /> },
           { path: "compatibility", element: <CompatibilityPage /> },
+          { path: "contracts", element: <ContractsPage /> },
           { path: "github", element: <GithubPage /> },
           {
             path: "settings",

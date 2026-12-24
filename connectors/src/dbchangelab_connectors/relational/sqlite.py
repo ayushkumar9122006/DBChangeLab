@@ -64,6 +64,7 @@ class SQLiteConfig(ConnectionConfig):
 
 
 _CAPS = CapabilityProfile.build(
+    cap("contracts.execute", S),
     cap(
         "change.parse",
         P,

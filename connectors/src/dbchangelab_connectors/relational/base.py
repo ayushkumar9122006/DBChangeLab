@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from abc import abstractmethod
+from collections.abc import Sequence
 from typing import Any
 
 from dbchangelab_connectors.sdk.adapter import QueryResult, Session
+from dbchangelab_connectors.sdk.contracts import CheckResult, evaluate_rule
 from dbchangelab_connectors.sdk.sql_guard import assert_read_only_sql
 
 DEFAULT_MAX_ROWS = 1000
@@ -28,6 +30,16 @@ class SqlSession(Session):
         assert_read_only_sql(sql, self.dialect)
         max_rows = max(1, min(max_rows, HARD_MAX_ROWS))
         return self._run_read(sql, params, max_rows)
+
+    def check_contract(
+        self,
+        table: str,
+        rule: Any,
+        *,
+        sample_limit: int = 5,
+        identify: Sequence[str] = (),
+    ) -> CheckResult:
+        return evaluate_rule(self, table, rule, sample_limit=sample_limit, identify=identify)
 
     @abstractmethod
     def _run_read(self, sql: str, params: Any, max_rows: int) -> QueryResult:

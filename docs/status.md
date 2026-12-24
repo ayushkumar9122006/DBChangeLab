@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 7 (2026-12-24). Only what is listed as **done** exists and is tested.
+Last updated: Phase 8 (2026-12-24). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -11,8 +11,8 @@ Last updated: Phase 7 (2026-12-24). Only what is listed as **done** exists and i
 | 4 | Application source analysis, GitHub integration | Done (approved; Java deferred) |
 | 5 | Application–database dependency graph | Done (approved) |
 | 6 | Migration intelligence and change impact | Done (approved) |
-| 7 | Cross-version compatibility | **Done, awaiting review** |
-| 8 | Data contracts | Not started |
+| 7 | Cross-version compatibility | Done (approved) |
+| 8 | Data contracts | **Done, awaiting review** |
 | 9 | Workload intelligence | Not started |
 | 10 | Experiments and benchmarks | Not started |
 | 11 | Failure rehearsal and recovery | Not started |
@@ -120,6 +120,18 @@ See [compatibility.md](compatibility.md).
 | Expand-and-contract sequence, evaluated | ✅ | ✅ | ✅ unit |
 | MySQL and SQLite reports | ✅ | ✅ | ⚠️ no end-to-end test |
 
+## Phase 8 capabilities
+
+See [data-contracts.md](data-contracts.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Declarative contracts, immutable versions, archive, history | ✅ | ✅ | ✅ |
+| Read-only execution on PostgreSQL, MySQL, SQLite | ✅ | ✅ | ✅ conformance; end to end on PostgreSQL only |
+| Violation counts, redacted samples, severity, verdict | ✅ | ✅ | ✅ |
+| Before-and-after comparison | ✅ | ✅ | ✅ |
+| Evidence report (Markdown) | ✅ | ✅ | ✅ |
+
 ## Not implemented yet (by design, later phases)
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
@@ -129,7 +141,7 @@ KEK re-wrapping, MariaDB verification, Java/Kotlin/Go/C#/Ruby/PHP source analysi
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
 analysis of JavaScript migration builders and of
-MongoDB/Redis migrations, compatibility for document and key-value databases, data contracts, workloads, experiments, failure rehearsal,
+MongoDB/Redis migrations, compatibility and data contracts for document and key-value databases, workloads, experiments, failure rehearsal,
 risk, verification, Change Passports, AI assistant, email invitations,
 password reset, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, cloud deployment guides.

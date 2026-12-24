@@ -8,13 +8,14 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 7 (cross-version compatibility) complete, awaiting review.**
+> **Status: Phase 8 (data contracts) complete, awaiting review.**
 > Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
 > JavaScript and TypeScript code from GitHub can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.
 > Migrations can be analysed statically for their impact and for compatibility across
-> application versions. Data contracts, experiments and the later features are not implemented yet.
+> application versions, and data contracts can be run against the three SQL engines.
+> Experiments and the later features are not implemented yet.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
 
@@ -56,6 +57,9 @@ analytical, graph and time-series), without forcing them into a single relationa
 - Cross-version compatibility: running and new application versions against the current,
   expanded and migrated schema, with rollout scenarios and an expand-and-contract sequence. See
   [docs/compatibility.md](docs/compatibility.md).
+- Data contracts: versioned rules on the data, run read-only, with violation counts, redacted
+  samples, before-and-after comparison and an evidence report. See
+  [docs/data-contracts.md](docs/data-contracts.md).
 - A React web app for all of the above. Sections that are not built yet are shown as *planned*,
   with the roadmap phase that delivers them.
 - Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 500 automated tests
@@ -109,6 +113,7 @@ Deployment manifests arrive in later phases; they are not created as empty place
 - [Dependency graph](docs/dependency-graph.md)
 - [Migration intelligence and change impact](docs/migration-analysis.md)
 - [Cross-version compatibility](docs/compatibility.md)
+- [Data contracts](docs/data-contracts.md)
 - [Phase reports](docs/reports/)
 - [Contributing](CONTRIBUTING.md)
 

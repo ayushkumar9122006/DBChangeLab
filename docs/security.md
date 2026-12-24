@@ -194,7 +194,18 @@ dependencies, and gitleaks secret scanning over the git history.
   updated. A trigger deletes a report when any scan it used is deleted.
 - At most 10 repositories and 20 000 code uses per scan.
 
-## Known gaps (Phase 7)
+## Data contracts (Phase 8)
+
+- No free-form SQL: statements are generated from typed rules and run in read-only sessions.
+- Samples are redacted in the connector before they leave it; samples can be switched off per
+  run. Numbers, dates and UUIDs are kept and can still be personal data.
+- Rule values are stored as the user wrote them; do not put secrets in a rule.
+- Database error messages have quoted text removed.
+- Production connections need an administrator; runs are rate limited and audited.
+- Contract tables have forced row-level security and same-organization insert triggers;
+  versions and runs cannot be updated by the application role.
+
+## Known gaps (Phase 8)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

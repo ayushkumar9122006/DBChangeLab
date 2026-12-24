@@ -54,7 +54,7 @@ def validate_adapter(entry_name: str, adapter: Adapter) -> None:
 
 # Feature capabilities that exist in the SDK today. Planned features cannot be declared
 # (the registry refuses), so the UI can never offer something that does not exist.
-IMPLEMENTED_FEATURES: frozenset[str] = frozenset()
+IMPLEMENTED_FEATURES: frozenset[str] = frozenset({"contracts.execute"})
 
 
 class AdapterRegistry:

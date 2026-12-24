@@ -165,6 +165,22 @@ print(json.dumps({"connection_id": os.environ["CONN_ID"], "repository_id": repo[
   [ -z "$(printf '%s' "$report" | json '["recommended"] or ""')" ] || fail "unproven change recommended: $report"
 fi
 
+echo "data contract: run a real read-only check through the background worker"
+PROJECT_API="$BASE/api/v1/organizations/$ORG_ID/projects/$PROJECT_ID"
+curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+  -d '{"name":"database names are unique","table":"pg_catalog.pg_database","rule":{"type":"unique","columns":["datname"]}}' \
+  "$PROJECT_API/contracts" >/dev/null
+JOB_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+  -d "{\"connection_id\":\"$CONN_ID\"}" "$PROJECT_API/contract-runs" | json '["id"]')"
+for _ in $(seq 1 60); do
+  job="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/jobs/$JOB_ID")"
+  status="$(printf '%s' "$job" | json '["status"]')"
+  case "$status" in succeeded|failed|cancelled) break ;; esac
+  sleep 1
+done
+[ "$status" = "succeeded" ] || fail "contract run: $job"
+[ "$(printf '%s' "$job" | json '["result"]["verdict"]')" = "pass" ] || fail "contract verdict: $job"
+
 echo "logout invalidates the session"
 curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -X POST "$BASE/api/v1/auth/logout" >/dev/null
 code="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/api/v1/auth/me")"

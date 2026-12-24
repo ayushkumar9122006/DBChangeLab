@@ -31,3 +31,4 @@ New decisions get the next number; superseded records are kept and marked.
 | [0024](0024-graph-certainty-and-confidence.md) | Graph certainty and confidence |
 | [0025](0025-static-change-analysis.md) | Static migration analysis |
 | [0026](0026-compatibility-model.md) | Cross-version compatibility model |
+| [0027](0027-declarative-data-contracts.md) | Declarative data contracts |
