@@ -72,8 +72,11 @@ Workload intelligence: query plan and workload evidence from the supported engin
 
 ## 10. CI
 
-GitHub Actions run 51664664897 on commit `76f40b2`: every job passed **except the Compose smoke
-test**. The API answered 503 when the test registered this repository through the anonymous
-GitHub API (likely the rate limit of the shared runner address, as once in Phase 7). The job
-stopped there, so its contract step did not run in CI; it passed locally. This report commit
-starts a new run.
+GitHub Actions run 51665947726 on commit `27f499a`: **all jobs passed**, including the Compose
+smoke test with the contract run and the real GitHub scan. Backend: 209 passed, 1 skipped.
+
+The two earlier runs (51664664897 on `76f40b2`, 51665294050 on `4c5480f`) failed only in the
+smoke test: the API answered 503 when the test registered this repository through the anonymous
+GitHub API, likely the rate limit of the shared runner address (not confirmed; the API log does
+not include the cause). The contract step now runs before the GitHub steps. That dependency
+still makes the smoke test flaky.
