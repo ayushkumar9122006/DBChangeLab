@@ -47,7 +47,7 @@ reader; unknown input stays visible; proposed SQL text is not stored; synchronou
 | of which engine rules | 62 cases. MySQL cases also passed on 8.0. |
 | Migration 0007 | upgrade → downgrade → upgrade → `alembic check`: no drift. |
 | Frontend | 47 passed (3 new); typecheck, lint and build OK. |
-| Compose smoke test | OK, including analysis of proposed SQL. The repository-migration step was **skipped** locally (no `SMOKE_GITHUB_REPO`); see section 10. |
+| Compose smoke test | OK, including analysis of proposed SQL. The repository-migration step was **skipped** locally (no `SMOKE_GITHUB_REPO`); it ran in CI (section 10). |
 | Browser walkthrough | Real stack and a real PostgreSQL snapshot of the demo database (demonstration data). Four proposed statements gave seven findings, with application impact shown as skipped (no source scan) and the result as inconclusive. Code-side impact was not walked through in the browser; `test_changes.py` covers it. |
 
 Writing the engine tests corrected two assumptions: PostgreSQL `TRUNCATE` moves the scan
@@ -88,4 +88,11 @@ expand-and-contract sequences.
 
 ## 10. CI
 
-Recorded after the push.
+GitHub Actions run 51657001828 on commit `d2106f2`: **all 10 jobs passed**, including connector
+conformance against real databases and the Compose smoke test. That test scanned this repository
+through GitHub (405 findings), built a graph (386 nodes), analysed proposed SQL and analysed a
+migration found by the scan.
+
+The first run (51656652725, commit `05aa996`) **failed**: one string in the connectors package
+was not formatted (`ruff format --check` had not been run there locally). Conformance and smoke
+were skipped in that run. `d2106f2` fixes it.
