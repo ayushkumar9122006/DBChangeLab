@@ -90,3 +90,53 @@ describe("experiments", () => {
     expect(screen.queryByRole("button", { name: "Run experiment" })).toBeNull();
   });
 });
+
+const rehearsal = {
+  ...summary,
+  label: "lost connection",
+  sandbox_name: "dbcl_exp_y",
+  spec: { change: "DROP INDEX i", failure: "interruption", after_statement: 1, transactional: false, recovery: "rerun" },
+  result: {
+    isolation: "disposable database", engine: "postgresql", version: "16.4", outcome: "recovery_failed",
+    broken_contracts: ["customer known"], notes: [], cleaned: true,
+    phases: [{ name: "failure", steps: [], state: "partially_applied", differences: ["missing: index i"], contracts: [] }],
+  },
+};
+
+describe("failure rehearsal", () => {
+  it("sends the chosen failure and shows what was left behind", async () => {
+    const posted: unknown[] = [];
+    server.use(
+      ...signedIn(),
+      ...handlers(),
+      http.get(`${PROJECT}/rehearsals`, () =>
+        HttpResponse.json({ items: [{ ...summary, label: "lost connection" }], next_cursor: null }),
+      ),
+      http.get(`${PROJECT}/rehearsals/${ID}`, () => HttpResponse.json(rehearsal)),
+      http.post(`${PROJECT}/rehearsals`, async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json(
+          { type: "about:blank", title: "Conflict", status: 409, detail: "Already running.", code: "conflict" },
+          { status: 409 },
+        );
+      }),
+    );
+    renderAt(`/orgs/${ORG_ID}/rehearsals`);
+    const user = userEvent.setup();
+    const run = await screen.findByRole("button", { name: "Run rehearsal" });
+    await user.type(screen.getByLabelText("Change (SQL)"), "DROP INDEX i");
+    await user.selectOptions(screen.getByLabelText("Failure"), "lock_timeout");
+    await user.type(screen.getByLabelText("Locked table"), "public.orders");
+    expect(run).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: /I authorise/ }));
+    await user.click(run);
+    expect(await screen.findByText("Already running.")).toBeInTheDocument();
+    expect(posted).toEqual([
+      expect.objectContaining({ failure: "lock_timeout", lock_table: "public.orders", recovery: "rerun", authorized: true }),
+    ]);
+    await user.click(screen.getByRole("button", { name: "lost connection" }));
+    const view = await screen.findByRole("region", { name: "Rehearsal result" });
+    expect(within(view).getByText("missing: index i")).toBeInTheDocument();
+    expect(within(view).getByText(/customer known/)).toBeInTheDocument();
+  });
+});

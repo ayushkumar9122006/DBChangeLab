@@ -65,3 +65,39 @@ export function useExperimentJob(orgId: string, projectId: string, jobId: string
     refetchInterval: (query) => (isActive(query.state.data) ? 1500 : false),
   });
 }
+
+export type Rehearsal = Schemas["RehearsalOut"];
+export type RehearsalRequest = Schemas["RehearsalRequest"];
+
+export function useRehearsals(orgId: string, projectId: string) {
+  return useQuery({
+    queryKey: [...key(orgId, projectId), "list", "rehearsals"],
+    queryFn: () =>
+      unwrap(
+        api.GET(`${PROJECT}/rehearsals`, {
+          params: { path: path(orgId, projectId), query: { limit: 20 } },
+        }),
+      ),
+  });
+}
+
+export function useRehearsal(orgId: string, projectId: string, id: string) {
+  return useQuery({
+    queryKey: [...key(orgId, projectId), "one", id],
+    enabled: Boolean(id),
+    queryFn: () =>
+      unwrap(
+        api.GET(`${PROJECT}/rehearsals/{rehearsal_id}`, {
+          params: { path: { ...path(orgId, projectId), rehearsal_id: id } },
+        }),
+      ),
+    refetchInterval: (query) => (query.state.data?.status === "pending" ? 1500 : false),
+  });
+}
+
+export function useStartRehearsal(orgId: string, projectId: string) {
+  return useMutation({
+    mutationFn: (body: RehearsalRequest) =>
+      unwrap(api.POST(`${PROJECT}/rehearsals`, { params: { path: path(orgId, projectId) }, body })),
+  });
+}

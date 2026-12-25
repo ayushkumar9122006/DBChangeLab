@@ -1995,6 +1995,40 @@
         "title": "ConnectionUpdate",
         "type": "object"
       },
+      "ContractCheck": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "violations": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Violations"
+          }
+        },
+        "required": [
+          "name",
+          "severity",
+          "outcome"
+        ],
+        "title": "ContractCheck",
+        "type": "object"
+      },
       "ContractDetailOut": {
         "properties": {
           "archived": {
@@ -5129,6 +5163,64 @@
         "title": "Permission",
         "type": "string"
       },
+      "Phase": {
+        "properties": {
+          "contracts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ContractCheck"
+            },
+            "title": "Contracts",
+            "type": "array"
+          },
+          "differences": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Differences",
+            "type": "array"
+          },
+          "name": {
+            "enum": [
+              "uninterrupted",
+              "failure",
+              "recovery"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unchanged",
+                  "fully_applied",
+                  "partially_applied"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepResult"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "steps"
+        ],
+        "title": "Phase",
+        "type": "object"
+      },
       "PlanNode": {
         "properties": {
           "cost": {
@@ -5979,6 +6071,345 @@
           "display_name"
         ],
         "title": "RegisterRequest",
+        "type": "object"
+      },
+      "RehearsalOut": {
+        "properties": {
+          "cleaned": {
+            "title": "Cleaned",
+            "type": "boolean"
+          },
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RehearsalResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sandbox_name": {
+            "title": "Sandbox Name",
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/RehearsalSpec"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "completed",
+              "refused",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "job_id",
+          "label",
+          "status",
+          "cleaned",
+          "error",
+          "created_at",
+          "finished_at",
+          "spec",
+          "result",
+          "sandbox_name"
+        ],
+        "title": "RehearsalOut",
+        "type": "object"
+      },
+      "RehearsalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "after_statement": {
+            "default": 1,
+            "description": "interruption: statements completed before",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "After Statement",
+            "type": "integer"
+          },
+          "authorized": {
+            "description": "You allow DBChangeLab to create disposable copies of this database, inject the failure into a copy and delete them.",
+            "title": "Authorized",
+            "type": "boolean"
+          },
+          "change": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Change",
+            "type": "string"
+          },
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "failure": {
+            "enum": [
+              "interruption",
+              "lock_timeout"
+            ],
+            "title": "Failure",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 128,
+            "title": "Label",
+            "type": "string"
+          },
+          "lock_table": {
+            "anyOf": [
+              {
+                "maxLength": 257,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "lock_timeout only",
+            "title": "Lock Table"
+          },
+          "recovery": {
+            "default": "rerun",
+            "enum": [
+              "none",
+              "rerun",
+              "sql"
+            ],
+            "title": "Recovery",
+            "type": "string"
+          },
+          "recovery_sql": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Sql"
+          },
+          "transactional": {
+            "default": true,
+            "description": "All statements in one transaction",
+            "title": "Transactional",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "change",
+          "failure",
+          "connection_id",
+          "authorized"
+        ],
+        "title": "RehearsalRequest",
+        "type": "object"
+      },
+      "RehearsalResult": {
+        "properties": {
+          "broken_contracts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Broken Contracts",
+            "type": "array"
+          },
+          "cleaned": {
+            "default": false,
+            "title": "Cleaned",
+            "type": "boolean"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "isolation": {
+            "title": "Isolation",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "outcome": {
+            "enum": [
+              "migration_fails",
+              "not_reproduced",
+              "rolled_back",
+              "completed_despite_failure",
+              "left_partial",
+              "recovered",
+              "restored",
+              "not_recovered",
+              "recovery_failed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/Phase"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isolation",
+          "engine",
+          "version",
+          "outcome",
+          "phases"
+        ],
+        "title": "RehearsalResult",
+        "type": "object"
+      },
+      "RehearsalSpec": {
+        "properties": {
+          "after_statement": {
+            "default": 1,
+            "description": "interruption: statements completed before",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "After Statement",
+            "type": "integer"
+          },
+          "change": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Change",
+            "type": "string"
+          },
+          "failure": {
+            "enum": [
+              "interruption",
+              "lock_timeout"
+            ],
+            "title": "Failure",
+            "type": "string"
+          },
+          "lock_table": {
+            "anyOf": [
+              {
+                "maxLength": 257,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "lock_timeout only",
+            "title": "Lock Table"
+          },
+          "recovery": {
+            "default": "rerun",
+            "enum": [
+              "none",
+              "rerun",
+              "sql"
+            ],
+            "title": "Recovery",
+            "type": "string"
+          },
+          "recovery_sql": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Sql"
+          },
+          "transactional": {
+            "default": true,
+            "description": "All statements in one transaction",
+            "title": "Transactional",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "change",
+          "failure"
+        ],
+        "title": "RehearsalSpec",
         "type": "object"
       },
       "ReportOut": {
@@ -12346,6 +12777,271 @@
         "summary": "List Migrations",
         "tags": [
           "changes"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/rehearsals": {
+      "get": {
+        "operationId": "list_rehearsals_api_v1_organizations__org_id__projects__project_id__rehearsals_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from next_cursor",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor from next_cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ExperimentSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Rehearsals",
+        "tags": [
+          "experiments"
+        ]
+      },
+      "post": {
+        "description": "Rehearse a failure on disposable copies of a development or test database.",
+        "operationId": "start_rehearsal_api_v1_organizations__org_id__projects__project_id__rehearsals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RehearsalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Rehearsal",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/rehearsals/{rehearsal_id}": {
+      "get": {
+        "operationId": "get_rehearsal_api_v1_organizations__org_id__projects__project_id__rehearsals__rehearsal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rehearsal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rehearsal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehearsalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Rehearsal",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/rehearsals/{rehearsal_id}/report": {
+      "get": {
+        "operationId": "get_rehearsal_report_api_v1_organizations__org_id__projects__project_id__rehearsals__rehearsal_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rehearsal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rehearsal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Rehearsal Report",
+        "tags": [
+          "experiments"
         ]
       }
     },

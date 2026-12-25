@@ -34,3 +34,4 @@ New decisions get the next number; superseded records are kept and marked.
 | [0027](0027-declarative-data-contracts.md) | Declarative data contracts |
 | [0028](0028-workload-evidence.md) | Workload evidence |
 | [0029](0029-experiment-isolation.md) | Experiment isolation |
+| [0030](0030-failure-rehearsal.md) | Failure rehearsal |

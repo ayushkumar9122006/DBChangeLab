@@ -38,6 +38,11 @@ from dbchangelab_connectors.sdk.errors import (
 from dbchangelab_connectors.sdk.experiment import ExperimentResult, ExperimentSpec, Monitor
 from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
+from dbchangelab_connectors.sdk.rehearsal import (
+    RehearsalContract,
+    RehearsalResult,
+    RehearsalSpec,
+)
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
     AdapterInfo,
@@ -74,6 +79,7 @@ class SQLiteConfig(ConnectionConfig):
 _CAPS = CapabilityProfile.build(
     cap("contracts.execute", S),
     cap("experiment.isolation", P, "Runs on a temporary copy of the file."),
+    cap("failure.injection", P, "Interrupted change and lock timeout, on a copy."),
     cap("plan.explain", S, "SELECT only."),
     cap("index.analysis", P, "Redundant indexes only: SQLite records no usage."),
     cap(
@@ -342,6 +348,23 @@ class SQLiteAdapter(Adapter):
     )
     config_model = SQLiteConfig
     declared_capabilities = _CAPS
+
+    def run_rehearsal(
+        self,
+        config: ConnectionConfig,
+        context: AdapterContext,
+        spec: RehearsalSpec,
+        contracts: list[RehearsalContract],
+        monitor: Monitor,
+        *,
+        sandbox_name: str,
+        leftovers: list[str],
+        max_bytes: int,
+    ) -> tuple[RehearsalResult, list[str]]:
+        result = sqlite_experiment.rehearse(
+            config, context, spec, contracts, monitor, max_bytes=max_bytes
+        )
+        return result, []
 
     def run_experiment(
         self,

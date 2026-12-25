@@ -72,3 +72,47 @@ def markdown(experiment: dict[str, Any]) -> str:
                 )
                 lines.append(f"- Plan {name}: {_cell(steps)}")
     return "\n".join(lines) + "\n"
+
+
+def rehearsal_markdown(rehearsal: dict[str, Any]) -> str:
+    spec, result = rehearsal["spec"], rehearsal["result"]
+    failure = (
+        f"connection lost after statement {spec['after_statement']}"
+        if spec["failure"] == "interruption"
+        else f"lock held by another session on {spec['lock_table'] or 'the database'}"
+    )
+    lines = [
+        "# Failure rehearsal report",
+        "",
+        f"- Rehearsal: `{rehearsal['id']}` {_cell(rehearsal['label'])}".rstrip(),
+        f"- Status: {rehearsal['status']}",
+        f"- Created: {rehearsal['created_at']}",
+        f"- Injected failure: {_cell(failure)}",
+        f"- One transaction: {'yes' if spec['transactional'] else 'no'}",
+        f"- Recovery tried: {spec['recovery']}",
+    ]
+    if result:
+        lines += [
+            f"- Outcome: **{result['outcome'].replace('_', ' ')}**",
+            f"- Database: {result['engine']} {result['version']}",
+            f"- Isolation: {result['isolation']}",
+            f"- Copies deleted: {'yes' if result['cleaned'] else 'NO'}",
+        ]
+        broken = ", ".join(result["broken_contracts"]) or "none"
+        lines.append(f"- Contracts that held before and are violated at the end: {_cell(broken)}")
+        lines += [f"- Note: {note}" for note in result["notes"]]
+    if rehearsal["error"]:
+        lines.append(f"- Not completed: {_cell(rehearsal['error'])}")
+    lines += ["", "## Change", "", *_block(spec["change"])]
+    if spec["recovery"] == "sql":
+        lines += ["", "## Recovery statements", "", *_block(spec["recovery_sql"] or "")]
+    for phase in result["phases"] if result else []:
+        lines += ["", f"## {phase['name'].capitalize()} run", ""]
+        if phase["state"]:
+            lines.append(f"State: {phase['state'].replace('_', ' ')}")
+        lines += [
+            f"- {_cell(s['statement'])}: {_cell(s['error'] or 'ran')}" for s in phase["steps"]
+        ]
+        lines += [f"- Difference: {_cell(d)}" for d in phase["differences"]]
+        lines += [f"- Contract {_cell(c['name'])}: {c['outcome']}" for c in phase["contracts"]]
+    return "\n".join(lines) + "\n"

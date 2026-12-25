@@ -122,6 +122,38 @@ async def test_experiment_on_disposable_copies(
     await owner.post(f"{demo['org_url']}/jobs/{cancelled.json()['id']}/cancel")
     latest = (await owner.get(experiments)).json()["items"][0]
     assert latest["status"] == "cancelled" and latest["cleaned"], latest
+    rehearsals = f"{project}/rehearsals"
+    resp = await owner.post(
+        f"{project}/contracts",
+        json={"name": "customer known", "table": "orders", "severity": "high",
+              "rule": {"type": "not_null", "columns": ["customer_id"]}},
+    )  # fmt: skip
+    assert resp.status_code == 201, resp.text
+
+    async def rehearse(**fields: Any) -> dict[str, Any]:
+        payload = {"connection_id": pg, "failure": "interruption", "authorized": True,
+                   "change": "UPDATE orders SET customer_id = NULL; "
+                             "ALTER TABLE orders ADD COLUMN note text", **fields}  # fmt: skip
+        resp = await owner.post(rehearsals, json=payload)
+        assert resp.status_code == 202, resp.text
+        await _run_all(demo["app"], resp.json())
+        listed = (await owner.get(rehearsals)).json()["items"][0]
+        found: dict[str, Any] = (await owner.get(f"{rehearsals}/{listed['id']}")).json()
+        assert found["status"] == "completed" and found["cleaned"], found
+        return found
+
+    rolled = await rehearse(recovery="none")
+    assert rolled["result"]["outcome"] == "rolled_back", rolled
+    partial = await rehearse(transactional=False, recovery="none", after_statement=1)
+    assert partial["result"]["outcome"] == "left_partial", partial
+    assert partial["result"]["broken_contracts"] == ["customer known"]
+    text_report = await owner.get(f"{rehearsals}/{partial['id']}/report")
+    assert "Outcome: **left partial**" in text_report.text
+    # Rehearsals and experiments are separate collections.
+    assert (await owner.get(f"{experiments}/{partial['id']}")).status_code == 404
+    resp = await owner.post(rehearsals, json={**partial["spec"], "connection_id": pg,
+                                              "authorized": False})  # fmt: skip
+    assert resp.status_code == 422 and "authorisation" in resp.text
     analyst = await _member(make_user, demo, "analyst@example.com", "analyst")
     assert (await analyst.get(f"{experiments}/{slower['id']}")).status_code == 200
     assert (await analyst.post(experiments, json=body(pg, "DROP INDEX x", "SELECT 1"))

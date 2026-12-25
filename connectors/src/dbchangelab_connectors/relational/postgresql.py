@@ -46,6 +46,11 @@ from dbchangelab_connectors.sdk.experiment import ExperimentResult, ExperimentSp
 from dbchangelab_connectors.sdk.files import PrivateTempFiles
 from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
+from dbchangelab_connectors.sdk.rehearsal import (
+    RehearsalContract,
+    RehearsalResult,
+    RehearsalSpec,
+)
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
     AdapterInfo,
@@ -111,6 +116,7 @@ _CAPS = CapabilityProfile.build(
         P,
         "Clones the connection's database: the account must own it and not be a superuser.",
     ),
+    cap("failure.injection", P, "Interrupted change and lock timeout, on a copy."),
     cap("workload.capture", P, "Query statistics need the pg_stat_statements extension."),
     cap("plan.explain", S, "SELECT only; never ANALYZE."),
     cap("index.analysis", S),
@@ -454,6 +460,23 @@ class PostgresAdapter(Adapter):
     )
     config_model = PostgresConfig
     declared_capabilities = _CAPS
+
+    def run_rehearsal(
+        self,
+        config: ConnectionConfig,
+        context: AdapterContext,
+        spec: RehearsalSpec,
+        contracts: list[RehearsalContract],
+        monitor: Monitor,
+        *,
+        sandbox_name: str,
+        leftovers: list[str],
+        max_bytes: int,
+    ) -> tuple[RehearsalResult, list[str]]:
+        return postgresql_experiment.rehearse(
+            config, context, spec, contracts, monitor,
+            sandbox_name=sandbox_name, leftovers=leftovers, max_bytes=max_bytes,
+        )  # fmt: skip
 
     def run_experiment(
         self,

@@ -989,6 +989,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/rehearsals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rehearsals */
+        get: operations["list_rehearsals_api_v1_organizations__org_id__projects__project_id__rehearsals_get"];
+        put?: never;
+        /**
+         * Start Rehearsal
+         * @description Rehearse a failure on disposable copies of a development or test database.
+         */
+        post: operations["start_rehearsal_api_v1_organizations__org_id__projects__project_id__rehearsals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/rehearsals/{rehearsal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rehearsal */
+        get: operations["get_rehearsal_api_v1_organizations__org_id__projects__project_id__rehearsals__rehearsal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/rehearsals/{rehearsal_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rehearsal Report */
+        get: operations["get_rehearsal_report_api_v1_organizations__org_id__projects__project_id__rehearsals__rehearsal_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/repositories": {
         parameters: {
             query?: never;
@@ -2002,6 +2057,17 @@ export interface components {
             secrets?: {
                 [key: string]: string | null;
             } | null;
+        };
+        /** ContractCheck */
+        ContractCheck: {
+            /** Name */
+            name: string;
+            /** Outcome */
+            outcome: string;
+            /** Severity */
+            severity: string;
+            /** Violations */
+            violations?: number | null;
         };
         /** ContractDetailOut */
         ContractDetailOut: {
@@ -3132,6 +3198,28 @@ export interface components {
          * @enum {string}
          */
         Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run" | "workload.read" | "workload.capture" | "experiment.read" | "experiment.run";
+        /** Phase */
+        Phase: {
+            /**
+             * Contracts
+             * @default []
+             */
+            contracts: components["schemas"]["ContractCheck"][];
+            /**
+             * Differences
+             * @default []
+             */
+            differences: string[];
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "uninterrupted" | "failure" | "recovery";
+            /** State */
+            state?: ("unchanged" | "fully_applied" | "partially_applied") | null;
+            /** Steps */
+            steps: components["schemas"]["StepResult"][];
+        };
         /** PlanNode */
         PlanNode: {
             /** Cost */
@@ -3408,6 +3496,159 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** RehearsalOut */
+        RehearsalOut: {
+            /** Cleaned */
+            cleaned: boolean;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Label */
+            label: string;
+            result: components["schemas"]["RehearsalResult"] | null;
+            /** Sandbox Name */
+            sandbox_name: string;
+            spec: components["schemas"]["RehearsalSpec"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "completed" | "refused" | "failed" | "cancelled";
+        };
+        /** RehearsalRequest */
+        RehearsalRequest: {
+            /**
+             * After Statement
+             * @description interruption: statements completed before
+             * @default 1
+             */
+            after_statement: number;
+            /**
+             * Authorized
+             * @description You allow DBChangeLab to create disposable copies of this database, inject the failure into a copy and delete them.
+             */
+            authorized: boolean;
+            /** Change */
+            change: string;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Failure
+             * @enum {string}
+             */
+            failure: "interruption" | "lock_timeout";
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Lock Table
+             * @description lock_timeout only
+             */
+            lock_table?: string | null;
+            /**
+             * Recovery
+             * @default rerun
+             * @enum {string}
+             */
+            recovery: "none" | "rerun" | "sql";
+            /** Recovery Sql */
+            recovery_sql?: string | null;
+            /**
+             * Transactional
+             * @description All statements in one transaction
+             * @default true
+             */
+            transactional: boolean;
+        };
+        /** RehearsalResult */
+        RehearsalResult: {
+            /**
+             * Broken Contracts
+             * @default []
+             */
+            broken_contracts: string[];
+            /**
+             * Cleaned
+             * @default false
+             */
+            cleaned: boolean;
+            /** Engine */
+            engine: string;
+            /** Isolation */
+            isolation: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "migration_fails" | "not_reproduced" | "rolled_back" | "completed_despite_failure" | "left_partial" | "recovered" | "restored" | "not_recovered" | "recovery_failed";
+            /** Phases */
+            phases: components["schemas"]["Phase"][];
+            /** Version */
+            version: string;
+        };
+        /** RehearsalSpec */
+        RehearsalSpec: {
+            /**
+             * After Statement
+             * @description interruption: statements completed before
+             * @default 1
+             */
+            after_statement: number;
+            /** Change */
+            change: string;
+            /**
+             * Failure
+             * @enum {string}
+             */
+            failure: "interruption" | "lock_timeout";
+            /**
+             * Lock Table
+             * @description lock_timeout only
+             */
+            lock_table?: string | null;
+            /**
+             * Recovery
+             * @default rerun
+             * @enum {string}
+             */
+            recovery: "none" | "rerun" | "sql";
+            /** Recovery Sql */
+            recovery_sql?: string | null;
+            /**
+             * Transactional
+             * @description All statements in one transaction
+             * @default true
+             */
+            transactional: boolean;
         };
         /** ReportOut */
         ReportOut: {
@@ -6598,6 +6839,142 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RepositoryMigrationsOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rehearsals_api_v1_organizations__org_id__projects__project_id__rehearsals_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ExperimentSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_rehearsal_api_v1_organizations__org_id__projects__project_id__rehearsals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RehearsalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rehearsal_api_v1_organizations__org_id__projects__project_id__rehearsals__rehearsal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                rehearsal_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RehearsalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rehearsal_report_api_v1_organizations__org_id__projects__project_id__rehearsals__rehearsal_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                rehearsal_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

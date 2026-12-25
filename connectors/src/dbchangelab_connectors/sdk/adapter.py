@@ -6,7 +6,7 @@ import datetime as dt
 import time
 from abc import ABC, abstractmethod
 from types import TracebackType
-from typing import Any, ClassVar, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from pydantic import BaseModel, Field
 
@@ -40,6 +40,13 @@ from dbchangelab_connectors.sdk.types import (
     PermissionReport,
     ServerInfo,
 )
+
+if TYPE_CHECKING:  # the rehearsal module imports QueryResult from here
+    from dbchangelab_connectors.sdk.rehearsal import (
+        RehearsalContract,
+        RehearsalResult,
+        RehearsalSpec,
+    )
 
 
 class QueryResult(BaseModel):
@@ -180,6 +187,21 @@ class Adapter(ABC):
             # Write modes need the experiment safety framework (Phases 10-11).
             raise ConfigurationError("only read-only sessions are available")
         return self._open(config, context or AdapterContext(), mode)
+
+    def run_rehearsal(
+        self,
+        config: ConnectionConfig,
+        context: AdapterContext,
+        spec: RehearsalSpec,
+        contracts: list[RehearsalContract],
+        monitor: Monitor,
+        *,
+        sandbox_name: str,
+        leftovers: list[str],
+        max_bytes: int,
+    ) -> tuple[RehearsalResult, list[str]]:
+        unsupported(self.info.id)
+        raise AssertionError  # unreachable
 
     def run_experiment(
         self,

@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 10 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: Phase 11 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -14,8 +14,8 @@ Last updated: Phase 10 (2026-12-25). Only what is listed as **done** exists and 
 | 7 | Cross-version compatibility | Done (approved) |
 | 8 | Data contracts | Done (approved) |
 | 9 | Workload intelligence | Done (approved) |
-| 10 | Experiments and benchmarks | **Done, awaiting review** |
-| 11 | Failure rehearsal and recovery | Not started |
+| 10 | Experiments and benchmarks | Done (approved) |
+| 11 | Failure rehearsal and recovery | **Done, awaiting review** |
 | 12 | Deployment risk | Not started |
 | 13 | Post-deployment verification | Not started |
 | 14 | Change Passport | Not started |
@@ -155,6 +155,17 @@ See [experiments.md](experiments.md).
 | Cleanup after failure and cancellation | ✅ | ✅ | ✅ (leftover removal after a worker crash: not tested) |
 | MySQL and other engines | refused | — | ✅ |
 
+## Phase 11 capabilities
+
+See [failure-rehearsal.md](failure-rehearsal.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Lost connection and lock timeout on copies | ✅ | ✅ | ✅ conformance (PostgreSQL), unit (SQLite) |
+| Recovery by rerun or given statements | ✅ | ✅ | ✅ |
+| Schema, data and contract consistency checks, report | ✅ | ✅ | ✅ end to end on PostgreSQL |
+| Disk, resource, server and replication failures | — | — | — |
+
 ## Not implemented yet (by design, later phases)
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
@@ -164,7 +175,7 @@ KEK re-wrapping, MariaDB verification, Java/Kotlin/Go/C#/Ruby/PHP source analysi
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
 analysis of JavaScript migration builders and of
-MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, failure rehearsal,
+MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, disk and server failure injection,
 risk, verification, Change Passports, AI assistant, email invitations,
 password reset, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, cloud deployment guides.

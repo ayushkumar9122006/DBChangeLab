@@ -145,7 +145,7 @@ def _forbidden(node: exp.Expr) -> str | None:
     return None
 
 
-def _check(statement: str, dialect: str) -> None:
+def check_statement(statement: str, dialect: str) -> None:
     try:
         parsed = [s for s in sqlglot.parse(statement, read=dialect) if s is not None]
     except (SqlglotError, RecursionError) as exc:
@@ -176,7 +176,7 @@ def validate(spec: ExperimentSpec, dialect: str) -> tuple[list[str], list[str]]:
     if not 1 <= len(statements) <= MAX_STATEMENTS:
         raise ExperimentRefused(f"between 1 and {MAX_STATEMENTS} statements are accepted")
     for statement in statements:
-        _check(statement, dialect)
+        check_statement(statement, dialect)
     queries = []
     for query in spec.queries:
         try:

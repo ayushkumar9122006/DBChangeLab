@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Literal
 
 from dbchangelab_connectors.sdk.experiment import ExperimentResult, ExperimentSpec
+from dbchangelab_connectors.sdk.rehearsal import RehearsalResult, RehearsalSpec
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -39,4 +40,21 @@ class ExperimentSummaryOut(BaseModel):
 class ExperimentOut(ExperimentSummaryOut):
     spec: ExperimentSpec
     result: ExperimentResult | None
+    sandbox_name: str
+
+
+class RehearsalRequest(RehearsalSpec):
+    model_config = ConfigDict(extra="forbid")
+
+    connection_id: uuid.UUID
+    label: str = Field("", max_length=128)
+    authorized: bool = Field(
+        description="You allow DBChangeLab to create disposable copies of this database, inject "
+        "the failure into a copy and delete them."
+    )
+
+
+class RehearsalOut(ExperimentSummaryOut):
+    spec: RehearsalSpec
+    result: RehearsalResult | None
     sandbox_name: str

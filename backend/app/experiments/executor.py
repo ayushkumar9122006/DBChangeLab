@@ -16,12 +16,18 @@ from dbchangelab_connectors.sdk.experiment import (
     ExperimentSpec,
 )
 from dbchangelab_connectors.sdk.redaction import redact_text
+from dbchangelab_connectors.sdk.rehearsal import (
+    RehearsalContract,
+    RehearsalResult,
+    RehearsalSpec,
+)
 from sqlalchemy import select, update
 
 from app.audit.service import Outcome, record
 from app.connections import service as connections
 from app.connections.models import DatabaseConnection
 from app.connections.runner import ConnectorRuntime
+from app.contracts import service as contracts
 from app.core.db import Database, set_tenant_context
 from app.core.errors import AppError
 from app.experiments.models import Experiment
@@ -41,7 +47,8 @@ class _Claim:
     experiment_id: uuid.UUID
     connection_id: uuid.UUID
     created_by: uuid.UUID | None
-    spec: ExperimentSpec
+    spec: ExperimentSpec | RehearsalSpec
+    contracts: list[RehearsalContract]  # rehearsals check them on the copies
     sandbox_name: str
     leftovers: list[str]  # copies of earlier experiments that may still exist
 
@@ -51,7 +58,7 @@ class _Shared:
     stage: str = "Starting"
     progress: float = 0.0
     cancel: bool = False
-    result: ExperimentResult | None = None
+    result: ExperimentResult | RehearsalResult | None = None
     removed: list[str] = field(default_factory=list)
 
 
@@ -112,9 +119,19 @@ async def _claim(
                 )
             )
         )
+        spec: ExperimentSpec | RehearsalSpec
+        checks: list[RehearsalContract] = []
+        if row.kind == "rehearsal":
+            spec = RehearsalSpec.model_validate(row.spec)
+            checks = [
+                RehearsalContract(name=c.name, severity=v.severity, table=c.table_name, rule=v.rule)
+                for c, v in await contracts.current_versions(db, org_id, row.project_id)
+            ]
+        else:
+            spec = ExperimentSpec.model_validate(row.spec)
         return _Claim(
-            adapter, config, row.id, conn.id, job.created_by,
-            ExperimentSpec.model_validate(row.spec), row.sandbox_name, leftovers,
+            adapter, config, row.id, conn.id, job.created_by, spec, checks,
+            row.sandbox_name, leftovers,
         )  # fmt: skip
 
 
@@ -128,11 +145,17 @@ def _execute(claim: _Claim, runtime: ConnectorRuntime, shared: _Shared, timeout_
         if utcnow().timestamp() > deadline:
             raise ExperimentCancelled("The experiment time limit was reached.")
 
-    shared.result, shared.removed = claim.adapter.run_experiment(
-        claim.config, runtime.context, claim.spec, monitor,
-        sandbox_name=claim.sandbox_name, leftovers=claim.leftovers,
-        max_bytes=runtime.settings.experiment_max_source_mb * 2**20,
-    )  # fmt: skip
+    max_bytes = runtime.settings.experiment_max_source_mb * 2**20
+    if isinstance(claim.spec, RehearsalSpec):
+        shared.result, shared.removed = claim.adapter.run_rehearsal(
+            claim.config, runtime.context, claim.spec, claim.contracts, monitor,
+            sandbox_name=claim.sandbox_name, leftovers=claim.leftovers, max_bytes=max_bytes,
+        )  # fmt: skip
+    else:
+        shared.result, shared.removed = claim.adapter.run_experiment(
+            claim.config, runtime.context, claim.spec, monitor,
+            sandbox_name=claim.sandbox_name, leftovers=claim.leftovers, max_bytes=max_bytes,
+        )  # fmt: skip
 
 
 async def _beat(database: Database, job_id: uuid.UUID, org_id: uuid.UUID, shared: _Shared) -> None:
@@ -201,7 +224,7 @@ async def run_experiment_job(
             job_status = JobStatus.CANCELLED if status == "cancelled" else JobStatus.FAILED
             finish(job, job_status, error={"category": category, "message": row.error})
         await record(
-            db, "experiment.run",
+            db, f"{row.kind}.run",
             outcome=Outcome.SUCCESS if status == "completed" else Outcome.FAILURE,
             org_id=org_id, actor_user_id=claim.created_by, resource_type="experiment",
             resource_id=row.id,

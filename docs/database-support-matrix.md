@@ -56,7 +56,7 @@ Implemented so far: connectivity (connect, TLS, timeouts, read-only enforcement,
 | Query plans | unsupported | supported ✓ | supported ✓ | unsupported | supported ✓ |
 | Index analysis | unsupported | supported ✓ | supported ✓ | unsupported | partial ✓ |
 | Isolated experiments | unsupported | unsupported | partial ✓ | unsupported | partial |
-| Failure rehearsal (phase 11) | unsupported | unsupported | unsupported | unsupported | unsupported |
+| Failure rehearsal | unsupported | unsupported | partial ✓ | unsupported | partial |
 | Transactions | partial ✓ | supported ✓ | supported ✓ | unsupported ✓ | supported ✓ |
 | Transactional DDL | unsupported ✓ | unsupported ✓ | supported ✓ | unsupported ✓ | supported ✓ |
 

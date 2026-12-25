@@ -239,7 +239,8 @@ dependencies, and gitleaks secret scanning over the git history.
   cloud KMS provider yet.
 - No client-certificate (mTLS) authentication for external databases yet.
 - DNS rebinding is not mitigated by the host policy (see above).
-- Failure rehearsal is planned for Phase 11.
+- [Failure rehearsals](failure-rehearsal.md) use the same write path and rules. The only
+  server-level action is terminating the rehearsal's own session on its copy.
 - GitHub webhooks (scan on push) are not implemented; scans are started by users.
 - The GitHub App flow is tested against a protocol-level fake of GitHub (JWT, token scoping,
   OAuth, redirects); it has not been exercised against a real registered App.

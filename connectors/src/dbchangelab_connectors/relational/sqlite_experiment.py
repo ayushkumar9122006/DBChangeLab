@@ -7,9 +7,13 @@ import sqlite3
 import tempfile
 import time
 import urllib.parse
+from collections.abc import Callable
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from ..sdk import rehearsal
+from ..sdk.adapter import QueryResult
 from ..sdk.experiment import (
     MAX_ROWS_FETCHED,
     ExperimentRefused,
@@ -21,7 +25,9 @@ from ..sdk.experiment import (
     validate,
 )
 from ..sdk.policy import AdapterContext
+from ..sdk.rehearsal import RehearsalContract, RehearsalResult, RehearsalSpec, State
 from ..sdk.workload import PlanReport, sqlite_plan
+from .base import to_result
 
 
 def _deny_attach(action: int, *_: Any) -> int:
@@ -41,11 +47,16 @@ class _Sandbox:
         self._path = directory / "copy.db"
         uri = f"file:{urllib.parse.quote(str(source))}?mode=ro"
         original = sqlite3.connect(uri, uri=True)
+        copy = sqlite3.connect(self._path)
         try:
-            self._conn = sqlite3.connect(self._path, isolation_level=None, check_same_thread=False)
-            original.backup(self._conn)
+            original.backup(copy)
         finally:
+            copy.close()
             original.close()
+        self._open()
+
+    def _open(self) -> None:
+        self._conn = sqlite3.connect(self._path, isolation_level=None, check_same_thread=False)
         self._conn.set_authorizer(_deny_attach)
 
     def _run(self, sql: str) -> list[Any]:
@@ -79,10 +90,94 @@ class _Sandbox:
     def analyze(self) -> None:
         self._run("ANALYZE")
 
+    def query(self, sql: str, *, max_rows: int = MAX_ROWS_FETCHED) -> QueryResult:
+        self._run("PRAGMA query_only = ON")
+        try:
+            from .sqlite import _map_error
+
+            try:
+                cur = self._conn.execute(sql)
+                return to_result(cur, max_rows)
+            except sqlite3.Error as exc:
+                raise _map_error(exc) from None
+        finally:
+            self._run("PRAGMA query_only = OFF")
+
+    def begin(self) -> None:
+        self._run("BEGIN")
+
+    def commit(self) -> None:
+        self._run("COMMIT")
+
+    def rollback(self) -> None:
+        self._run("ROLLBACK")
+
+    def set_lock_timeout(self, milliseconds: int) -> None:
+        self._run(f"PRAGMA busy_timeout = {int(milliseconds)}")
+
+    def interrupt(self) -> None:
+        # Closing without commit is what a crashed process leaves behind.
+        self._conn.close()
+        self._open()
+
+    def block(self, table: str | None) -> Callable[[], None]:
+        other = sqlite3.connect(self._path, isolation_level=None)
+        other.execute("BEGIN IMMEDIATE")  # SQLite locks the whole database
+        release: Callable[[], None] = other.close
+        return release
+
+    def state(self) -> State:
+        lines: list[str] = []
+        data: dict[str, tuple[int, str]] = {}
+        objects = self._run(
+            "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite!_%' ESCAPE '!'"
+        )
+        for kind, name, sql in objects:
+            if kind != "table":
+                lines.append(f"{kind} {name}: {sql}")
+                continue
+            quoted = '"' + str(name).replace('"', '""') + '"'
+            lines.append(f"table {name}")
+            for _, column, type_, notnull, default, key in self._run(
+                f"PRAGMA table_info({quoted})"
+            ):
+                lines.append(
+                    f"column {name}.{column} {type_} notnull={notnull} default={default} pk={key}"
+                )
+            cursor = self._conn.execute(f"SELECT * FROM {quoted}")  # noqa: S608
+            names = [d[0] for d in cursor.description]
+            rows = total = 0
+            for row in cursor:
+                # Nulls are left out, so that adding an empty column changes no row.
+                values = zip(names, row, strict=True)
+                text = repr(sorted((k, v) for k, v in values if v is not None))
+                total = (total + int.from_bytes(sha256(text.encode()).digest()[:8])) % 2**64
+                rows += 1
+            data[str(name)] = (rows, str(total))
+        return State(schema_lines=sorted(lines), data=data)
+
     def destroy(self) -> bool:
         self._conn.close()
         shutil.rmtree(self._directory, ignore_errors=True)
         return not self._directory.exists()
+
+
+def _check_source(config: Any, context: AdapterContext, max_bytes: int) -> Path:
+    source = context.filesystem_policy.resolve(config.path)
+    if not source.is_file():
+        raise ExperimentRefused("database file not found")
+    if source.stat().st_size > max_bytes:
+        raise ExperimentRefused(f"the database is above the {max_bytes // 2**20} MiB limit")
+    return source
+
+
+def _copy(source: Path, timeout_s: float) -> _Sandbox:
+    directory = Path(tempfile.mkdtemp(prefix="dbcl-experiment-"))
+    try:
+        return _Sandbox(directory, source, timeout_s)
+    except sqlite3.Error as exc:
+        shutil.rmtree(directory, ignore_errors=True)
+        raise ExperimentRefused(f"the database could not be copied: {exc}") from None
 
 
 def run(
@@ -90,16 +185,19 @@ def run(
     *, max_bytes: int,
 ) -> ExperimentResult:  # fmt: skip
     statements, queries = validate(spec, "sqlite")
-    source = context.filesystem_policy.resolve(config.path)
-    if not source.is_file():
-        raise ExperimentRefused("database file not found")
-    if source.stat().st_size > max_bytes:
-        raise ExperimentRefused(f"the database is above the {max_bytes // 2**20} MiB limit")
+    source = _check_source(config, context, max_bytes)
     monitor("Copying the database", 0.1)
-    directory = Path(tempfile.mkdtemp(prefix="dbcl-experiment-"))
-    try:
-        sandbox = _Sandbox(directory, source, config.statement_timeout_s)
-    except sqlite3.Error as exc:
-        shutil.rmtree(directory, ignore_errors=True)
-        raise ExperimentRefused(f"the database could not be copied: {exc}") from None
+    sandbox = _copy(source, config.statement_timeout_s)
     return finish(sandbox, lambda: conduct(sandbox, statements, queries, spec.iterations, monitor))
+
+
+def rehearse(
+    config: Any, context: AdapterContext, spec: RehearsalSpec,
+    contracts: list[RehearsalContract], monitor: Monitor, *, max_bytes: int,
+) -> RehearsalResult:  # fmt: skip
+    statements, recovery = rehearsal.validate(spec, "sqlite")
+    source = _check_source(config, context, max_bytes)
+    return rehearsal.conduct(
+        lambda: _copy(source, config.statement_timeout_s), spec, statements, recovery,
+        contracts, monitor,
+    )  # fmt: skip

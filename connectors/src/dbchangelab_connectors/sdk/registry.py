@@ -61,6 +61,7 @@ IMPLEMENTED_FEATURES: frozenset[str] = frozenset(
         "plan.explain",
         "index.analysis",
         "experiment.isolation",
+        "failure.injection",
     }
 )
 

@@ -76,7 +76,7 @@ def test_registry_isolates_broken_adapters() -> None:
             update={
                 "capabilities": {
                     **PostgresAdapter.declared_capabilities.capabilities,
-                    "failure.injection": cap("failure.injection", S),
+                    "connection.ssh_tunnel": cap("connection.ssh_tunnel", S),
                 }
             }
         )

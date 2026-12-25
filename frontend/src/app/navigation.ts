@@ -24,7 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Data Contracts", path: "contracts" },
   { label: "Workload Intelligence", path: "workload" },
   { label: "Experiments & Benchmarks", path: "experiments" },
-  { label: "Failure Rehearsal", plannedPhase: 11 },
+  { label: "Failure Rehearsal", path: "rehearsals" },
   { label: "Deployment Risk", plannedPhase: 12 },
   { label: "Post-Deployment Verification", plannedPhase: 13 },
   { label: "Change Passports", plannedPhase: 14 },

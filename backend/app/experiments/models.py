@@ -28,6 +28,7 @@ class Experiment(IdMixin, Base):
     job_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("background_jobs.id", ondelete="SET NULL")
     )
+    kind: Mapped[str] = mapped_column(String(16), server_default="experiment")
     label: Mapped[str] = mapped_column(String(128))
     status: Mapped[str] = mapped_column(String(16))  # pending|completed|refused|failed|cancelled
     spec: Mapped[dict[str, Any]] = mapped_column(JSONB)

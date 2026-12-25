@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button, Card, EmptyState, ErrorBanner, Input, PageHeader, Spinner, Textarea } from "../../components/ui";
-import { errorMessage } from "../../lib/api";
+import { errorMessage, type Schemas } from "../../lib/api";
 import { useConnections } from "../connections/hooks";
 import { useCan, useOrgId } from "../organizations/hooks";
 import { useProjects } from "../projects/hooks";
@@ -18,15 +18,15 @@ import {
 const ENGINES = ["postgresql", "sqlite"];
 const ENVIRONMENTS = ["development", "test"];
 const ms = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(2)} ms`);
-const BAD = ["change_failed", "queries_broke", "broke", "failed", "refused"];
-const WARN = ["slower", "inconclusive", "error_before", "cancelled"];
+const BAD = ["change_failed", "queries_broke", "broke", "failed", "refused", "migration_fails", "left_partial", "not_recovered", "recovery_failed", "violated", "partially_applied"];
+const WARN = ["slower", "inconclusive", "error_before", "cancelled", "not_reproduced"];
 
-function Tag({ value }: { value: string }) {
+export function Tag({ value }: { value: string }) {
   const tone = BAD.includes(value)
     ? "border-rose-500/60 text-rose-300"
     : WARN.includes(value)
       ? "border-amber-500/60 text-amber-300"
-      : value === "faster"
+      : ["faster", "recovered", "rolled_back", "passed"].includes(value)
         ? "border-emerald-500/40 text-emerald-300"
         : "border-slate-700 text-slate-300";
   return (
@@ -37,6 +37,35 @@ function Tag({ value }: { value: string }) {
 }
 
 export function ExperimentsPage() {
+  return (
+    <ProjectPage
+      title="Experiments & Benchmarks"
+      description="Try a change on a disposable copy of a development or test database and measure your queries before and after."
+      param="experiment"
+    >
+      {(props) => <Experiments {...props} />}
+    </ProjectPage>
+  );
+}
+
+export interface ProjectViewProps {
+  orgId: string;
+  projectId: string;
+  selected: string;
+  onOpen: (id: string) => void;
+}
+
+export function ProjectPage({
+  title,
+  description,
+  param,
+  children,
+}: {
+  title: string;
+  description: string;
+  param: string;
+  children: (props: ProjectViewProps) => ReactNode;
+}) {
   const orgId = useOrgId();
   const [params, setParams] = useSearchParams();
   const projects = useProjects(orgId);
@@ -44,10 +73,7 @@ export function ExperimentsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Experiments & Benchmarks"
-        description="Try a change on a disposable copy of a development or test database and measure your queries before and after."
-      />
+      <PageHeader title={title} description={description} />
       {projects.isPending ? (
         <Spinner />
       ) : projects.isError ? (
@@ -74,20 +100,21 @@ export function ExperimentsPage() {
               ))}
             </select>
           </label>
-          <Experiments
-            key={projectId}
-            orgId={orgId}
-            projectId={projectId}
-            selected={params.get("experiment") ?? ""}
-            onOpen={(id) => setParams({ project: projectId, experiment: id })}
-          />
+          <Fragment key={projectId}>
+            {children({
+              orgId,
+              projectId,
+              selected: params.get(param) ?? "",
+              onOpen: (id) => setParams({ project: projectId, [param]: id }),
+            })}
+          </Fragment>
         </>
       )}
     </div>
   );
 }
 
-function Experiments({ orgId, projectId, selected, onOpen }: { orgId: string; projectId: string; selected: string; onOpen: (id: string) => void }) {
+function Experiments({ orgId, projectId, selected, onOpen }: ProjectViewProps) {
   const canRun = useCan(orgId, "experiment.run");
   const connections = useConnections(orgId, projectId);
   const experiments = useExperiments(orgId, projectId);
@@ -95,9 +122,7 @@ function Experiments({ orgId, projectId, selected, onOpen }: { orgId: string; pr
   if (connections.isPending || experiments.isPending) return <Spinner />;
   if (connections.isError) return <ErrorBanner message={errorMessage(connections.error)} />;
   if (experiments.isError) return <ErrorBanner message={errorMessage(experiments.error)} />;
-  const usable = connections.data.items.filter(
-    (c) => ENGINES.includes(c.adapter_id) && ENVIRONMENTS.includes(c.environment),
-  );
+  const usable = connections.data.items.filter(isUsable);
 
   return (
     <>
@@ -110,24 +135,7 @@ function Experiments({ orgId, projectId, selected, onOpen }: { orgId: string; pr
       ) : (
         <NewExperiment orgId={orgId} projectId={projectId} connections={usable} />
       )}
-      <Card className="space-y-2 p-4">
-        <h2 className="text-sm font-semibold text-slate-100">Recent experiments</h2>
-        {experiments.data.items.length === 0 ? <p className="text-sm text-slate-500">None yet.</p> : null}
-        <ul className="space-y-1 text-sm">
-          {experiments.data.items.map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center gap-2">
-              <Tag value={e.status} />
-              <button type="button" className="text-left text-sky-400 hover:underline" onClick={() => onOpen(e.id)}>
-                {e.label || "Unlabelled experiment"}
-              </button>
-              <span className="text-xs text-slate-500">{new Date(e.created_at).toLocaleString()}</span>
-              {!e.cleaned && e.status !== "pending" ? (
-                <span className="text-xs text-rose-300">A disposable copy may still exist.</span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <Recent title="Recent experiments" items={experiments.data.items} onOpen={onOpen} />
       {selected ? <Result orgId={orgId} projectId={projectId} id={selected} /> : null}
     </>
   );
@@ -257,5 +265,40 @@ function Result({ orgId, projectId, id }: { orgId: string; projectId: string; id
         ) : null}
       </Card>
     </section>
+  );
+}
+
+export function isUsable(c: { adapter_id: string; environment: string }) {
+  return ENGINES.includes(c.adapter_id) && ENVIRONMENTS.includes(c.environment);
+}
+
+export function Recent({
+  title,
+  items,
+  onOpen,
+}: {
+  title: string;
+  items: Schemas["ExperimentSummaryOut"][];
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <Card className="space-y-2 p-4">
+      <h2 className="text-sm font-semibold text-slate-100">{title}</h2>
+      {items.length === 0 ? <p className="text-sm text-slate-500">None yet.</p> : null}
+      <ul className="space-y-1 text-sm">
+        {items.map((e) => (
+          <li key={e.id} className="flex flex-wrap items-center gap-2">
+            <Tag value={e.status} />
+            <button type="button" className="text-left text-sky-400 hover:underline" onClick={() => onOpen(e.id)}>
+              {e.label || "Unlabelled"}
+            </button>
+            <span className="text-xs text-slate-500">{new Date(e.created_at).toLocaleString()}</span>
+            {!e.cleaned && e.status !== "pending" ? (
+              <span className="text-xs text-rose-300">A disposable copy may still exist.</span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
