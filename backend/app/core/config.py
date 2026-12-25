@@ -150,6 +150,10 @@ class Settings(BaseSettings):
     # Change impact analysis
     contract_run_timeout_s: int = Field(600, ge=5, description="Time limit of one run.")
     contract_run_rate_per_hour: int = Field(60, ge=1, description="Runs per organization.")
+    experiment_timeout_s: int = Field(600, ge=10, description="Time limit of one experiment.")
+    experiment_rate_per_hour: int = Field(20, ge=1, description="Experiments per organization.")
+    experiment_max_concurrent: int = Field(2, ge=1, description="Running at once per org.")
+    experiment_max_source_mb: int = Field(2048, ge=1, description="Largest database to copy.")
     workload_rate_per_hour: int = Field(60, ge=1, description="Captures and plans per org.")
     change_analysis_rate_per_hour: int = Field(120, ge=1, description="Analyses per project.")
     source_max_files: int = Field(20_000, ge=100, description="Source files analysed per scan.")

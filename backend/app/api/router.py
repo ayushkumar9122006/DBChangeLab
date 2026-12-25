@@ -6,6 +6,7 @@ from app.changes.router import router as changes_router
 from app.compatibility.router import router as compatibility_router
 from app.connections.router import router as connections_router
 from app.contracts.router import router as contracts_router
+from app.experiments.router import router as experiments_router
 from app.graph.router import router as graph_router
 from app.jobs.router import router as jobs_router
 from app.organizations.router import router as organizations_router
@@ -26,6 +27,7 @@ api_v1.include_router(changes_router)
 api_v1.include_router(compatibility_router)
 api_v1.include_router(contracts_router)
 api_v1.include_router(workload_router)
+api_v1.include_router(experiments_router)
 api_v1.include_router(jobs_router)
 api_v1.include_router(audit_router)
 

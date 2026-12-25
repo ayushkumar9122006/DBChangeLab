@@ -20,7 +20,7 @@ from typing import Any
 
 from pydantic import Field
 
-from dbchangelab_connectors.relational import sqlite_workload
+from dbchangelab_connectors.relational import sqlite_experiment, sqlite_workload
 from dbchangelab_connectors.relational.base import SqlSession, to_result
 from dbchangelab_connectors.relational.sqlite_discovery import CANONICALIZATION, discover_sqlite
 from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult
@@ -35,6 +35,7 @@ from dbchangelab_connectors.sdk.errors import (
     TimeoutExceeded,
     UnsupportedOperation,
 )
+from dbchangelab_connectors.sdk.experiment import ExperimentResult, ExperimentSpec, Monitor
 from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
 from dbchangelab_connectors.sdk.types import (
@@ -72,6 +73,7 @@ class SQLiteConfig(ConnectionConfig):
 
 _CAPS = CapabilityProfile.build(
     cap("contracts.execute", S),
+    cap("experiment.isolation", P, "Runs on a temporary copy of the file."),
     cap("plan.explain", S, "SELECT only."),
     cap("index.analysis", P, "Redundant indexes only: SQLite records no usage."),
     cap(
@@ -340,6 +342,21 @@ class SQLiteAdapter(Adapter):
     )
     config_model = SQLiteConfig
     declared_capabilities = _CAPS
+
+    def run_experiment(
+        self,
+        config: ConnectionConfig,
+        context: AdapterContext,
+        spec: ExperimentSpec,
+        monitor: Monitor,
+        *,
+        sandbox_name: str,
+        leftovers: list[str],
+        max_bytes: int,
+    ) -> tuple[ExperimentResult, list[str]]:
+        # A temporary directory is removed with the copy, so there are no leftovers to drop.
+        result = sqlite_experiment.run(config, context, spec, monitor, max_bytes=max_bytes)
+        return result, []
 
     def _open(
         self, config: ConnectionConfig, context: AdapterContext, mode: AccessMode

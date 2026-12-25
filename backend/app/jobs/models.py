@@ -36,6 +36,7 @@ class JobKind(StrEnum):
     GRAPH_BUILD = "graph.build"
     CONTRACT_RUN = "contract.run"
     WORKLOAD_CAPTURE = "workload.capture"
+    EXPERIMENT_RUN = "experiment.run"
 
 
 class BackgroundJob(IdMixin, TimestampMixin, Base):

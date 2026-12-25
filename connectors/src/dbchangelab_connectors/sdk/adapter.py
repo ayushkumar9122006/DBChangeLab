@@ -17,6 +17,12 @@ from dbchangelab_connectors.sdk.errors import (
     ConfigurationError,
     UnsupportedOperation,
 )
+from dbchangelab_connectors.sdk.experiment import (
+    ExperimentResult,
+    ExperimentSpec,
+    Monitor,
+    unsupported,
+)
 from dbchangelab_connectors.sdk.metadata import (
     DiscoveryMonitor,
     DiscoveryOptions,
@@ -174,6 +180,21 @@ class Adapter(ABC):
             # Write modes need the experiment safety framework (Phases 10-11).
             raise ConfigurationError("only read-only sessions are available")
         return self._open(config, context or AdapterContext(), mode)
+
+    def run_experiment(
+        self,
+        config: ConnectionConfig,
+        context: AdapterContext,
+        spec: ExperimentSpec,
+        monitor: Monitor,
+        *,
+        sandbox_name: str,
+        leftovers: list[str],
+        max_bytes: int,
+    ) -> tuple[ExperimentResult, list[str]]:
+        """Run on a disposable copy. Engines without an isolation method refuse."""
+        unsupported(self.info.id)
+        raise AssertionError  # unreachable
 
     @abstractmethod
     def _open(

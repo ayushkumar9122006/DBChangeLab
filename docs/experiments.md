@@ -1,0 +1,72 @@
+# Experiments and benchmarks
+
+An experiment applies a change to a disposable copy of a database and measures your queries
+before and after. It is the only part of DBChangeLab that writes to anything, and it writes only
+to the copy.
+
+## Isolation by engine
+
+| Engine | Copy | Source |
+|---|---|---|
+| PostgreSQL 13+ | `CREATE DATABASE dbcl_exp_… TEMPLATE <database>`, dropped afterwards | read only |
+| SQLite | the file copied to a temporary directory, removed afterwards | read only |
+| MySQL, MongoDB, Redis | none: the experiment is refused | — |
+
+## Setting up PostgreSQL
+
+Use a test server, and an account made for experiments that owns the database to copy:
+
+```sql
+CREATE ROLE experimenter LOGIN CREATEDB PASSWORD '...';
+CREATE DATABASE shop_test OWNER experimenter;
+```
+
+Load test data into it, then add it as a connection marked **development** or **test**. The copy
+includes all of the data, so it needs as much disk again.
+
+An experiment is **refused** when the account is a superuser, can create roles, replicate or
+reach server files; when it lacks `CREATEDB` or does not own the database; when the database
+has foreign servers or `dblink`/`postgres_fdw`; or when it is larger than the size limit.
+PostgreSQL will not copy a database that other sessions are connected to; the experiment then
+fails and says so.
+
+## Safety rules
+
+- Development and test connections only; never staging or production.
+- Maintainer role or above, and an explicit authorisation on each experiment.
+- Change statements are limited to tables, columns, indexes, views, sequences and data
+  (`CREATE`, `ALTER`, `DROP`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `COMMENT`). Anything
+  else, including statements that cannot be parsed, is refused before anything runs.
+- Workload queries are single `SELECT`s and run in read-only transactions.
+- Time limits per statement and per experiment; limits on size, concurrency and rate.
+- The copy is deleted on success, failure and cancellation. If a worker dies, the list shows
+  that a copy may remain, and the next experiment on that connection drops it (PostgreSQL).
+
+## What is measured
+
+Per query: one warm-up run, then 20 timed runs (5 to 200 through the API); median, 95th
+percentile, rows returned and the plan. Per statement: duration. Database size before and after.
+
+| Outcome | Meaning |
+|---|---|
+| change failed | A statement failed; nothing is measured after it |
+| queries broke | A query that ran before fails after |
+| slower / faster | A median moved by at least 1.5 times and 1 ms |
+| no difference observed | Every query ran and none moved that much |
+| inconclusive | A query did not run even before the change |
+
+The report (Markdown) records the change, queries, run count and results so the experiment can
+be repeated.
+
+## What the figures do not mean
+
+Times are client-side, on one connection, on an idle copy, with data as it was in the test
+database. They do not predict production duration, locking or behaviour under concurrency.
+CPU, memory and I/O are not measured.
+
+## Limitations
+
+- No synthetic data or workload generator: you provide the data and the queries.
+- Writes are not benchmarked.
+- A migration is run statement by statement, not through its migration tool.
+- PostgreSQL copies are made on the same server, so they compete with its other databases.

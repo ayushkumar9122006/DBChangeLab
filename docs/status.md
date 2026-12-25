@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 9 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: Phase 10 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -13,8 +13,8 @@ Last updated: Phase 9 (2026-12-25). Only what is listed as **done** exists and i
 | 6 | Migration intelligence and change impact | Done (approved) |
 | 7 | Cross-version compatibility | Done (approved) |
 | 8 | Data contracts | Done (approved) |
-| 9 | Workload intelligence | **Done, awaiting review** |
-| 10 | Experiments and benchmarks | Not started |
+| 9 | Workload intelligence | Done (approved) |
+| 10 | Experiments and benchmarks | **Done, awaiting review** |
 | 11 | Failure rehearsal and recovery | Not started |
 | 12 | Deployment risk | Not started |
 | 13 | Post-deployment verification | Not started |
@@ -143,6 +143,18 @@ See [workload-intelligence.md](workload-intelligence.md).
 | Regression comparison | ✅ | ✅ | ✅ unit; walkthrough (no induced regression on a real database) |
 | Index analysis and evidence-backed recommendations | ✅ | ✅ | ✅ unit; walkthrough on PostgreSQL |
 
+## Phase 10 capabilities
+
+See [experiments.md](experiments.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Disposable copies: PostgreSQL clone, SQLite file copy | ✅ | ✅ | ✅ conformance (PostgreSQL), unit (SQLite), end to end on both |
+| Authorisation, environment and account checks, statement allow-list | ✅ | ✅ | ✅ |
+| Before-and-after latency, plans, size; report | ✅ | ✅ | ✅ |
+| Cleanup after failure and cancellation | ✅ | ✅ | ✅ (leftover removal after a worker crash: not tested) |
+| MySQL and other engines | refused | — | ✅ |
+
 ## Not implemented yet (by design, later phases)
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
@@ -152,7 +164,7 @@ KEK re-wrapping, MariaDB verification, Java/Kotlin/Go/C#/Ruby/PHP source analysi
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
 analysis of JavaScript migration builders and of
-MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, experiments, failure rehearsal,
+MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, failure rehearsal,
 risk, verification, Change Passports, AI assistant, email invitations,
 password reset, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, cloud deployment guides.

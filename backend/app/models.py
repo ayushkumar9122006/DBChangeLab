@@ -17,6 +17,7 @@ MODEL_MODULES = (
     "app.compatibility.models",
     "app.contracts.models",
     "app.workload.models",
+    "app.experiments.models",
 )
 
 

@@ -15,7 +15,7 @@ from typing import Any
 
 from pydantic import Field, field_validator
 
-from dbchangelab_connectors.relational import postgresql_workload
+from dbchangelab_connectors.relational import postgresql_experiment, postgresql_workload
 from dbchangelab_connectors.relational.base import SqlSession, to_result
 from dbchangelab_connectors.relational.postgresql_discovery import (
     CANONICALIZATION,
@@ -42,6 +42,7 @@ from dbchangelab_connectors.sdk.errors import (
     TimeoutExceeded,
     TlsError,
 )
+from dbchangelab_connectors.sdk.experiment import ExperimentResult, ExperimentSpec, Monitor
 from dbchangelab_connectors.sdk.files import PrivateTempFiles
 from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
@@ -105,6 +106,11 @@ class PostgresConfig(ConnectionConfig):
 
 _CAPS = CapabilityProfile.build(
     cap("contracts.execute", S),
+    cap(
+        "experiment.isolation",
+        P,
+        "Clones the connection's database: the account must own it and not be a superuser.",
+    ),
     cap("workload.capture", P, "Query statistics need the pg_stat_statements extension."),
     cap("plan.explain", S, "SELECT only; never ANALYZE."),
     cap("index.analysis", S),
@@ -199,6 +205,27 @@ def _map_error(exc: Exception) -> AdapterError:
     return QueryError(text, **kw)
 
 
+def _connection_arguments(
+    config: PostgresConfig, context: AdapterContext, files: PrivateTempFiles
+) -> dict[str, Any]:
+    kwargs: dict[str, Any] = {
+        "host": config.host,
+        "port": config.port,
+        "dbname": config.database,
+        "user": config.username,
+        "sslmode": config.sslmode.value,
+        "connect_timeout": config.connect_timeout_s,
+        "application_name": context.application_name,
+    }
+    if config.password is not None:
+        kwargs["password"] = config.password.get_secret_value()
+    if config.ca_certificate:
+        kwargs["sslrootcert"] = files.write("ca.pem", config.ca_certificate)
+    elif config.sslmode in (SslMode.VERIFY_CA, SslMode.VERIFY_FULL):
+        kwargs["sslrootcert"] = "system"
+    return kwargs
+
+
 class PostgresSession(SqlSession):
     dialect = "postgres"
     config: PostgresConfig
@@ -211,27 +238,13 @@ class PostgresSession(SqlSession):
 
         self._files = PrivateTempFiles()
         timeout_ms = min(config.statement_timeout_s, context.max_operation_timeout_s) * 1000
-        kwargs: dict[str, Any] = {
-            "host": config.host,
-            "port": config.port,
-            "dbname": config.database,
-            "user": config.username,
-            "sslmode": config.sslmode.value,
-            "connect_timeout": config.connect_timeout_s,
-            "application_name": context.application_name,
-            "options": (
-                f"-c default_transaction_read_only=on -c statement_timeout={timeout_ms} "
-                f"-c lock_timeout={min(timeout_ms, 5000)} "
-                f"-c idle_in_transaction_session_timeout={timeout_ms * 2}"
-            ),
-            "autocommit": True,
-        }
-        if config.password is not None:
-            kwargs["password"] = config.password.get_secret_value()
-        if config.ca_certificate:
-            kwargs["sslrootcert"] = self._files.write("ca.pem", config.ca_certificate)
-        elif config.sslmode in (SslMode.VERIFY_CA, SslMode.VERIFY_FULL):
-            kwargs["sslrootcert"] = "system"
+        kwargs = _connection_arguments(config, context, self._files)
+        kwargs["options"] = (
+            f"-c default_transaction_read_only=on -c statement_timeout={timeout_ms} "
+            f"-c lock_timeout={min(timeout_ms, 5000)} "
+            f"-c idle_in_transaction_session_timeout={timeout_ms * 2}"
+        )
+        kwargs["autocommit"] = True
         try:
             context.host_policy.check(config.host, config.port)
             self._conn = psycopg.connect(**kwargs)
@@ -441,6 +454,22 @@ class PostgresAdapter(Adapter):
     )
     config_model = PostgresConfig
     declared_capabilities = _CAPS
+
+    def run_experiment(
+        self,
+        config: ConnectionConfig,
+        context: AdapterContext,
+        spec: ExperimentSpec,
+        monitor: Monitor,
+        *,
+        sandbox_name: str,
+        leftovers: list[str],
+        max_bytes: int,
+    ) -> tuple[ExperimentResult, list[str]]:
+        return postgresql_experiment.run(
+            config, context, spec, monitor,
+            sandbox_name=sandbox_name, leftovers=leftovers, max_bytes=max_bytes,
+        )  # fmt: skip
 
     def _open(
         self, config: ConnectionConfig, context: AdapterContext, mode: AccessMode

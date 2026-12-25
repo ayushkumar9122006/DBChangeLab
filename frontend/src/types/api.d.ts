@@ -715,6 +715,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/experiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Experiments */
+        get: operations["list_experiments_api_v1_organizations__org_id__projects__project_id__experiments_get"];
+        put?: never;
+        /**
+         * Start Experiment
+         * @description Start an experiment on a disposable copy of a development or test database.
+         */
+        post: operations["start_experiment_api_v1_organizations__org_id__projects__project_id__experiments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/experiments/{experiment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Experiment */
+        get: operations["get_experiment_api_v1_organizations__org_id__projects__project_id__experiments__experiment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/experiments/{experiment_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_organizations__org_id__projects__project_id__experiments__experiment_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/graphs": {
         parameters: {
             query?: never;
@@ -1744,6 +1799,23 @@ export interface components {
             /** Note */
             note: string | null;
         };
+        /** Comparison */
+        Comparison: {
+            after: components["schemas"]["QueryMeasure"] | null;
+            before: components["schemas"]["QueryMeasure"];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "faster" | "slower" | "similar" | "broke" | "error_before" | "not_measured";
+            /** Query */
+            query: string;
+            /**
+             * Rows Changed
+             * @default false
+             */
+            rows_changed: boolean;
+        };
         /** ComparisonOut */
         ComparisonOut: {
             base: components["schemas"]["RunSummaryOut"];
@@ -2105,6 +2177,147 @@ export interface components {
              * @description Link to the source lines at the scanned commit
              */
             url?: string | null;
+        };
+        /** ExperimentOut */
+        ExperimentOut: {
+            /** Cleaned */
+            cleaned: boolean;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Label */
+            label: string;
+            result: components["schemas"]["ExperimentResult"] | null;
+            /** Sandbox Name */
+            sandbox_name: string;
+            spec: components["schemas"]["ExperimentSpec"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "completed" | "refused" | "failed" | "cancelled";
+        };
+        /** ExperimentRequest */
+        ExperimentRequest: {
+            /**
+             * Authorized
+             * @description You allow DBChangeLab to create a disposable copy of this database, apply the change to the copy and delete it.
+             */
+            authorized: boolean;
+            /** Change */
+            change: string;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Iterations
+             * @default 20
+             */
+            iterations: number;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Queries */
+            queries: string[];
+        };
+        /** ExperimentResult */
+        ExperimentResult: {
+            /**
+             * Cleaned
+             * @default false
+             */
+            cleaned: boolean;
+            /** Engine */
+            engine: string;
+            /** Isolation */
+            isolation: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "change_failed" | "queries_broke" | "slower" | "faster" | "no_difference_observed" | "inconclusive";
+            /** Queries */
+            queries: components["schemas"]["Comparison"][];
+            /** Size After Bytes */
+            size_after_bytes?: number | null;
+            /** Size Before Bytes */
+            size_before_bytes?: number | null;
+            /** Steps */
+            steps: components["schemas"]["StepResult"][];
+            /** Version */
+            version: string;
+        };
+        /** ExperimentSpec */
+        ExperimentSpec: {
+            /** Change */
+            change: string;
+            /**
+             * Iterations
+             * @default 20
+             */
+            iterations: number;
+            /** Queries */
+            queries: string[];
+        };
+        /** ExperimentSummaryOut */
+        ExperimentSummaryOut: {
+            /** Cleaned */
+            cleaned: boolean;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "completed" | "refused" | "failed" | "cancelled";
         };
         /** ExplainRequest */
         ExplainRequest: {
@@ -2840,6 +3053,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[ExperimentSummaryOut] */
+        Page_ExperimentSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["ExperimentSummaryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[FactOut] */
         Page_FactOut_: {
             /** Items */
@@ -2911,7 +3131,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run" | "workload.read" | "workload.capture";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run" | "workload.read" | "workload.capture" | "experiment.read" | "experiment.run";
         /** PlanNode */
         PlanNode: {
             /** Cost */
@@ -3005,6 +3225,27 @@ export interface components {
             head_mean_ms: number | null;
             /** Text */
             text: string;
+        };
+        /** QueryMeasure */
+        QueryMeasure: {
+            /** Error */
+            error?: string | null;
+            /** Mean Ms */
+            mean_ms?: number | null;
+            /** Min Ms */
+            min_ms?: number | null;
+            /** P50 Ms */
+            p50_ms?: number | null;
+            /** P95 Ms */
+            p95_ms?: number | null;
+            plan?: components["schemas"]["PlanReport"] | null;
+            /** Rows */
+            rows?: number | null;
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
         };
         /**
          * QueryOut
@@ -3887,6 +4128,15 @@ export interface components {
             relation: string;
             /** Src */
             src: number;
+        };
+        /** StepResult */
+        StepResult: {
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /** Error */
+            error?: string | null;
+            /** Statement */
+            statement: string;
         };
         /** SubgraphOut */
         SubgraphOut: {
@@ -5826,6 +6076,142 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ContractDetailOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_experiments_api_v1_organizations__org_id__projects__project_id__experiments_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ExperimentSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_experiment_api_v1_organizations__org_id__projects__project_id__experiments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExperimentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_experiment_api_v1_organizations__org_id__projects__project_id__experiments__experiment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                experiment_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_organizations__org_id__projects__project_id__experiments__experiment_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                experiment_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

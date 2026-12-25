@@ -33,3 +33,4 @@ New decisions get the next number; superseded records are kept and marked.
 | [0026](0026-compatibility-model.md) | Cross-version compatibility model |
 | [0027](0027-declarative-data-contracts.md) | Declarative data contracts |
 | [0028](0028-workload-evidence.md) | Workload evidence |
+| [0029](0029-experiment-isolation.md) | Experiment isolation |

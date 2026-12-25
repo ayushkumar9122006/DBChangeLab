@@ -110,6 +110,10 @@ Behind a TLS-intercepting egress proxy, give the API and worker containers the p
 | Variable | Default | Meaning |
 |---|---|---|
 | `DBCL_CHANGE_ANALYSIS_RATE_PER_HOUR` | `120` | Change analyses per project per hour. |
+| `DBCL_EXPERIMENT_TIMEOUT_S` | `600` | Time limit of one experiment. |
+| `DBCL_EXPERIMENT_RATE_PER_HOUR` | `20` | Experiments per organization per hour. |
+| `DBCL_EXPERIMENT_MAX_CONCURRENT` | `2` | Experiments running at once per organization. |
+| `DBCL_EXPERIMENT_MAX_SOURCE_MB` | `2048` | Largest database that is copied. |
 | `DBCL_WORKLOAD_RATE_PER_HOUR` | `60` | Captures, and separately plans, per organization per hour. |
 | `DBCL_CONTRACT_RUN_TIMEOUT_S` | `600` | Time limit of a data-contract run. |
 | `DBCL_CONTRACT_RUN_RATE_PER_HOUR` | `60` | Data-contract runs per organization per hour. |

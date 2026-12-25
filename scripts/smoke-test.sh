@@ -119,6 +119,20 @@ plan="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: applicati
   -d '{"sql":"SELECT datname FROM pg_catalog.pg_database"}' "$PROJECT_API/connections/$CONN_ID/explain")"
 [ "$(printf '%s' "$plan" | json '["analyzed"]')" = "False" ] || fail "explain: $plan"
 
+# The stack's own account is a superuser: the experiment must be refused, which the
+# server enforces whatever the password is.
+echo "experiments: a superuser account is refused"
+JOB_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+  -d "{\"connection_id\":\"$CONN_ID\",\"change\":\"CREATE TABLE smoke_t (a int)\",\"queries\":[\"SELECT 1\"],\"authorized\":true}" \
+  "$PROJECT_API/experiments" | json '["id"]')"
+for _ in $(seq 1 60); do
+  job="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/jobs/$JOB_ID")"
+  status="$(printf '%s' "$job" | json '["status"]')"
+  case "$status" in succeeded|failed|cancelled) break ;; esac
+  sleep 1
+done
+[ "$(printf '%s' "$job" | json '["error"]["category"]')" = "experiment_refused" ] || fail "experiment: $job"
+
 echo "source analysis: GitHub status"
 github="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/github")"
 [ "$(printf '%s' "$github" | json '["public_repositories"]')" = "True" ] || fail "github: $github"

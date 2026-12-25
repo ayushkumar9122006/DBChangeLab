@@ -216,7 +216,19 @@ dependencies, and gitleaks secret scanning over the git history.
 - Production connections need an administrator; captures and plans are rate limited and audited.
 - Captures have forced row-level security and a same-project insert trigger, and are not updated.
 
-## Known gaps (Phase 9)
+## Experiments (Phase 10)
+
+- The only write path. See [experiments.md](experiments.md#safety-rules) for the rules.
+- The account checks and PostgreSQL's privileges are the main protection; the statement
+  allow-list is a second layer. Triggers and functions already in the database run inside the
+  copy with the rights they have there, including `SECURITY DEFINER` functions.
+- The copy holds all of the source's data while the experiment runs, on the same server.
+- The change and queries are stored with the experiment and shown to readers of the project;
+  do not put secrets or personal data in them. Errors from the database may quote values.
+- Authorisation and every run are audited. Experiments have forced row-level security and a
+  same-project insert trigger.
+
+## Known gaps (Phase 10)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.
@@ -227,7 +239,7 @@ dependencies, and gitleaks secret scanning over the git history.
   cloud KMS provider yet.
 - No client-certificate (mTLS) authentication for external databases yet.
 - DNS rebinding is not mitigated by the host policy (see above).
-- Planned for later phases: production safety guards for experiments (Phases 10–11).
+- Failure rehearsal is planned for Phase 11.
 - GitHub webhooks (scan on push) are not implemented; scans are started by users.
 - The GitHub App flow is tested against a protocol-level fake of GitHub (JWT, token scoping,
   OAuth, redirects); it has not been exercised against a real registered App.

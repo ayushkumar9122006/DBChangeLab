@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app.connections.runner import ConnectorRuntime
 from app.contracts.executor import run_contract_job
 from app.core.db import Database, set_tenant_context
+from app.experiments.executor import run_experiment_job
 from app.graph.executor import queue_graph_build, run_graph_job
 from app.jobs.models import FINAL_STATUSES, BackgroundJob, JobKind, JobStatus
 from app.jobs.service import finish
@@ -52,6 +53,7 @@ EXECUTORS: dict[str, Executor] = {
     JobKind.GRAPH_BUILD.value: _graph_build,
     JobKind.CONTRACT_RUN.value: run_contract_job,
     JobKind.WORKLOAD_CAPTURE.value: run_workload_job,
+    JobKind.EXPERIMENT_RUN.value: run_experiment_job,
 }
 # Jobs whose success changes a project's dependency graph inputs.
 GRAPH_INPUT_KINDS = {JobKind.SCHEMA_SNAPSHOT.value, JobKind.SOURCE_SCAN.value}

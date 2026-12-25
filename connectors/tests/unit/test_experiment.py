@@ -1,0 +1,117 @@
+import sqlite3
+import tempfile
+from pathlib import Path
+
+import pytest
+
+from dbchangelab_connectors.relational.sqlite import SQLiteAdapter
+from dbchangelab_connectors.sdk.experiment import (
+    ExperimentCancelled,
+    ExperimentRefused,
+    ExperimentSpec,
+    split_statements,
+    validate,
+)
+from dbchangelab_connectors.sdk.policy import AdapterContext, FilesystemPolicy, HostPolicy
+
+
+def spec(change: str, *queries: str) -> ExperimentSpec:
+    return ExperimentSpec(change=change, queries=list(queries) or ["SELECT 1"], iterations=5)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "DROP DATABASE other",
+        "CREATE ROLE intruder",
+        "ALTER SYSTEM SET work_mem = '1GB'",
+        "COPY t TO PROGRAM 'sh'",
+        "CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'select 1'",
+        "SET ROLE postgres",
+        "GRANT ALL ON t TO public",
+        "UPDATE t SET a = pg_read_file('/etc/passwd')",
+        "DELETE FROM other_db.public.t",
+        "DROP TABLE pg_catalog.pg_class",
+        "ATTACH DATABASE '/tmp/x' AS x",
+        "VACUUM INTO '/tmp/x'",
+        "CREATE INDEX i ON t(a); DROP SCHEMA public CASCADE",
+        "DO $$ BEGIN END $$",
+        "",
+        "-- only a comment",
+    ],
+)
+def test_dangerous_statements_are_refused(change: str) -> None:
+    with pytest.raises((ExperimentRefused, ValueError)):
+        validate(spec(change), "postgres")
+
+
+@pytest.mark.parametrize(
+    "query", ["DELETE FROM t", "SELECT pg_sleep(60)", "SELECT 1; SELECT 2", "SELECT dblink('a')"]
+)
+def test_workload_queries_must_be_harmless_selects(query: str) -> None:
+    with pytest.raises(ExperimentRefused):
+        validate(spec("DROP INDEX i", query), "postgres")
+
+
+def test_statements_keep_their_text() -> None:
+    sql = "CREATE INDEX i ON t (a);\nUPDATE t SET b = 'x;y' WHERE a = 1; -- done"
+    statements = split_statements(sql, "postgres")
+    assert statements == ["CREATE INDEX i ON t (a)", "UPDATE t SET b = 'x;y' WHERE a = 1"]
+    assert validate(spec("ALTER TABLE t ADD COLUMN c int"), "postgres")
+
+
+def _database(path: Path) -> None:
+    with sqlite3.connect(path) as conn:
+        conn.executescript(
+            "create table t (id integer primary key, a int, note text);create index t_a on t(a);"
+        )
+        conn.executemany("insert into t(a, note) values (?, 'x')", [(i,) for i in range(50000)])
+
+
+def _run(path: Path, work: ExperimentSpec, monitor=lambda stage, fraction: None):  # type: ignore[no-untyped-def]
+    adapter = SQLiteAdapter()
+    context = AdapterContext(
+        host_policy=HostPolicy(), filesystem_policy=FilesystemPolicy((str(path.parent),))
+    )
+    return adapter.run_experiment(
+        adapter.parse_config({"path": str(path)}, {}), context, work, monitor,
+        sandbox_name="dbcl_exp_" + "0" * 32, leftovers=[], max_bytes=10**8,
+    )[0]  # fmt: skip
+
+
+def _leftover_directories() -> set[Path]:
+    return set(Path(tempfile.gettempdir()).glob("dbcl-experiment-*"))
+
+
+def test_sqlite_experiment_runs_on_a_copy(tmp_path: Path) -> None:
+    path = tmp_path / "shop.db"
+    _database(path)
+    before = path.read_bytes()
+    already = _leftover_directories()
+    result = _run(path, spec("DROP INDEX t_a", "SELECT id FROM t WHERE a = 7"))
+    assert result.cleaned and _leftover_directories() == already
+    assert path.read_bytes() == before  # the source is untouched
+    query = result.queries[0]
+    assert query.after and query.before.runs == query.after.runs == 5
+    assert result.outcome == "slower", query
+    assert any("Full table scan" in w for w in query.after.plan.warnings)  # type: ignore[union-attr]
+
+    broke = _run(path, spec("ALTER TABLE t DROP COLUMN note", "SELECT note FROM t WHERE id = 1"))
+    assert broke.outcome == "queries_broke" and broke.cleaned
+
+    failed = _run(path, spec("DROP INDEX missing", "SELECT 1"))
+    assert failed.outcome == "change_failed" and failed.queries[0].outcome == "not_measured"
+
+
+def test_cancel_still_removes_the_copy(tmp_path: Path) -> None:
+    path = tmp_path / "shop.db"
+    _database(path)
+    already = _leftover_directories()
+
+    def cancel(stage: str, fraction: float) -> None:
+        if stage == "Measuring":
+            raise ExperimentCancelled("cancelled")
+
+    with pytest.raises(ExperimentCancelled):
+        _run(path, spec("DROP INDEX t_a"), cancel)
+    assert _leftover_directories() == already
