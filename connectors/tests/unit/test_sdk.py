@@ -65,7 +65,16 @@ def test_entry_points_discover_every_adapter() -> None:
     ids = {r.id: r.status for r in registry.all()}
     assert ids == {
         k: "available"
-        for k in ("cockroachdb", "mariadb", "mongodb", "mysql", "postgresql", "redis", "sqlite")
+        for k in (
+            "cockroachdb",
+            "duckdb",
+            "mariadb",
+            "mongodb",
+            "mysql",
+            "postgresql",
+            "redis",
+            "sqlite",
+        )
     }
 
 

@@ -60,6 +60,7 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
         "sqlite",
         "mongodb",
         "redis",
+        "duckdb",
     }
     pg = adapters["postgresql"]
     assert pg["status"] == "available" and pg["enabled"] and pg["family"] == "relational"

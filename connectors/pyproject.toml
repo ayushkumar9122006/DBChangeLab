@@ -16,8 +16,13 @@ postgresql = ["psycopg[binary]>=3.2"]
 mysql = ["PyMySQL>=1.1"]
 mongodb = ["pymongo>=4.8"]
 redis = ["redis>=5.0"]
+duckdb = ["duckdb>=1.4"]
 group1 = [
     "dbchangelab-connectors[postgresql,mysql,mongodb,redis]",
+]
+
+group2 = [
+    "dbchangelab-connectors[postgresql,mysql,duckdb]",
 ]
 
 [project.entry-points."dbchangelab.adapters"]
@@ -27,6 +32,7 @@ sqlite = "dbchangelab_connectors.relational.sqlite:SQLiteAdapter"
 mongodb = "dbchangelab_connectors.document.mongodb:MongoDBAdapter"
 redis = "dbchangelab_connectors.key_value.redis:RedisAdapter"
 cockroachdb = "dbchangelab_connectors.relational.cockroachdb:CockroachDBAdapter"
+duckdb = "dbchangelab_connectors.relational.duckdb:DuckDBAdapter"
 mariadb = "dbchangelab_connectors.relational.mariadb:MariaDBAdapter"
 
 [dependency-groups]

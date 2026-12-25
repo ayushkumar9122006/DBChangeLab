@@ -15,6 +15,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+import duckdb
+
 from dbchangelab_connectors.sdk.adapter import Session
 
 HOST = os.environ.get("DBCL_CONFORMANCE_HOST", "localhost")
@@ -268,6 +270,40 @@ _SQLITE = Target(
     setup=_sqlite_setup,
 )
 
+# --- DuckDB -----------------------------------------------------------------------------
+DUCKDB_FILE = SQLITE_DIR / "conformance.duckdb"
+
+
+def _duckdb_setup() -> None:
+    DUCKDB_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DUCKDB_FILE.unlink(missing_ok=True)
+    conn = duckdb.connect(str(DUCKDB_FILE))
+    conn.execute("create table customers (id integer primary key, email text not null unique)")
+    conn.executemany(
+        "insert into customers values (?, ?)",
+        [(i, f"user{i}@example.test") for i in range(1, SEEDED_ROWS + 1)],
+    )
+    conn.close()
+
+
+_DUCKDB = Target(
+    id=f"duckdb-{duckdb.__version__}",
+    adapter_id="duckdb",
+    version_prefix=duckdb.__version__,
+    ro=({"path": str(DUCKDB_FILE), "statement_timeout_s": 1}, {}),
+    admin=({"path": str(DUCKDB_FILE), "statement_timeout_s": 1}, {}),
+    tls=None,
+    port=None,
+    ro_can_write=True,  # the file is writable by the test process
+    count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+    guarded_write=lambda s: s.query("delete from customers"),
+    raw_write=lambda s: s._run_read("delete from customers", None, 1),
+    slow_operation=lambda s: s.query(
+        "select count(*) from range(10000000) a, range(10000000) b where a.range + b.range = -1"
+    ),
+    setup=_duckdb_setup,
+)
+
 ALL_TARGETS: list[Target] = [
     *(_pg(v) for v in (13, 14, 15, 16, 17)),
     _mysql("80", "8.0", 33080),
@@ -281,6 +317,7 @@ ALL_TARGETS: list[Target] = [
     _redis("7.2", 63072),
     _redis("7.4", 63074),
     _SQLITE,
+    _DUCKDB,
 ]
 
 

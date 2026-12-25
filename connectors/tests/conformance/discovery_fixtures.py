@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from dbchangelab_connectors.sdk.metadata import object_key as K
-from tests.conformance.targets import ADMIN_PASSWORD, HOST, SQLITE_FILE, Target
+from tests.conformance.targets import ADMIN_PASSWORD, DUCKDB_FILE, HOST, SQLITE_FILE, Target
 
 ANY = object()
 SECRET_VALUE = "secret-value-7d1c"  # gitleaks:allow - synthetic data that must never leak
@@ -324,6 +324,58 @@ def _mysql(target: Target) -> DiscoveryFixture:
     )
 
 
+# --- DuckDB -----------------------------------------------------------------------------
+DUCKDB_SEED = [
+    "drop schema if exists inventory cascade",
+    "create schema inventory",
+    "create type inventory.status as enum ('new', 'paid')",
+    "create sequence inventory.invoice_seq start 1000",
+    """create table inventory.products (
+      id integer primary key, sku text not null unique, price decimal(12,2) check (price >= 0))""",
+    """create table inventory.orders (
+      id integer primary key, product_id integer references inventory.products(id),
+      status inventory.status default 'new')""",
+    "create index orders_status on inventory.orders (status)",
+    "create view inventory.paid_orders as select id from inventory.orders where status = 'paid'",
+    "create macro inventory.with_tax(a) as a * 1.2",
+    "create table inventory.paid_log (id integer)",  # altered by the diff test
+]
+
+DUCKDB_EXPECTED: dict[str, dict[str, Any]] = {
+    K("schema", ["inventory"]): {},
+    K("enum_type", ["inventory", "status"]): {"labels": ["new", "paid"]},
+    K("sequence", ["inventory", "invoice_seq"]): {"start_value": 1000},
+    K("table", ["inventory", "products"]): {},
+    K("column", ["inventory", "products", "sku"]): {"data_type": "VARCHAR", "nullable": False},
+    K("column", ["inventory", "orders", "status"]): {"default": "'new'"},
+    K("index", ["inventory", "orders", "orders_status"]): {"unique": False},
+    K("primary_key", ["inventory", "products", "products_id_pkey"]): {"definition": ANY},
+    K("unique_constraint", ["inventory", "products", "products_sku_key"]): {"definition": ANY},
+    K("check_constraint", ["inventory", "products", "products_price_check"]): {"definition": ANY},
+    K("foreign_key", ["inventory", "orders", "orders_product_id_id_fkey"]): {"definition": ANY},
+    K("view", ["inventory", "paid_orders"]): {"body": ANY},
+    K("function", ["inventory", "with_tax(a)"]): {"type": "macro"},
+}
+
+
+def _duckdb_exec(*statements: str) -> None:
+    import duckdb
+
+    with duckdb.connect(str(DUCKDB_FILE)) as conn:
+        for sql in statements:
+            conn.execute(sql)
+
+
+def _duckdb(_: Target) -> DiscoveryFixture:
+    return DiscoveryFixture(
+        seed=lambda: _duckdb_exec(*DUCKDB_SEED),
+        expected=DUCKDB_EXPECTED,
+        mutate=lambda: _duckdb_exec("alter table inventory.paid_log add column note text"),
+        revert=lambda: _duckdb_exec("alter table inventory.paid_log drop column note"),
+        mutation=(K("column", ["inventory", "paid_log", "note"]), "added"),
+    )
+
+
 # --- MariaDB ----------------------------------------------------------------------------
 # No expression indexes; adds a sequence and a system-versioned table.
 MARIADB_SEED = [
@@ -596,6 +648,7 @@ def _redis(target: Target) -> DiscoveryFixture:
 FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "postgresql": _pg,
     "mysql": _mysql,
+    "duckdb": _duckdb,
     "cockroachdb": _cockroach,
     "mariadb": _mariadb,
     "sqlite": _sqlite,

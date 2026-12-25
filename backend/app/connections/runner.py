@@ -26,6 +26,7 @@ class ConnectorRuntime:
         self.registry = registry or AdapterRegistry.discover()
         self.context = AdapterContext(
             host_policy=HostPolicy(tuple(settings.connection_blocked_networks)),
+            # Shared by the file-based engines (SQLite and DuckDB).
             filesystem_policy=FilesystemPolicy(tuple(settings.sqlite_allowed_dirs)),
             application_name="dbchangelab",
             max_operation_timeout_s=settings.connection_operation_timeout_s,
@@ -35,8 +36,8 @@ class ConnectorRuntime:
         )
 
     def disabled_reason(self, adapter_id: str) -> str | None:
-        if adapter_id == "sqlite" and not self.settings.sqlite_allowed_dirs:
-            return "SQLite is disabled: no allowed directories are configured."
+        if adapter_id in {"sqlite", "duckdb"} and not self.settings.sqlite_allowed_dirs:
+            return "File databases are disabled: no allowed directories are configured."
         return None
 
     async def test(self, adapter: Adapter, config: ConnectionConfig) -> ConnectionTestResult:

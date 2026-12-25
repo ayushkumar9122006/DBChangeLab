@@ -93,6 +93,18 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
             conn.execute("drop table trait_probe")
         assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.PARTIAL
+    elif target.adapter_id == "duckdb":
+        import duckdb
+
+        with duckdb.connect() as conn:  # the target file is open read-only
+            conn.execute("BEGIN")
+            conn.execute("create table trait_probe (id int)")
+            conn.execute("ROLLBACK")
+            assert conn.execute(
+                "select count(*) from duckdb_tables() where table_name = 'trait_probe'"
+            ).fetchone() == (0,)
+        assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.SUPPORTED
     elif target.adapter_id == "sqlite":
         path = SQLITE_DIR / "traits.db"
         path.unlink(missing_ok=True)

@@ -25,7 +25,7 @@ dependencies = [
     "cryptography>=43",
     "httpx>=0.27",
     "pyjwt>=2.9",
-    "dbchangelab-connectors[group1]",
+    "dbchangelab-connectors[group1,group2]",
     "dbchangelab-analysis",
     "anthropic>=2.25.0",
 ]

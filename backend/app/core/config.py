@@ -81,7 +81,7 @@ class Settings(BaseSettings):
     )
     sqlite_allowed_dirs: list[str] = Field(
         default_factory=list,
-        description="Directories SQLite connections may read from. Empty disables SQLite.",
+        description="Directories SQLite and DuckDB connections may read from. Empty disables both.",
     )
     connection_test_timeout_s: int = Field(60, ge=5, le=300)
     connection_operation_timeout_s: int = Field(30, ge=1, le=300)

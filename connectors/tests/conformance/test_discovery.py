@@ -41,8 +41,12 @@ def fixture(target: Target) -> DiscoveryFixture:
 
 
 @pytest.fixture
-def snapshot(fixture: DiscoveryFixture, ro_session: Session) -> Snapshot:
-    return ro_session.discover()
+def snapshot(
+    fixture: DiscoveryFixture, adapter: Adapter, target: Target, context: AdapterContext
+) -> Snapshot:
+    # Closed before the test changes the schema: DuckDB cannot write to a file that is open.
+    with adapter.open(adapter.parse_config(*target.ro), context=context) as session:
+        return session.discover()
 
 
 def _get(obj: dict[str, Any], dotted: str) -> Any:
