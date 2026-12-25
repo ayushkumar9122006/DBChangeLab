@@ -26,7 +26,7 @@ Last updated: after release 0.1.0 (2026-12-25). Only what is listed as **done** 
 
 ## After release 0.1.0
 
-[Report](reports/post-0.1.0-report.md). Awaiting approval; not part of the 0.1.0 release.
+[Report](reports/post-0.1.0-report.md). Approved; not part of the 0.1.0 release.
 
 | Capability | Backend | Frontend | Tests |
 |---|---|---|---|
