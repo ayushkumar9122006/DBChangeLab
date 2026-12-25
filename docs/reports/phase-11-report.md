@@ -65,4 +65,6 @@ rehearsals into an explainable verdict with its evidence and what was not checke
 
 ## 10. CI
 
-Recorded after the push.
+GitHub Actions run 51735729089 on commit `4b59c25`: **all 10 jobs passed**, including the Compose
+smoke test with the refused experiment and rehearsal. Backend: 213 passed, 1 skipped.
+Connector conformance across all engines: 350 passed, 84 skipped.
