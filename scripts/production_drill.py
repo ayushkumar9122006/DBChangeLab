@@ -260,6 +260,17 @@ def drill(
     status, result, _ = client.call("POST", f"{connections}/{connection['id']}/test")
     check(status == 200 and result["ok"], "the restored secret decrypts and connects")
 
+    old_key = (secrets / "secrets_kek").read_text()
+    rotation = subprocess.run(
+        [PRODUCTION / "rotate-key.sh"], env=env, check=True, text=True, capture_output=True
+    )
+    check("re-wrapped 1 data key" in rotation.stdout, "rotate-key.sh re-wrapped the data key")
+    check((secrets / "secrets_kek").read_text() != old_key, "the encryption key changed")
+    (secrets / "secrets_previous_keks").write_text("")
+    compose("up", "-d", "--no-deps", "--force-recreate", "--wait", "api")
+    status, result, _ = client.call("POST", f"{connections}/{connection['id']}/test")
+    check(status == 200 and result["ok"], "the secret still decrypts without the old key")
+
     # Last: it exhausts the login limit. A forged address must not reset it.
     codes = [
         anonymous.call(

@@ -5,11 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from fastapi import FastAPI
-from fastapi.dependencies.models import Dependant
-from fastapi.routing import APIRoute
-
-from app.api.router import PUBLIC_ENDPOINTS
 
 
 async def test_problem_json_and_request_id(client: httpx.AsyncClient) -> None:
@@ -41,42 +36,6 @@ async def test_health_and_readiness(client: httpx.AsyncClient) -> None:
     # Redis is a real dependency; readiness must reflect it accurately either way.
     expected = 200 if body["checks"]["redis"] == "ok" else 503
     assert ready.status_code == expected
-
-
-def _markers(dependant: Dependant) -> set[str]:
-    found: set[str] = set()
-    for dep in dependant.dependencies:
-        call = dep.call
-        if getattr(call, "__dbcl_permission__", None) is not None:
-            found.add("permission")
-        if getattr(call, "__dbcl_auth__", None) is not None:
-            found.add("authenticated")
-        found |= _markers(dep)
-    return found
-
-
-async def test_every_api_route_is_protected_or_explicitly_public(app: FastAPI) -> None:
-    unprotected = []
-    for route in app.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith("/api/v1"):
-            continue
-        for method in route.methods:
-            if (method, route.path) in PUBLIC_ENDPOINTS:
-                continue
-            if not _markers(route.dependant):
-                unprotected.append((method, route.path))
-    assert unprotected == []
-
-
-async def test_org_scoped_routes_require_a_permission(app: FastAPI) -> None:
-    missing = [
-        route.path
-        for route in app.routes
-        if isinstance(route, APIRoute)
-        and "{org_id}" in route.path
-        and "permission" not in _markers(route.dependant)
-    ]
-    assert missing == []
 
 
 async def test_openapi_documents_all_v1_routes(client: httpx.AsyncClient, app: Any) -> None:

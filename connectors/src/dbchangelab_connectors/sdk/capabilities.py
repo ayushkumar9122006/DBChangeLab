@@ -40,14 +40,14 @@ class CapabilityDefinition(BaseModel):
     kind: str = Field(
         description="'feature' (DBChangeLab functionality) or 'engine' (engine trait)"
     )
-    planned_phase: int | None = Field(None, description="Roadmap phase for not-yet-built features")
+    implemented: bool = Field(True, description="False: no adapter implements it")
 
 
 def _d(
-    key: str, title: str, description: str, kind: str = "feature", phase: int | None = None
+    key: str, title: str, description: str, kind: str = "feature", implemented: bool = True
 ) -> CapabilityDefinition:
     return CapabilityDefinition(
-        key=key, title=title, description=description, kind=kind, planned_phase=phase
+        key=key, title=title, description=description, kind=kind, implemented=implemented
     )
 
 
@@ -88,12 +88,17 @@ CAPABILITY_CATALOG: dict[str, CapabilityDefinition] = {
             "Bounded read queries",
             "Run read-only queries/commands with row and time limits.",
         ),
-        _d("connection.ssh_tunnel", "SSH tunnel", "Connect through an SSH bastion.", phase=17),
+        _d(
+            "connection.ssh_tunnel",
+            "SSH tunnel",
+            "Connect through an SSH bastion.",
+            implemented=False,
+        ),
         _d(
             "connection.cloud_auth",
             "Cloud IAM authentication",
             "AWS/GCP/Azure identity-based authentication.",
-            phase=16,
+            implemented=False,
         ),
         _d(
             "metadata.discovery",
@@ -188,8 +193,7 @@ class CapabilityProfile(BaseModel):
 
     @classmethod
     def build(cls, *statuses: CapabilityStatus) -> CapabilityProfile:
-        """Profile covering the whole catalog. Keys not given are unsupported; planned
-        features say which phase delivers them."""
+        """Profile covering the whole catalog. Keys not given are unsupported."""
         given = {s.key: s for s in statuses}
         caps: dict[str, CapabilityStatus] = {}
         for key, definition in CAPABILITY_CATALOG.items():
@@ -197,9 +201,9 @@ class CapabilityProfile(BaseModel):
                 caps[key] = given[key]
             else:
                 note = (
-                    f"Not implemented yet (planned for roadmap phase {definition.planned_phase})."
-                    if definition.planned_phase
-                    else "Not supported by this adapter."
+                    "Not supported by this adapter."
+                    if definition.implemented
+                    else "Not implemented by DBChangeLab for any database."
                 )
                 caps[key] = cap(key, U, note)
         return cls(capabilities=caps)

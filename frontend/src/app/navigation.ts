@@ -1,13 +1,8 @@
-/**
- * Main navigation. Sections whose backend does not exist yet are listed as
- * "planned" with the roadmap phase that delivers them: they are visible so the
- * product structure is discoverable, but never pretend to work.
- */
+/** Main navigation. */
 export interface NavItem {
   label: string;
-  /** Path relative to /orgs/:orgId; undefined when not implemented yet. */
-  path?: string;
-  plannedPhase?: number;
+  /** Path relative to /orgs/:orgId. */
+  path: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [

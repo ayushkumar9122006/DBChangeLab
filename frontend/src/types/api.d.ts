@@ -2111,6 +2111,8 @@ export interface components {
             }[];
             /** Description */
             description: string;
+            /** Implemented */
+            implemented: boolean;
             /** Key */
             key: string;
             /** Kind */
@@ -2119,8 +2121,6 @@ export interface components {
             level: string;
             /** Limitations */
             limitations: string[];
-            /** Planned Phase */
-            planned_phase: number | null;
             /** Title */
             title: string;
             /**

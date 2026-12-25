@@ -30,13 +30,10 @@ FAMILY = {
     "analytical": "Analytical",
     "search": "Search",
 }
-PLANNED = """| Microsoft SQL Server | Relational | Planned (testing it means accepting Microsoft's licence; needs approval) | 16 (group 2) |
-| Oracle Database | Relational | Planned | 16 (group 3) |
-| Apache Cassandra, ScyllaDB | Wide-column | Planned | 16 (group 3) |
-| Neo4j | Graph | Planned | 16 (group 3) |
-| Amazon DynamoDB | Key-value | Planned | 16 (group 3) |
-| Snowflake, Google BigQuery | Analytical | Planned (needs paid cloud accounts to test; requires approval) | 16 (group 3) |
-| All other databases listed in the Phase 0 report | — | Planned | 16 |"""
+NOT_IMPLEMENTED = """| Microsoft SQL Server | Relational | Testing it means accepting Microsoft's licence |
+| Snowflake, Google BigQuery | Analytical | Testing needs paid cloud accounts |
+| Oracle Database, Cassandra, ScyllaDB, Neo4j, Amazon DynamoDB | various | Not started |
+| All other databases listed in the Phase 0 report | — | Not started |"""
 
 
 def version_of(target: str) -> str:
@@ -82,11 +79,13 @@ def main() -> int:
         "conformance suite passed against a real instance of it. CI re-runs the suite on "
         "every push (`conformance` job).",
         "",
-        "Statuses: Supported · Partially supported · Experimental · Planned · Unsupported.",
+        "Statuses: Supported · Partially supported · Experimental · Unsupported. "
+        "*Supported* means that nothing the adapter declares is partial; see the declared "
+        "capabilities below for what it does not do at all.",
         "Implemented so far: connectivity (connect, TLS, timeouts, read-only enforcement, version, "
         "health, permission probe, bounded reads) and schema intelligence (metadata discovery, "
-        "structure sampling, snapshots, fingerprints, diff). Capabilities marked with a phase "
-        "are planned and *unsupported* by every adapter until that phase. A ✓ means the "
+        "structure sampling, snapshots, fingerprints, diff); some engines also have contracts, "
+        "workload and plans, experiments and change analysis. A ✓ means the "
         "conformance suite proved the capability on every verified version. *Partial* "
         "discovery or snapshots means some objects need extra privileges (reported as "
         "limitations in each snapshot) or the engine cannot read its catalog in one "
@@ -111,7 +110,7 @@ def main() -> int:
             k
             for k, st in a.declared_capabilities.capabilities.items()
             if CAPABILITY_CATALOG[k].kind == "feature"
-            and CAPABILITY_CATALOG[k].planned_phase is None
+            and CAPABILITY_CATALOG[k].implemented
             and k != "change.parse"  # platform analysis of migrations, not connectivity
             and st.level is CapabilityLevel.PARTIAL
         ]
@@ -127,11 +126,11 @@ def main() -> int:
         )
     lines += [
         "",
-        "## Planned",
+        "## Not implemented",
         "",
-        "| Database | Family | Status | Planned phase |",
-        "|---|---|---|---|",
-        PLANNED,
+        "| Database | Family | Reason |",
+        "|---|---|---|",
+        NOT_IMPLEMENTED,
         "",
         "## Declared capabilities",
         "",
@@ -145,8 +144,8 @@ def main() -> int:
             level = a.declared_capabilities.capabilities[key].level.value
             proven = key in verified.get(a.info.id, {}).get("capabilities", {})
             cells.append(f"{level}{' ✓' if proven else ''}")
-        phase = f" (phase {definition.planned_phase})" if definition.planned_phase else ""
-        lines.append(f"| {definition.title}{phase} | " + " | ".join(cells) + " |")
+        note = "" if definition.implemented else " (not implemented)"
+        lines.append(f"| {definition.title}{note} | " + " | ".join(cells) + " |")
     lines += [
         "",
         "✓ = proven by the conformance suite on at least one listed version. Limitations of "

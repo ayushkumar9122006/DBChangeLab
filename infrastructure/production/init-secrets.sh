@@ -17,6 +17,9 @@ write db_owner_password "$(random)"
 write redis_password "$(random)"
 write metrics_token "$(random)"
 write secrets_kek "$(openssl rand -base64 32)"
+write secrets_kek_id local-1
+# Empty until a key is rotated.
+[[ -e "$dir/secrets_previous_keks" ]] || install -m 644 /dev/null "$dir/secrets_previous_keks"
 write database_url "postgresql+asyncpg://dbchangelab_owner:$(cat "$dir/db_owner_password")@postgres:5432/dbchangelab"
 write redis_url "redis://:$(cat "$dir/redis_password")@redis:6379/0"
 if [[ ! -s "$dir/tls_cert.pem" ]]; then
@@ -26,4 +29,4 @@ if [[ ! -s "$dir/tls_cert.pem" ]]; then
   chmod 644 "$dir/tls_key.pem" "$dir/tls_cert.pem"
   echo "wrote a SELF-SIGNED certificate for $host, valid 30 days: replace it before real use"
 fi
-echo "Back up $dir/secrets_kek somewhere safe and separate from database backups."
+echo "Back up $dir/secrets_kek and secrets_kek_id somewhere safe and separate from database backups."

@@ -284,7 +284,7 @@ capabilities, keeps secrets in files, and closes registration. The web server ov
 a token and is not proxied. CI scans the built images and fails on a fixable high or critical
 vulnerability.
 
-## Known gaps (Phase 17)
+## Known gaps (release 0.1.0)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

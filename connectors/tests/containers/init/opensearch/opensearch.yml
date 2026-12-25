@@ -13,3 +13,4 @@ plugins.security.ssl.http.pemtrustedcas_filepath: certs/ca.crt
 plugins.security.nodes_dn: ["CN=node,O=Cockroach"]
 plugins.security.allow_default_init_securityindex: true
 plugins.security.restapi.roles_enabled: ["all_access"]
+cluster.routing.allocation.disk.threshold_enabled: false  # a full developer disk must not fail the suite

@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 17 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: Phase 18 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -21,8 +21,8 @@ Last updated: Phase 17 (2026-12-25). Only what is listed as **done** exists and 
 | 14 | Change Passport | Done (approved) |
 | 15 | AI and ML | Done (approved) |
 | 16 | Additional connectors | Done (approved; group 2 without SQL Server, see below) |
-| 17 | Production hardening | **Done, awaiting review** |
-| 18 | Final validation and release | Not started |
+| 17 | Production hardening | Done (approved) |
+| 18 | Final validation and release | **Done, awaiting review** ([test report](release/test-report.md)) |
 
 ## Phase 1 capabilities
 
@@ -233,7 +233,7 @@ They do **not** have workload capture (none of them), query plans (only MariaDB)
 analysis, compatibility or experiments. SQL Server, Oracle, Cassandra, ScyllaDB, Neo4j,
 DynamoDB, Snowflake, BigQuery and the other listed databases are not implemented.
 
-## Not implemented yet (by design, later phases)
+## Not implemented
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs,
 snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client

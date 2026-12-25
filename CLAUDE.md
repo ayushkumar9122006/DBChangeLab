@@ -5,8 +5,9 @@ prompt at the start of a session; it is not stored in the repository.
 
 ## Where things stand
 
-- Phases 0–5 are done; Phase 5 awaits approval. Current state: `docs/status.md`. Last report:
-  `docs/reports/phase-5-report.md` (its section 9 lists Phase 6 objectives).
+- Phases 0–17 are done and approved; Phase 18 (validation, release 0.1.0) awaits approval.
+  Current state: `docs/status.md`. Last report: `docs/reports/phase-18-report.md`. Limits:
+  `docs/release/known-limitations.md`.
 - Architecture and decisions: `docs/architecture/phase-0-architecture-report.md`, `docs/architecture/adr/`.
 
 ## Working rhythm
@@ -29,6 +30,7 @@ prompt at the start of a session; it is not stored in the repository.
   `frontend/src/types/api.d.ts` (see `docs/development.md`).
 - Migrations: add grants, RLS policies and same-org triggers like `0006_*`; check
   upgrade → downgrade → upgrade → `alembic check`.
+- Production stack: `python3 scripts/production_drill.py` (deploys, checks, restores, rotates keys).
 - Smoke test against the Compose stack: `scripts/smoke-test.sh http://127.0.0.1:8080`.
 
 ## Git

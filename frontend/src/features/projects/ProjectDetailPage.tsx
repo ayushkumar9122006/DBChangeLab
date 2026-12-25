@@ -81,9 +81,15 @@ export function ProjectDetailPage() {
               Manage connections
             </Button>
           </Link>
-          <p className="mt-4 text-xs text-slate-500">
-            Repository integration is planned for roadmap phase 4.
+          <h2 className="mt-5 text-sm font-medium text-slate-300">Source code</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            GitHub repositories whose code uses these databases.
           </p>
+          <Link to={`/orgs/${orgId}/source?project=${p.id}`}>
+            <Button variant="secondary" className="mt-3">
+              Manage repositories
+            </Button>
+          </Link>
         </Card>
       </div>
       {canDelete ? (

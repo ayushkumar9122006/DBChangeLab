@@ -25,12 +25,14 @@ x-backend: &backend
     DBCL_DATABASE_URL_FILE: /run/secrets/database_url
     DBCL_REDIS_URL_FILE: /run/secrets/redis_url
     DBCL_SECRETS_KEK_FILE: /run/secrets/secrets_kek
-    DBCL_SECRETS_KEK_ID: ${DBCL_SECRETS_KEK_ID:-local-1}
+    DBCL_SECRETS_KEK_ID_FILE: /run/secrets/secrets_kek_id
+    DBCL_SECRETS_PREVIOUS_KEKS_FILE: /run/secrets/secrets_previous_keks
     DBCL_METRICS_TOKEN_FILE: /run/secrets/metrics_token
     DBCL_REGISTRATION_ENABLED: ${DBCL_REGISTRATION_ENABLED:-false}
     DBCL_LOG_LEVEL: ${DBCL_LOG_LEVEL:-INFO}
     DBCL_OTEL_EXPORTER_OTLP_ENDPOINT: ${DBCL_OTEL_EXPORTER_OTLP_ENDPOINT:-}
-  secrets: [database_url, redis_url, secrets_kek, metrics_token]
+  secrets:
+    [database_url, redis_url, secrets_kek, secrets_kek_id, secrets_previous_keks, metrics_token]
   networks: [edge, data]
 
 services:
@@ -175,6 +177,8 @@ secrets:
   redis_password: { file: "${SECRETS_DIR:-./secrets}/redis_password" }
   redis_url: { file: "${SECRETS_DIR:-./secrets}/redis_url" }
   secrets_kek: { file: "${SECRETS_DIR:-./secrets}/secrets_kek" }
+  secrets_kek_id: { file: "${SECRETS_DIR:-./secrets}/secrets_kek_id" }
+  secrets_previous_keks: { file: "${SECRETS_DIR:-./secrets}/secrets_previous_keks" }
   metrics_token: { file: "${SECRETS_DIR:-./secrets}/metrics_token" }
   tls_cert: { file: "${SECRETS_DIR:-./secrets}/tls_cert.pem" }
   tls_key: { file: "${SECRETS_DIR:-./secrets}/tls_key.pem" }

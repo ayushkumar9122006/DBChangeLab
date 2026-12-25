@@ -17,7 +17,6 @@ interface Selected {
 
 function Cell({ capability, onSelect, selected }: { capability: Capability; onSelect: () => void; selected: boolean }) {
   const level = LEVEL[capability.level] ?? { label: capability.level, className: "" };
-  const planned = capability.planned_phase !== null && capability.planned_phase !== undefined;
   return (
     <button
       type="button"
@@ -29,7 +28,7 @@ function Cell({ capability, onSelect, selected }: { capability: Capability; onSe
         selected && "ring-1 ring-sky-400",
       )}
     >
-      {planned ? `Planned · P${capability.planned_phase}` : level.label}
+      {capability.implemented ? level.label : "Not implemented"}
       {capability.limitations.length > 0 || capability.conditions.length > 0 ? " *" : ""}
       {(capability.verified_on ?? []).length > 0 ? (
         <span className="block text-[10px] text-slate-400">✓ {(capability.verified_on ?? []).join(", ")}</span>
@@ -54,12 +53,6 @@ function Detail({ adapter, capability }: Selected) {
             ? (capability.verified_on ?? []).join(", ")
             : "not confirmed by the conformance suite for this build"}
         </dd>
-        {capability.planned_phase !== null && capability.planned_phase !== undefined ? (
-          <>
-            <dt className="text-slate-500">Roadmap</dt>
-            <dd className="text-slate-200">Planned for phase {capability.planned_phase}</dd>
-          </>
-        ) : null}
       </dl>
       {capability.limitations.length > 0 ? (
         <>

@@ -39,7 +39,7 @@ def validate_adapter(entry_name: str, adapter: Adapter) -> None:
     for key, status in declared.items():
         definition = CAPABILITY_CATALOG[key]
         if (
-            definition.planned_phase is not None
+            not definition.implemented
             and status.level in (CapabilityLevel.SUPPORTED, CapabilityLevel.PARTIAL)
             and key not in IMPLEMENTED_FEATURES
         ):

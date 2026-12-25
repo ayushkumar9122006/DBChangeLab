@@ -204,44 +204,43 @@
           "title": "Connect and authenticate",
           "description": "Establish an authenticated connection with the engine's native driver.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "SRV (mongodb+srv) discovery is not supported yet."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "connection.tls",
           "title": "TLS",
           "description": "Encrypted connections with certificate verification.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Client certificates (X.509 auth) are not configurable yet."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "connection.timeouts",
           "title": "Timeouts",
           "description": "Connect and operation timeouts enforced by the driver or server.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "connection.read_only_session",
           "title": "Server-enforced read-only session",
           "description": "The engine itself rejects writes for DBChangeLab's session, regardless of the adapter.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "partial",
           "limitations": [
             "MongoDB has no read-only session mode. Writes are prevented only when the account's roles are read-only (checked by the permission probe) and by the adapter guard."
@@ -253,251 +252,251 @@
               "description": "The account must not hold write actions."
             }
           ],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "connection.read_only_guard",
           "title": "Adapter read-only guard",
           "description": "The adapter refuses write operations before they reach the engine.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Only find, aggregate without $out/$merge/server-side JavaScript, and allow-listed read-only commands are exposed."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "server.version",
           "title": "Version detection",
           "description": "Detect engine, version and flavour.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "server.health",
           "title": "Health check",
           "description": "Round-trip health check with latency.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "permissions.probe",
           "title": "Permission detection",
           "description": "Report what the connected account can do and what DBChangeLab features need.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "query.read",
           "title": "Bounded read queries",
           "description": "Run read-only queries/commands with row and time limits.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "connection.ssh_tunnel",
           "title": "SSH tunnel",
           "description": "Connect through an SSH bastion.",
           "kind": "feature",
-          "planned_phase": 17,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 17)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": false
         },
         {
           "key": "connection.cloud_auth",
           "title": "Cloud IAM authentication",
           "description": "AWS/GCP/Azure identity-based authentication.",
           "kind": "feature",
-          "planned_phase": 16,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 16)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": false
         },
         {
           "key": "metadata.discovery",
           "title": "Metadata discovery",
           "description": "Discover the engine's native objects (tables, collections, key patterns ...) with their engine-specific attributes.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Databases, collections (capped, time-series, clustered), views, indexes (including TTL, partial, text, geospatial, wildcard and hidden) and validation rules. Atlas Search indexes are not discovered yet."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "metadata.sampling",
           "title": "Structure sampling",
           "description": "Infer structure from a bounded sample of data (document fields, key patterns). Only shapes are kept, never values; results are marked as inferred.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Field paths and BSON types inferred from a random $sample (default 100 documents per collection); values are never stored."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "schema.snapshot",
           "title": "Schema snapshots",
           "description": "Capture versioned, reproducible snapshots of the discovered metadata.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "partial",
           "limitations": [
             "Catalogs are not read in one consistent snapshot."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "schema.fingerprint",
           "title": "Schema fingerprints",
           "description": "Deterministic fingerprint of the catalog structure using engine-specific canonicalisation.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Inferred document structure is not fingerprinted."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "schema.diff",
           "title": "Schema diff",
           "description": "Compare two snapshots object by object.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "change.parse",
           "title": "Change parsing",
           "description": "Parse migrations into change operations.",
           "kind": "feature",
-          "planned_phase": 6,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 6)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "contracts.execute",
           "title": "Data contracts",
           "description": "Execute data contracts natively.",
           "kind": "feature",
-          "planned_phase": 8,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 8)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "workload.capture",
           "title": "Workload capture",
           "description": "Read workload statistics.",
           "kind": "feature",
-          "planned_phase": 9,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 9)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "plan.explain",
           "title": "Query plans",
           "description": "Native explain plans.",
           "kind": "feature",
-          "planned_phase": 9,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 9)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "index.analysis",
           "title": "Index analysis",
           "description": "Index usage and redundancy.",
           "kind": "feature",
-          "planned_phase": 9,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 9)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "experiment.isolation",
           "title": "Isolated experiments",
           "description": "Run experiments safely.",
           "kind": "feature",
-          "planned_phase": 10,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 10)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "failure.injection",
           "title": "Failure rehearsal",
           "description": "Controlled failure scenarios.",
           "kind": "feature",
-          "planned_phase": 11,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 11)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "engine.transactions",
           "title": "Transactions",
           "description": "The engine supports multi-operation transactions with rollback.",
           "kind": "engine",
-          "planned_phase": null,
           "level": "partial",
           "limitations": [
             "Multi-document transactions need a replica set or sharded cluster (not a standalone server)."
@@ -509,20 +508,21 @@
               "description": "Not available on standalone servers."
             }
           ],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "engine.transactional_ddl",
           "title": "Transactional DDL",
           "description": "Schema changes can be rolled back inside a transaction.",
           "kind": "engine",
-          "planned_phase": null,
           "level": "unsupported",
           "limitations": [
             "Index builds and most collection DDL cannot be rolled back in a transaction."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         }
       ],
       "verified_versions": [],
@@ -679,20 +679,19 @@
           "title": "Connect and authenticate",
           "description": "Establish an authenticated connection with the engine's native driver.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "connection.tls",
           "title": "TLS",
           "description": "Encrypted connections with certificate verification.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Client certificates (mTLS) are not configurable yet."
@@ -700,27 +699,27 @@
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "connection.timeouts",
           "title": "Timeouts",
           "description": "Connect and operation timeouts enforced by the driver or server.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "connection.read_only_session",
           "title": "Server-enforced read-only session",
           "description": "The engine itself rejects writes for DBChangeLab's session, regardless of the adapter.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Read-only transactions still allow writes to temporary tables and side effects of functions that bypass the transaction (e.g. dblink to another server)."
@@ -728,14 +727,14 @@
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "connection.read_only_guard",
           "title": "Adapter read-only guard",
           "description": "The adapter refuses write operations before they reach the engine.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Side effects of user-defined functions called from SELECT cannot be detected statically; the server-side read-only transaction rejects them."
@@ -743,92 +742,92 @@
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "server.version",
           "title": "Version detection",
           "description": "Detect engine, version and flavour.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "server.health",
           "title": "Health check",
           "description": "Round-trip health check with latency.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "permissions.probe",
           "title": "Permission detection",
           "description": "Report what the connected account can do and what DBChangeLab features need.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "query.read",
           "title": "Bounded read queries",
           "description": "Run read-only queries/commands with row and time limits.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "connection.ssh_tunnel",
           "title": "SSH tunnel",
           "description": "Connect through an SSH bastion.",
           "kind": "feature",
-          "planned_phase": 17,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 17)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": false
         },
         {
           "key": "connection.cloud_auth",
           "title": "Cloud IAM authentication",
           "description": "AWS/GCP/Azure identity-based authentication.",
           "kind": "feature",
-          "planned_phase": 16,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 16)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": false
         },
         {
           "key": "metadata.discovery",
           "title": "Metadata discovery",
           "description": "Discover the engine's native objects (tables, collections, key patterns ...) with their engine-specific attributes.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Schemas, extensions, types (enum, domain, composite, range), tables, partitioned and foreign tables, views, materialized views, columns, indexes, constraints, sequences, functions, procedures, aggregates, triggers, event triggers and row-level security policies. Objects owned by extensions are summarised by the extension."
@@ -836,27 +835,27 @@
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "metadata.sampling",
           "title": "Structure sampling",
           "description": "Infer structure from a bounded sample of data (document fields, key patterns). Only shapes are kept, never values; results are marked as inferred.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "unsupported",
           "limitations": [
             "Not supported by this adapter."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "schema.snapshot",
           "title": "Schema snapshots",
           "description": "Capture versioned, reproducible snapshots of the discovered metadata.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Read in one REPEATABLE READ transaction (consistent)."
@@ -864,14 +863,14 @@
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "schema.fingerprint",
           "title": "Schema fingerprints",
           "description": "Deterministic fingerprint of the catalog structure using engine-specific canonicalisation.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Definitions are rendered by the server; fingerprints are comparable between servers of the same major version."
@@ -879,131 +878,131 @@
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "schema.diff",
           "title": "Schema diff",
           "description": "Compare two snapshots object by object.",
           "kind": "feature",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "change.parse",
           "title": "Change parsing",
           "description": "Parse migrations into change operations.",
           "kind": "feature",
-          "planned_phase": 6,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 6)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "contracts.execute",
           "title": "Data contracts",
           "description": "Execute data contracts natively.",
           "kind": "feature",
-          "planned_phase": 8,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 8)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "workload.capture",
           "title": "Workload capture",
           "description": "Read workload statistics.",
           "kind": "feature",
-          "planned_phase": 9,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 9)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "plan.explain",
           "title": "Query plans",
           "description": "Native explain plans.",
           "kind": "feature",
-          "planned_phase": 9,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 9)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "index.analysis",
           "title": "Index analysis",
           "description": "Index usage and redundancy.",
           "kind": "feature",
-          "planned_phase": 9,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 9)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "experiment.isolation",
           "title": "Isolated experiments",
           "description": "Run experiments safely.",
           "kind": "feature",
-          "planned_phase": 10,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 10)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "failure.injection",
           "title": "Failure rehearsal",
           "description": "Controlled failure scenarios.",
           "kind": "feature",
-          "planned_phase": 11,
           "level": "unsupported",
           "limitations": [
             "Not implemented yet (planned for roadmap phase 11)."
           ],
           "conditions": [],
-          "verified_on": []
+          "verified_on": [],
+          "implemented": true
         },
         {
           "key": "engine.transactions",
           "title": "Transactions",
           "description": "The engine supports multi-operation transactions with rollback.",
           "kind": "engine",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [],
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         },
         {
           "key": "engine.transactional_ddl",
           "title": "Transactional DDL",
           "description": "Schema changes can be rolled back inside a transaction.",
           "kind": "engine",
-          "planned_phase": null,
           "level": "supported",
           "limitations": [
             "Some commands cannot run inside a transaction block, e.g. CREATE INDEX CONCURRENTLY, VACUUM and ALTER SYSTEM."
@@ -1011,7 +1010,8 @@
           "conditions": [],
           "verified_on": [
             "16.11"
-          ]
+          ],
+          "implemented": true
         }
       ],
       "verified_versions": [

@@ -159,7 +159,7 @@ def test_effective_capabilities_never_exceed_declared(
         effective = session.probe_capabilities()
         assert effective.never_exceeds(adapter.declared_capabilities)
         for key, definition in CAPABILITY_CATALOG.items():
-            if definition.planned_phase is not None:
+            if not definition.implemented:
                 assert effective.level(key) is CapabilityLevel.UNSUPPORTED
 
 

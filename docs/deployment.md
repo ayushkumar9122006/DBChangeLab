@@ -33,7 +33,7 @@ docker compose run --rm scheduler python -m app.admin create-user you@your.domai
 
 Registration is closed by default; the last command creates the first account. Check
 `https://your.host.name/readyz`. Then set up [backups](operations.md#backups), and keep a copy
-of `secrets/secrets_kek` away from them.
+of `secrets/secrets_kek` and `secrets/secrets_kek_id` away from them.
 
 `init-secrets.sh` writes a self-signed certificate valid for 30 days so the stack can start;
 it is not for real use. Certificate issuance and renewal (for example with certbot) are yours

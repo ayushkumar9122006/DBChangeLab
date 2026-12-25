@@ -1438,6 +1438,10 @@
             "title": "Description",
             "type": "string"
           },
+          "implemented": {
+            "title": "Implemented",
+            "type": "boolean"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -1457,17 +1461,6 @@
             "title": "Limitations",
             "type": "array"
           },
-          "planned_phase": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned Phase"
-          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -1486,7 +1479,7 @@
           "title",
           "description",
           "kind",
-          "planned_phase",
+          "implemented",
           "level",
           "limitations",
           "conditions"

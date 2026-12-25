@@ -223,12 +223,12 @@ describe("schema intelligence", () => {
 });
 
 describe("capability matrix", () => {
-  it("shows declared levels, planned phases and proven versions", async () => {
+  it("shows declared levels, unimplemented features and proven versions", async () => {
     server.use(...signedIn(), http.get("*/api/v1/adapters", () => HttpResponse.json(adapters)));
     renderAt(`/orgs/${ORG_ID}/capabilities`);
     const table = await screen.findByRole("table");
-    const row = within(table).getByRole("row", { name: /Workload capture/ });
-    expect(within(row).getAllByText(/Planned · P\d+/).length).toBeGreaterThan(0);
+    const row = within(table).getByRole("row", { name: /SSH tunnel/ });
+    expect(within(row).getAllByText(/^Not implemented/).length).toBeGreaterThan(0);
     const discovery = within(table).getByRole("row", { name: /metadata\.discovery/ });
     const user = userEvent.setup();
     await user.click(within(discovery).getAllByRole("button")[1]!);

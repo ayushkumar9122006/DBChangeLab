@@ -190,6 +190,8 @@ async def test_metrics_need_the_token(
     response = await client.get("/metrics", headers={"authorization": "Bearer m-token"})
     assert response.status_code == 200
     body = response.text
-    assert "/projects" in body and "00000000-0000" not in body  # route templates only
+    # The full route template, never the raw path.
+    assert 'route="/api/v1/organizations/{org_id}/projects"' in body
+    assert "00000000-0000" not in body
     assert 'dbcl_jobs_executed_total{kind="graph.build",status="succeeded"}' in body
     assert "dbcl_queue_depth" in body

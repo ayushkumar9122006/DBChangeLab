@@ -26,6 +26,17 @@ SECURITY_HEADERS = {
 }
 
 
+def _route_template(scope: Scope) -> str:
+    """The path with its parameters named, because ids would explode the metric's labels.
+
+    The matched route only knows its own part of the path, without its routers' prefixes.
+    """
+    if scope.get("route") is None:
+        return "unmatched"
+    names = {str(value): f"{{{name}}}" for name, value in scope.get("path_params", {}).items()}
+    return "/".join(names.get(part, part) for part in scope["path"].split("/"))
+
+
 class RequestContextMiddleware:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -60,9 +71,9 @@ class RequestContextMiddleware:
             await self.app(scope, receive, send_wrapper)
         finally:
             if path not in ("/healthz", "/readyz", "/metrics"):
-                # The route template, never the raw path: ids would explode the label set.
-                route = getattr(scope.get("route"), "path", "unmatched")
-                observe_request(scope["method"], route, status, time.perf_counter() - start)
+                observe_request(
+                    scope["method"], _route_template(scope), status, time.perf_counter() - start
+                )
                 log.info(
                     "http_request",
                     method=scope["method"],

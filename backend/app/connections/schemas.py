@@ -87,7 +87,7 @@ class CapabilityOut(BaseModel):
     title: str
     description: str
     kind: str
-    planned_phase: int | None
+    implemented: bool
     level: str
     limitations: list[str]
     conditions: list[dict[str, str]]

@@ -242,7 +242,7 @@ def capabilities_out(
                 title=definition.title,
                 description=definition.description,
                 kind=definition.kind,
-                planned_phase=definition.planned_phase,
+                implemented=definition.implemented,
                 level=status.level.value,
                 limitations=status.limitations,
                 conditions=[c.model_dump() for c in status.conditions],

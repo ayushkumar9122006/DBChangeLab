@@ -19,7 +19,7 @@ nothing, the answer says that this does not show there is nothing.
 
 Off by default, and needs both:
 
-1. A server key: `DBCL_ANTHROPIC_API_KEY` (`DBCL_AI_MODEL`, default `claude-opus-5-6`).
+1. A server key: `DBCL_ANTHROPIC_API_KEY` (`DBCL_AI_MODEL`, default `claude-opus-5-6`). `DBCL_ASSISTANT_RATE_PER_HOUR` limits questions.
 2. An organization administrator allowing it on the page.
 
 This is a **paid** service. Each question sends the question and the change's evidence (object

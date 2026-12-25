@@ -36,7 +36,7 @@ Schedule it, for example `0 2 * * * /path/infrastructure/production/backup.sh`, 
 files off the host, encrypted: they contain user accounts, audit events, schema metadata and
 encrypted connection secrets. The script does not do the off-host copy.
 
-Back up `secrets/secrets_kek` (and any previous keys) **separately**. A database backup
+Back up `secrets/secrets_kek`, `secrets_kek_id` and `secrets_previous_keks` **separately**. A database backup
 without the key loses every stored credential; both together expose them.
 
 Redis is not backed up. Job state is in PostgreSQL, and lost queue messages are sent again.
@@ -67,12 +67,12 @@ restore takes.
 
 ## Rotation
 
-**Encryption key.** Put the new key in `secrets/secrets_kek`
-(`openssl rand -base64 32`), give it a new id in `DBCL_SECRETS_KEK_ID`, and add the old one to
-`DBCL_SECRETS_PREVIOUS_KEKS=<old id>:<old key>` (through a `_FILE` secret in an override).
-Restart, run `docker compose run --rm scheduler python -m app.admin rewrap-keys`, then remove
-the old key. Old backups still need the old key. Rewrapping does not change the data keys
-themselves, so after a leak also re-enter the stored credentials.
+**Encryption key.** `./rotate-key.sh` generates a new key, keeps the old one in
+`secrets/secrets_previous_keks`, restarts the application and re-wraps every organization's
+data key. Back up the new `secrets_kek` and `secrets_kek_id`. The application no longer needs
+the old key afterwards, so you may empty `secrets_previous_keks` and recreate the containers,
+but old database backups still need it. Rotation does not change the data keys themselves, so
+after a leak also replace the stored credentials.
 
 **Database owner password.** `ALTER ROLE dbchangelab_owner PASSWORD ...` in `psql -U postgres`,
 update `secrets/db_owner_password` and `secrets/database_url`, then `up -d --force-recreate`.

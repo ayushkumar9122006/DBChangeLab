@@ -8,7 +8,7 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 17 (production hardening) complete, awaiting review.**
+> **Status: release 0.1.0 validated (Phase 18), awaiting review; not tagged.**
 > Eleven real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB,
 > ClickHouse, MongoDB, Redis, Elasticsearch, OpenSearch) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
@@ -34,7 +34,9 @@ analytical, graph and time-series), without forcing them into a single relationa
   viewer), and projects.
 - Tenant isolation, enforced in the service layer **and** by PostgreSQL row-level security.
 - An append-only audit log of security-relevant actions, viewable by organization admins.
-- Database connections for PostgreSQL, MySQL, SQLite, MongoDB and Redis: a pluggable adapter
+- Database connections for PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB, ClickHouse,
+  MongoDB, Redis, Elasticsearch and OpenSearch (not every feature works on every engine, see the
+  [support matrix](docs/database-support-matrix.md)): a pluggable adapter
   SDK with engine-specific capabilities, read-only sessions enforced on the server where the
   engine allows it, TLS, SSRF protection, envelope-encrypted credentials and connection tests
   that report version, permissions and effective capabilities. Every claimed engine version is
@@ -84,10 +86,10 @@ analytical, graph and time-series), without forcing them into a single relationa
 - An assistant that answers questions about a change from stored evidence, with citations; an
   optional, off-by-default Claude layer for free-form questions. See
   [docs/assistant.md](docs/assistant.md).
-- A React web app for all of the above. Sections that are not built yet are shown as *planned*,
-  with the roadmap phase that delivers them.
-- Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 500 automated tests
-  (including about 300 against real database instances).
+- A React web app for all of the above.
+- Docker Compose stack (API, worker, web, PostgreSQL, Redis), a production stack with
+  backup, restore and key rotation, and CI. Test results are in the
+  [test report](docs/release/test-report.md).
 
 ## Quick start (Docker)
 
@@ -125,13 +127,16 @@ secrets in files, backups and monitoring. See [deployment](docs/deployment.md) a
 | `demo/` | Demonstration application (Python and TypeScript services; demonstration data only) |
 | `frontend/` | React + TypeScript + Vite single-page app, tests |
 | `infrastructure/docker/` | Container images and the nginx configuration |
+| `infrastructure/production/` | Production Compose stack and its scripts |
 | `scripts/` | Smoke test and developer scripts |
 | `docs/` | Architecture, decisions, guides, phase reports |
 
-Deployment manifests arrive in later phases; they are not created as empty placeholders.
-
 ## Documentation
 
+- Release 0.1.0: [checklist](docs/release/release-checklist.md) ·
+  [known limitations](docs/release/known-limitations.md) · [tests](docs/release/test-report.md) ·
+  [security](docs/release/security-report.md) · [performance](docs/release/performance-report.md) ·
+  [architecture](docs/architecture/final-architecture-report.md)
 - [Deployment](docs/deployment.md) and [operations](docs/operations.md)
 - [Phase 0 architecture report](docs/architecture/phase-0-architecture-report.md)
 - [Architecture decision records](docs/architecture/adr/)

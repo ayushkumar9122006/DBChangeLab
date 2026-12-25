@@ -54,10 +54,10 @@ def test_adapters_validate_and_cover_catalog(adapter_cls: type[Adapter]) -> None
     adapter = adapter_cls()
     validate_adapter(adapter.info.id, adapter)
     for key, definition in CAPABILITY_CATALOG.items():
-        if definition.planned_phase is not None:
+        if not definition.implemented:
             status = adapter.declared_capabilities.capabilities[key]
             assert status.level is CapabilityLevel.UNSUPPORTED
-            assert f"phase {definition.planned_phase}" in status.limitations[0]
+            assert "Not implemented" in status.limitations[0]
 
 
 def test_entry_points_discover_every_adapter() -> None:
