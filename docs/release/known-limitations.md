@@ -5,7 +5,7 @@ release.
 
 ## Databases
 
-- 19 engines work: see the [support matrix](../database-support-matrix.md). SQL Server, Oracle,
+- 23 engines work: see the [support matrix](../database-support-matrix.md). SQL Server, Oracle,
   DynamoDB, Snowflake, BigQuery and the other engines in the original
   plan are **not implemented**.
 - Change impact, compatibility and risk need PostgreSQL, MySQL, MariaDB or SQLite. Compatibility reports
@@ -20,6 +20,17 @@ release.
   compression was not tested, and YugabyteDB's YCQL is not covered.
 - TiDB and CouchDB have no read-only session. The adapter sends no writes, but only the
   account's rights stop them on the server; CouchDB needs a validation function for that.
+- Trino, ArangoDB, InfluxDB and Firebird offer connection, permission checks, discovery,
+  snapshots and diffs; Trino also runs data contracts. Each was tested as one node.
+  - Trino: one catalog per connection. Only the memory and TPC-H catalogs were tested. Table
+    properties are visible to table owners only.
+  - ArangoDB: version 3.11 only. Later versions have a different licence and were not tested.
+  - InfluxDB: version 2.7 only, not 1.x or 3. Measurements, tags and fields come from recent
+    data. A token usually cannot see its own rights, so "can it write?" stays unknown.
+  - Firebird: no TLS, only its own wire encryption. Reading a sequence advances it even in a
+    read-only transaction; the adapter refuses that directly, but not inside a view or function.
+- ArangoDB and InfluxDB have no read-only session either: the adapter checks each query on the
+  server's own syntax tree, and the account's rights must do the rest.
 - Workload capture needs PostgreSQL or MySQL.
 - No SSH tunnels, cloud IAM, client certificates, MongoDB SRV or Redis Cluster/Sentinel.
 

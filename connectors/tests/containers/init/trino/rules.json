@@ -1,0 +1,11 @@
+{
+  "catalogs": [
+    {"user": "admin", "allow": "all"},
+    {"user": "dbcl_ro", "catalog": "(memory|tpch)", "allow": "read-only"}
+  ],
+  "schemas": [{"user": "admin", "owner": true}],
+  "tables": [
+    {"user": "admin", "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP", "GRANT_SELECT"]},
+    {"user": "dbcl_ro", "privileges": ["SELECT"]}
+  ]
+}

@@ -496,6 +496,263 @@ def couch(method: str, path: str, body: Any = None) -> Any:
         return json.load(response)
 
 
+def http_admin(
+    url: str, method: str, body: Any = None, headers: dict[str, str] | None = None
+) -> Any:
+    """One request as the administrator of a disposable container, whose CA is not checked."""
+    import json
+    import ssl
+    import urllib.request
+
+    basic = base64.b64encode(f"admin:{ADMIN_PASSWORD}".encode()).decode()
+    data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
+    request = urllib.request.Request(  # noqa: S310
+        url,
+        method=method,
+        data=None if body is None else data,
+        headers={
+            "Content-Type": "application/json", "Authorization": f"Basic {basic}", **(headers or {})
+        },
+    )  # fmt: skip
+    context = ssl._create_unverified_context()  # noqa: S323
+    with urllib.request.urlopen(request, timeout=30, context=context) as response:  # noqa: S310
+        text = response.read().decode()
+    return json.loads(text) if text.startswith(("{", "[")) else text
+
+
+# --- Trino ------------------------------------------------------------------------------
+def trino(*statements: str) -> None:
+    from urllib.parse import urlsplit
+
+    headers = {"X-Trino-User": "admin", "X-Trino-Catalog": "memory"}
+    root = f"https://{HOST}:38443"
+    for sql in statements:
+        answer = http_admin(root + "/v1/statement", "POST", sql, headers)
+        while "nextUri" in answer:
+            path = urlsplit(answer["nextUri"]).path
+            answer = http_admin(root + path, "GET", headers=headers)
+        if "error" in answer:
+            raise RuntimeError(answer["error"]["message"])
+
+
+def _trino() -> Target:
+    base = {
+        "host": HOST,
+        "port": 38443,
+        "catalog": "memory",
+        "default_schema": "conformance",
+        "tls_mode": "require",
+        "operation_timeout_s": 2,
+    }
+
+    def setup() -> None:
+        trino(
+            "create schema if not exists conformance",
+            "drop table if exists conformance.customers",
+            "create table conformance.customers as select n as id, "  # noqa: S608
+            "'user' || cast(n as varchar) || '@example.test' as email "
+            f"from unnest(sequence(1, {SEEDED_ROWS})) t(n)",
+        )
+
+    return Target(
+        id="trino-476",
+        adapter_id="trino",
+        version_prefix="476",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=38443,
+        count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+        guarded_write=lambda s: s.query("delete from customers"),
+        raw_write=lambda s: s._run_read("insert into customers values (99, 'x')", None, 1),
+        slow_operation=lambda s: s.query(
+            "select count(*) from tpch.sf100.lineitem a, tpch.sf100.lineitem b "
+            "where a.comment < b.comment"
+        ),
+        setup=setup,
+    )
+
+
+# --- ArangoDB ---------------------------------------------------------------------------
+def arango(method: str, path: str, body: Any = None) -> Any:
+    basic = base64.b64encode(f"root:{ADMIN_PASSWORD}".encode()).decode()
+    return http_admin(
+        f"http://{HOST}:38529{path}", method, body, {"Authorization": f"Basic {basic}"}
+    )
+
+
+def _arangodb() -> Target:
+    base = {
+        "host": HOST,
+        "port": 38529,
+        "database": "conformance",
+        "tls_mode": "disable",
+        "operation_timeout_s": 2,
+    }
+
+    def setup() -> None:
+        for path, body in (
+            ("/_api/database", {"name": "conformance"}),
+            ("/_api/user", {"user": "dbcl_ro", "passwd": RO_PASSWORD}),
+            ("/_db/conformance/_api/collection", {"name": "customers"}),
+        ):
+            with contextlib.suppress(OSError):  # HTTP 409: exists
+                arango("POST", path, body)
+        for scope in ("conformance", "conformance/*"):
+            arango("PUT", f"/_api/user/dbcl_ro/database/{scope}", {"grant": "ro"})
+        arango("PUT", "/_db/conformance/_api/collection/customers/truncate")
+        arango(
+            "POST",
+            "/_db/conformance/_api/document/customers",
+            [{"email": f"user{i}@example.test"} for i in range(1, SEEDED_ROWS + 1)],
+        )
+
+    return Target(
+        id="arangodb-3.11",
+        adapter_id="arangodb",
+        version_prefix="3.11.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "root"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "port": 38530, "ca_certificate": ca()},
+        port=38529,
+        count_seeded=lambda s: s.aql(  # type: ignore[attr-defined]
+            "RETURN LENGTH(customers)"
+        ).rows[0][0],
+        guarded_write=lambda s: s.aql(  # type: ignore[attr-defined]
+            "FOR c IN customers REMOVE c IN customers"
+        ),
+        raw_write=lambda s: s._aql(  # type: ignore[attr-defined]
+            "INSERT {email: 'x'} INTO customers", None, 1
+        ),
+        server_read_only_for_admin=False,
+        slow_operation=lambda s: s.aql("RETURN SLEEP(20)"),  # type: ignore[attr-defined]
+        setup=setup,
+    )
+
+
+# --- InfluxDB ---------------------------------------------------------------------------
+def influx(method: str, path: str, body: Any = None) -> Any:
+    return http_admin(
+        f"https://{HOST}:38086{path}", method, body, {"Authorization": f"Token {ADMIN_PASSWORD}"}
+    )
+
+
+def influx_write(lines: str) -> None:
+    influx("POST", "/api/v2/write?org=conformance&bucket=conformance&precision=s", lines)
+
+
+def _influxdb() -> Target:
+    public = {
+        "host": HOST,
+        "port": 38086,
+        "organization": "conformance",
+        "bucket": "conformance",
+        "tls_mode": "require",
+        "operation_timeout_s": 2,
+    }
+    ro_secrets = {"token": "created by setup"}
+
+    def setup() -> None:
+        bucket = influx("GET", "/api/v2/buckets?name=conformance")["buckets"][0]
+        resource = {"type": "buckets", "id": bucket["id"], "orgID": bucket["orgID"]}
+        created = influx(
+            "POST",
+            "/api/v2/authorizations",
+            {"orgID": bucket["orgID"], "permissions": [{"action": "read", "resource": resource}]},
+        )
+        ro_secrets["token"] = created["token"]
+        now = int(time.time()) // 3600 * 3600 - 86400
+        influx_write(
+            "\n".join(
+                f'customers,id={i} email="user{i}@example.test" {now}'
+                for i in range(1, SEEDED_ROWS + 1)
+            )
+        )
+
+    return Target(
+        id="influxdb-2.7",
+        adapter_id="influxdb",
+        version_prefix="2.7.",
+        ro=(public, ro_secrets),
+        admin=(public, {"token": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=38086,
+        ro_can_write=None,  # a token without read:authorizations cannot see its own rights
+        count_seeded=lambda s: len(
+            s.flux(  # type: ignore[attr-defined]
+                'from(bucket: "conformance") |> range(start: -30d) '
+                '|> filter(fn: (r) => r._measurement == "customers") |> last()'
+            ).rows
+        ),
+        guarded_write=lambda s: s.flux(  # type: ignore[attr-defined]
+            'from(bucket: "conformance") |> range(start: -30d) |> to(bucket: "conformance")'
+        ),
+        raw_write=lambda s: s._send(  # type: ignore[attr-defined]
+            "POST", "/api/v2/write?org=conformance&bucket=conformance", "customers,id=99 x=1"
+        ),
+        server_read_only_for_admin=False,
+        slow_operation=lambda s: s._flux(  # type: ignore[attr-defined]
+            'import "generate"\ngenerate.from(count: 30000000, fn: (n) => n * n, '
+            "start: 2021-01-01T00:00:00Z, stop: 2021-01-02T00:00:00Z) |> sum()"
+        ),
+        setup=setup,
+    )
+
+
+# --- Firebird ---------------------------------------------------------------------------
+FIREBIRD_FILE = "/var/lib/firebird/data/conformance.fdb"
+
+
+def firebird_admin(port: int | None) -> Any:
+    import firebirdsql
+
+    return firebirdsql.connect(
+        host=HOST,
+        port=port,
+        database=FIREBIRD_FILE,
+        user="SYSDBA",
+        password=ADMIN_PASSWORD,
+        charset="UTF8",
+    )
+
+
+def _firebird(version: str, port: int) -> Target:
+    base = {"host": HOST, "port": port, "database": FIREBIRD_FILE, "statement_timeout_s": 1}
+
+    def setup() -> None:
+        conn = firebird_admin(port)
+        cursor = conn.cursor()
+        for sql in (
+            f"create or alter user dbcl_ro password '{RO_PASSWORD}'",
+            "recreate table customers "
+            "(id integer not null primary key, email varchar(100) not null unique)",
+            "grant select on customers to user dbcl_ro",
+        ):
+            cursor.execute(sql)
+            conn.commit()
+        for i in range(1, SEEDED_ROWS + 1):
+            cursor.execute("insert into customers values (?, ?)", (i, f"user{i}@example.test"))
+        conn.commit()
+        conn.close()
+
+    return Target(
+        id=f"firebird-{version}",
+        adapter_id="firebird",
+        version_prefix=f"{version}.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "SYSDBA"}, {"password": ADMIN_PASSWORD}),
+        tls=None,  # Firebird has its own wire encryption, checked in test_new_engine_guards
+        port=port,
+        count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+        guarded_write=lambda s: s.query("delete from customers"),
+        raw_write=lambda s: s._run_read("delete from customers", None, 1),
+        slow_operation=lambda s: s.query(
+            "select count(*) from rdb$types a, rdb$types b, rdb$types c, rdb$types d"
+        ),
+        setup=setup,
+    )
+
+
 def _couchdb() -> Target:
     base = {
         "host": HOST,
@@ -651,6 +908,11 @@ ALL_TARGETS: list[Target] = [
     _redis("7.4", 63074),
     _redis("8.1", 63081, "valkey"),
     _couchdb(),
+    _trino(),
+    _arangodb(),
+    _influxdb(),
+    _firebird("4.0", 33040),
+    _firebird("5.0", 33050),
     _tidb(),
     _pg_family("yugabytedb", "2024.2", 55424, ("yugabyte", "yugabyte")),
     _pg_family("yugabytedb", "2025.1", 55425, ("yugabyte", "yugabyte")),

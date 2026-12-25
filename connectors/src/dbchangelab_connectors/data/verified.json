@@ -1,5 +1,66 @@
 {
   "adapters": {
+    "arangodb": {
+      "capabilities": {
+        "adapter.registration": [
+          "3.11"
+        ],
+        "capabilities.effective": [
+          "3.11"
+        ],
+        "connection.basic": [
+          "3.11"
+        ],
+        "connection.read_only_guard": [
+          "3.11"
+        ],
+        "connection.read_only_session": [
+          "3.11"
+        ],
+        "connection.timeouts": [
+          "3.11"
+        ],
+        "connection.tls": [
+          "3.11"
+        ],
+        "engine.transactional_ddl": [
+          "3.11"
+        ],
+        "engine.transactions": [
+          "3.11"
+        ],
+        "metadata.discovery": [
+          "3.11"
+        ],
+        "metadata.sampling": [
+          "3.11"
+        ],
+        "permissions.probe": [
+          "3.11"
+        ],
+        "query.read": [
+          "3.11"
+        ],
+        "schema.diff": [
+          "3.11"
+        ],
+        "schema.fingerprint": [
+          "3.11"
+        ],
+        "schema.snapshot": [
+          "3.11"
+        ],
+        "server.health": [
+          "3.11"
+        ],
+        "server.version": [
+          "3.11"
+        ]
+      },
+      "versions": [
+        "3.11"
+      ]
+    },
     "cassandra": {
       "capabilities": {
         "adapter.registration": [
@@ -429,6 +490,139 @@
       "versions": [
         "8.17",
         "9.1"
+      ]
+    },
+    "firebird": {
+      "capabilities": {
+        "adapter.registration": [
+          "4.0",
+          "5.0"
+        ],
+        "capabilities.effective": [
+          "4.0",
+          "5.0"
+        ],
+        "connection.basic": [
+          "4.0",
+          "5.0"
+        ],
+        "connection.read_only_guard": [
+          "4.0",
+          "5.0"
+        ],
+        "connection.read_only_session": [
+          "4.0",
+          "5.0"
+        ],
+        "connection.timeouts": [
+          "4.0",
+          "5.0"
+        ],
+        "engine.transactional_ddl": [
+          "4.0",
+          "5.0"
+        ],
+        "engine.transactions": [
+          "4.0",
+          "5.0"
+        ],
+        "metadata.discovery": [
+          "4.0",
+          "5.0"
+        ],
+        "permissions.probe": [
+          "4.0",
+          "5.0"
+        ],
+        "query.read": [
+          "4.0",
+          "5.0"
+        ],
+        "schema.diff": [
+          "4.0",
+          "5.0"
+        ],
+        "schema.fingerprint": [
+          "4.0",
+          "5.0"
+        ],
+        "schema.snapshot": [
+          "4.0",
+          "5.0"
+        ],
+        "server.health": [
+          "4.0",
+          "5.0"
+        ],
+        "server.version": [
+          "4.0",
+          "5.0"
+        ]
+      },
+      "versions": [
+        "4.0",
+        "5.0"
+      ]
+    },
+    "influxdb": {
+      "capabilities": {
+        "adapter.registration": [
+          "2.7"
+        ],
+        "capabilities.effective": [
+          "2.7"
+        ],
+        "connection.basic": [
+          "2.7"
+        ],
+        "connection.read_only_guard": [
+          "2.7"
+        ],
+        "connection.read_only_session": [
+          "2.7"
+        ],
+        "connection.timeouts": [
+          "2.7"
+        ],
+        "connection.tls": [
+          "2.7"
+        ],
+        "engine.transactional_ddl": [
+          "2.7"
+        ],
+        "engine.transactions": [
+          "2.7"
+        ],
+        "metadata.discovery": [
+          "2.7"
+        ],
+        "metadata.sampling": [
+          "2.7"
+        ],
+        "permissions.probe": [
+          "2.7"
+        ],
+        "query.read": [
+          "2.7"
+        ],
+        "schema.diff": [
+          "2.7"
+        ],
+        "schema.fingerprint": [
+          "2.7"
+        ],
+        "schema.snapshot": [
+          "2.7"
+        ],
+        "server.health": [
+          "2.7"
+        ],
+        "server.version": [
+          "2.7"
+        ]
+      },
+      "versions": [
+        "2.7"
       ]
     },
     "mariadb": {
@@ -1377,6 +1571,67 @@
         "2.17"
       ]
     },
+    "trino": {
+      "capabilities": {
+        "adapter.registration": [
+          "476"
+        ],
+        "capabilities.effective": [
+          "476"
+        ],
+        "connection.basic": [
+          "476"
+        ],
+        "connection.read_only_guard": [
+          "476"
+        ],
+        "connection.read_only_session": [
+          "476"
+        ],
+        "connection.timeouts": [
+          "476"
+        ],
+        "connection.tls": [
+          "476"
+        ],
+        "contracts.execute": [
+          "476"
+        ],
+        "engine.transactional_ddl": [
+          "476"
+        ],
+        "engine.transactions": [
+          "476"
+        ],
+        "metadata.discovery": [
+          "476"
+        ],
+        "permissions.probe": [
+          "476"
+        ],
+        "query.read": [
+          "476"
+        ],
+        "schema.diff": [
+          "476"
+        ],
+        "schema.fingerprint": [
+          "476"
+        ],
+        "schema.snapshot": [
+          "476"
+        ],
+        "server.health": [
+          "476"
+        ],
+        "server.version": [
+          "476"
+        ]
+      },
+      "versions": [
+        "476"
+      ]
+    },
     "valkey": {
       "capabilities": {
         "adapter.registration": [
@@ -1523,6 +1778,6 @@
       ]
     }
   },
-  "generated_at": "2026-12-25T16:13:02+00:00",
+  "generated_at": "2026-12-25T17:55:21+00:00",
   "sdk_version": "1.1"
 }

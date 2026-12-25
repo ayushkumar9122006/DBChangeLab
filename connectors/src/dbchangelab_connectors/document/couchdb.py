@@ -7,17 +7,13 @@ GET requests and POST to ``_find`` and ``_explain``.
 
 from __future__ import annotations
 
-import base64
-import http.client
-import json
-import ssl
 from typing import Any
 from urllib.parse import quote, urlencode
 
 from pydantic import Field
 
 from dbchangelab_connectors.document.couchdb_discovery import CANONICALIZATION, discover_couchdb
-from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult, Session
+from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult
 from dbchangelab_connectors.sdk.capabilities import (
     CapabilityProfile,
     Condition,
@@ -32,21 +28,14 @@ from dbchangelab_connectors.sdk.common import (
     TlsMode,
     pem_field,
     port_field,
-    tls_context,
     tls_mode_field,
 )
 from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField, ui
 from dbchangelab_connectors.sdk.errors import (
-    AdapterError,
-    AuthenticationFailed,
     ConfigurationError,
-    ConnectionFailed,
-    PermissionDenied,
-    QueryError,
     ReadOnlyViolation,
-    TimeoutExceeded,
-    TlsError,
 )
+from dbchangelab_connectors.sdk.http import HttpSession, basic_auth
 from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
 from dbchangelab_connectors.sdk.types import (
@@ -59,8 +48,6 @@ from dbchangelab_connectors.sdk.types import (
     ServerInfo,
     parse_version,
 )
-
-MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 
 
 class CouchDBConfig(ConnectionConfig):
@@ -122,80 +109,23 @@ _CAPS = CapabilityProfile.build(
 )
 
 
-class CouchDBSession(Session):
+class CouchDBSession(HttpSession):
     config: CouchDBConfig
     canonicalization_rules = CANONICALIZATION
 
     def __init__(
         self, adapter: Adapter, config: CouchDBConfig, mode: AccessMode, context: AdapterContext
     ) -> None:
-        super().__init__(adapter, config, mode, context)
-        context.host_policy.check(config.host, config.port)
         if config.password is not None and not config.username:
             raise ConfigurationError("a password needs a username")
-        self._timeout = min(config.operation_timeout_s, context.max_operation_timeout_s)
-        self._headers = {"Accept": "application/json", "User-Agent": context.application_name}
-        if config.username:
-            password = config.password.get_secret_value() if config.password else ""
-            token = base64.b64encode(f"{config.username}:{password}".encode()).decode()
-            self._headers["Authorization"] = f"Basic {token}"
-        tls = tls_context(config.tls_mode, config.ca_certificate)
-        self._http: http.client.HTTPConnection = (
-            http.client.HTTPSConnection(
-                config.host, config.port, timeout=config.connect_timeout_s, context=tls
-            )
-            if tls
-            else http.client.HTTPConnection(
-                config.host, config.port, timeout=config.connect_timeout_s
-            )
-        )
+        super().__init__(adapter, config, mode, context)
         self._db = "/" + quote(config.database, safe="")
-        try:
-            self._connect()
-        except (OSError, UnicodeError) as exc:
-            raise self._broken(exc) from None
 
-    def _connect(self) -> None:
-        self._http.connect()
-        self._http.sock.settimeout(self._timeout)
+    def _auth_headers(self) -> dict[str, str]:
+        return basic_auth(self.config.username, self.config.password)
 
-    def _broken(self, exc: Exception) -> AdapterError:
-        self._http.close()
-        kw: dict[str, Any] = {"native_class": type(exc).__name__}
-        if isinstance(exc, ssl.SSLError):
-            return TlsError("TLS handshake or certificate verification failed", **kw)
-        if isinstance(exc, TimeoutError):
-            return TimeoutExceeded("the server did not answer in time", **kw)
-        return ConnectionFailed("could not reach the server", **kw)
-
-    def _send(self, method: str, path: str, body: Any = None) -> Any:
-        """One request; redirects are not followed. Outside tests call ``_read``."""
-        payload = None if body is None else json.dumps(body)
-        headers = self._headers | ({"Content-Type": "application/json"} if payload else {})
-        try:
-            if self._http.sock is None:  # the last answer closed the connection
-                self._connect()
-            self._http.request(method, path, payload, headers)
-            response = self._http.getresponse()
-            raw = response.read(MAX_RESPONSE_BYTES + 1)
-        except (OSError, http.client.HTTPException) as exc:
-            raise self._broken(exc) from None
-        if len(raw) > MAX_RESPONSE_BYTES:
-            self._http.close()
-            raise QueryError("the answer is larger than the adapter accepts")
-        try:
-            data = json.loads(raw) if raw else None
-        except ValueError:
-            raise ConfigurationError("The server did not answer with JSON.") from None
-        if response.status >= 300:
-            reason = str(data.get("reason", "")) if isinstance(data, dict) else ""
-            kw: dict[str, Any] = {"native_code": str(response.status)}
-            if response.status == 401:
-                raise AuthenticationFailed("authentication failed", **kw)
-            if response.status == 403:
-                raise PermissionDenied(reason or "not allowed", **kw)
-            raise QueryError(reason or f"HTTP status {response.status}", **kw)
-        return data
+    def _error_message(self, data: Any) -> str:
+        return str(data.get("reason", "")) if isinstance(data, dict) else ""
 
     def _read(self, path: str, params: dict[str, Any] | None = None, body: Any = None) -> Any:
         """``path`` is relative to the database."""
@@ -291,9 +221,6 @@ class CouchDBSession(Session):
 
     def _discover(self, builder: SnapshotBuilder, monitor: DiscoveryMonitor) -> dict[str, Any]:
         return discover_couchdb(self._read, builder, monitor, self.config.database)
-
-    def _close(self) -> None:
-        self._http.close()
 
 
 class CouchDBAdapter(Adapter):

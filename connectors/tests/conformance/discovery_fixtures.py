@@ -14,7 +14,19 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from dbchangelab_connectors.sdk.metadata import object_key as K
-from tests.conformance.targets import ADMIN_PASSWORD, DUCKDB_FILE, HOST, SQLITE_FILE, Target, couch
+from tests.conformance.targets import (
+    ADMIN_PASSWORD,
+    DUCKDB_FILE,
+    HOST,
+    SQLITE_FILE,
+    Target,
+    arango,
+    couch,
+    firebird_admin,
+    influx,
+    influx_write,
+    trino,
+)
 
 ANY = object()
 SECRET_VALUE = "secret-value-7d1c"  # gitleaks:allow - synthetic data that must never leak
@@ -959,6 +971,288 @@ def _couchdb(_: Target) -> DiscoveryFixture:
     )
 
 
+# --- Trino ------------------------------------------------------------------------------
+def _trino(_: Target) -> DiscoveryFixture:
+    def seed() -> None:
+        trino(
+            "create schema if not exists inventory",
+            "drop view if exists inventory.open_orders",
+            "drop table if exists inventory.orders",
+            "create table inventory.orders (id bigint, status varchar(20) comment 'Order state', "
+            "price decimal(12,2), tags array(varchar), at timestamp(6) with time zone) "
+            "comment 'All orders'",
+            f"insert into inventory.orders values (1, '{SECRET_VALUE}', 1, null, null)",  # noqa: S608
+            "create view inventory.open_orders as "
+            "select id from memory.inventory.orders where status = 'open'",
+        )
+
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("catalog", ["memory"]): {"connector": "memory"},
+            K("schema", ["inventory"]): {},
+            K("table", ["inventory", "orders"]): {},
+            K("column", ["inventory", "orders", "status"]): {
+                "data_type": "varchar(20)",
+                "position": 2,
+            },
+            K("column", ["inventory", "orders", "price"]): {"data_type": "decimal(12,2)"},
+            K("column", ["inventory", "orders", "tags"]): {"data_type": "array(varchar)"},
+            K("view", ["inventory", "open_orders"]): {"source_sha256": ANY},
+            K("column", ["inventory", "open_orders", "id"]): {"data_type": "bigint"},
+        },
+        mutate=lambda: trino("alter table inventory.orders rename column status to state"),
+        revert=lambda: trino("alter table inventory.orders rename column state to status"),
+        mutation=(K("column", ["inventory", "orders", "state"]), "added"),
+    )
+
+
+# --- ArangoDB ---------------------------------------------------------------------------
+def _arangodb(_: Target) -> DiscoveryFixture:
+    api = "/_db/conformance/_api"
+
+    def index() -> None:
+        body = {"type": "persistent", "fields": ["status", "at"], "sparse": True, "name": "status"}
+        arango("POST", f"{api}/index?collection=orders", body)
+
+    def seed() -> None:
+        for path in (
+            "/gharial/shop",
+            "/view/search",
+            "/collection/orders",
+            "/collection/bought",
+            "/analyzer/shop_text?force=true",
+            "/aqlfunction/SHOP::TAX",
+        ):
+            with contextlib.suppress(OSError):  # HTTP 404: a new container
+                arango("DELETE", api + path)
+        rule = {
+            "properties": {"status": {"type": "string"}},
+            "required": ["status"],
+        }
+        arango(
+            "POST",
+            f"{api}/collection",
+            {"name": "orders", "schema": {"rule": rule, "level": "strict", "message": "bad"}},
+        )
+        arango("POST", f"{api}/collection", {"name": "bought", "type": 3})
+        index()
+        arango(
+            "POST",
+            f"{api}/document/orders",
+            {
+                "status": SECRET_VALUE,
+                "lines": [{"qty": 1}],
+                "by_user": {"a@example.test": 1},
+            },
+        )
+        properties = {"locale": "en", "case": "lower", "stopwords": []}
+        arango(
+            "POST",
+            f"{api}/analyzer",
+            {"name": "shop_text", "type": "text", "properties": properties},
+        )
+        links = {"orders": {"includeAllFields": True}}
+        arango("POST", f"{api}/view", {"name": "search", "type": "arangosearch", "links": links})
+        edge = {"collection": "bought", "from": ["customers"], "to": ["orders"]}
+        arango("POST", f"{api}/gharial", {"name": "shop", "edgeDefinitions": [edge]})
+        code = "function (x) { return x * 0.2; }"
+        arango(
+            "POST",
+            f"{api}/aqlfunction",
+            {"name": "SHOP::TAX", "code": code, "isDeterministic": True},
+        )
+
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("database", ["conformance"]): {},
+            K("collection", ["orders"]): {"type": "document", "schema.level": "strict"},
+            K("collection", ["bought"]): {"type": "edge"},
+            K("index", ["orders", "status"]): {
+                "type": "persistent",
+                "fields": ["status", "at"],
+                "sparse": True,
+                "unique": False,
+            },
+            K("view", ["search"]): {"type": "arangosearch", "links.orders": ANY},
+            K("graph", ["shop"]): {"edge_definitions": ANY},
+            K("analyzer", ["shop_text"]): {"type": "text", "properties.locale": "en"},
+            K("function", ["SHOP::TAX"]): {"source_sha256": ANY, "deterministic": True},
+        },
+        inferred={
+            K("field", ["orders", "status"]): {"types": ["string"]},
+            K("field", ["orders", "lines[].qty"]): {"types": ["number"]},
+            K("field", ["orders", "by_user.*"]): {"types": ["number"]},
+        },
+        mutate=lambda: arango("DELETE", f"{api}/index/orders/status"),
+        revert=index,
+        mutation=(K("index", ["orders", "status"]), "removed"),
+    )
+
+
+# --- InfluxDB ---------------------------------------------------------------------------
+def _influxdb(_: Target) -> DiscoveryFixture:
+    def bucket() -> dict[str, Any]:
+        found: dict[str, Any] = influx("GET", "/api/v2/buckets?name=conformance")["buckets"][0]
+        return found
+
+    def retain(days: int) -> None:
+        rule = {"type": "expire", "everySeconds": days * 86400, "shardGroupDurationSeconds": 86400}
+        influx("PATCH", f"/api/v2/buckets/{bucket()['id']}", {"retentionRules": [rule]})
+
+    def seed() -> None:
+        retain(90)
+        for task in influx("GET", "/api/v2/tasks?org=conformance")["tasks"]:
+            influx("DELETE", f"/api/v2/tasks/{task['id']}")
+        flux = (
+            'option task = {name: "hourly", every: 1h}\n'
+            'from(bucket: "conformance") |> range(start: -1h) |> mean() '
+            '|> to(bucket: "conformance")'
+        )
+        influx("POST", "/api/v2/tasks", {"org": "conformance", "flux": flux, "status": "inactive"})
+        influx_write(
+            f'cpu,host=a,region=eu usage=1.5,n=3i,ok=true,msg="{SECRET_VALUE}",u=4u\n'
+            'we\\ ird"${x},ho\\ st=a va\\ l=1'
+        )
+
+    name = "conformance"
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("bucket", [name]): {"schema_type": "implicit", "retention": ANY},
+            K("dbrp_mapping", [name, name, "autogen"]): {"virtual": True},
+        },
+        privileged={K("task", ["hourly"]): "Tasks appear only if"},
+        inferred={
+            K("measurement", [name, "cpu"]): {},
+            K("tag", [name, "cpu", "host"]): {},
+            K("field", [name, "cpu", "usage"]): {"types": ["float"]},
+            K("field", [name, "cpu", "n"]): {"types": ["integer"]},
+            K("field", [name, "cpu", "u"]): {"types": ["unsigned integer"]},
+            K("field", [name, "cpu", "ok"]): {"types": ["boolean"]},
+            K("field", [name, "cpu", "msg"]): {"types": ["string"]},
+            K("tag", [name, 'we ird"${x}', "ho st"]): {},
+            K("field", [name, 'we ird"${x}', "va l"]): {"types": ["float"]},
+        },
+        mutate=lambda: retain(60),
+        revert=lambda: retain(90),
+        mutation=(K("bucket", [name]), "modified"),
+    )
+
+
+# --- Firebird ---------------------------------------------------------------------------
+FIREBIRD_DROP = [
+    "drop view open_orders", "drop trigger orders_bi", "drop trigger on_connect_log",
+    "drop procedure big_orders", "drop function tax", "drop package shop", "drop table orders",
+    "drop table products", "drop domain positive_int", "drop sequence order_ids",
+    "drop exception too_big", "drop role clerk",
+]  # fmt: skip
+FIREBIRD_SEED = [
+    "create domain positive_int as integer default 1 not null check (value > 0)",
+    "create sequence order_ids start with 10 increment by 5",
+    "create exception too_big 'The order is too big'",
+    "create role clerk",
+    "create table products (id bigint generated by default as identity primary key, "
+    "sku varchar(40) character set ascii not null constraint products_sku unique, "
+    "price numeric(12,2) constraint price_positive check (price >= 0), "
+    "double_price computed by (price * 2), note blob sub_type text, made_at timestamp)",
+    "comment on table products is 'Product catalog'",
+    "create table orders (id integer not null constraint orders_pk primary key, "
+    "product_id bigint constraint orders_product references products (id) on delete cascade, "
+    "qty positive_int, status varchar(20) default 'new')",
+    "create descending index orders_status on orders (status)",
+    "create index orders_upper on orders computed by (upper(status))",
+    "create view open_orders as select id, qty from orders where status = 'new'",
+    "create trigger orders_bi for orders active before insert or update position 3 as begin "
+    "if (new.qty > 1000) then exception too_big; end",
+    "create trigger on_connect_log inactive on connect as begin end",
+    "create procedure big_orders (least integer) returns (id integer) as begin "
+    "for select id from orders where qty > :least into :id do suspend; end",
+    "create function tax (amount numeric(12,2)) returns numeric(12,2) deterministic as begin "
+    "return amount * 0.2; end",
+    "create package shop as begin function one returns integer; end",
+    "create package body shop as begin function one returns integer as begin return 1; end end",
+    f"insert into products (sku, price) values ('{SECRET_VALUE}', 1)",  # noqa: S608
+]
+
+
+def _firebird(target: Target) -> DiscoveryFixture:
+    def run(*statements: str, ignore: bool = False) -> None:
+        import firebirdsql
+
+        conn = firebird_admin(target.port)
+        try:
+            for sql in statements:
+                try:
+                    conn.cursor().execute(sql)
+                    conn.commit()
+                except firebirdsql.Error:
+                    conn.rollback()
+                    if not ignore:
+                        raise
+        finally:
+            conn.close()
+
+    def seed() -> None:
+        run(*FIREBIRD_DROP, ignore=True)
+        run(*FIREBIRD_SEED)
+
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("database", ["database"]): {"character_set": "UTF8", "sql_dialect": 3},
+            K("domain", ["POSITIVE_INT"]): {
+                "data_type": "INTEGER", "nullable": False, "default": "default 1", "check": ANY,
+            },
+            K("table", ["PRODUCTS"]): {"persistence": "PERMANENT"},
+            K("column", ["PRODUCTS", "ID"]): {"data_type": "BIGINT", "identity": "by default"},
+            K("column", ["PRODUCTS", "SKU"]): {
+                "data_type": "VARCHAR(40) CHARACTER SET ASCII", "nullable": False,
+            },
+            K("column", ["PRODUCTS", "PRICE"]): {"data_type": "NUMERIC(12,2)", "nullable": True},
+            K("column", ["PRODUCTS", "DOUBLE_PRICE"]): {"computed": "(price * 2)"},
+            K("column", ["PRODUCTS", "NOTE"]): {
+                "data_type": "BLOB SUB_TYPE TEXT CHARACTER SET UTF8"
+            },
+            K("column", ["ORDERS", "QTY"]): {"domain": "POSITIVE_INT", "nullable": False},
+            K("column", ["ORDERS", "STATUS"]): {"position": 4, "default": "default 'new'"},
+            K("index", ["ORDERS", "ORDERS_STATUS"]): {
+                "columns": ["STATUS"], "descending": True, "active": True, "unique": False,
+            },
+            K("index", ["ORDERS", "ORDERS_UPPER"]): {"expression": "(upper(status))"},
+            K("primary_key", ["ORDERS", "ORDERS_PK"]): {"columns": ["ID"]},
+            K("unique_constraint", ["PRODUCTS", "PRODUCTS_SKU"]): {"columns": ["SKU"]},
+            K("check_constraint", ["PRODUCTS", "PRICE_POSITIVE"]): {
+                "expression": "check (price >= 0)"
+            },
+            K("foreign_key", ["ORDERS", "ORDERS_PRODUCT"]): {
+                "columns": ["PRODUCT_ID"], "references.table": "PRODUCTS",
+                "references.columns": ["ID"], "on_delete": "CASCADE",
+            },
+            K("view", ["OPEN_ORDERS"]): {"source_sha256": ANY},
+            K("trigger", ["ORDERS", "ORDERS_BI"]): {
+                "timing": "BEFORE", "events": ["INSERT", "UPDATE"], "position": 3, "active": True,
+            },
+            K("trigger", ["ON_CONNECT_LOG"]): {"events": ["ON CONNECT"], "active": False},
+            K("procedure", ["BIG_ORDERS"]): {
+                "parameters": ["IN LEAST INTEGER", "OUT ID INTEGER"], "selectable": True,
+            },
+            K("function", ["TAX"]): {
+                "parameters": ["IN AMOUNT NUMERIC(12,2)"], "returns": "NUMERIC(12,2)",
+                "deterministic": True,
+            },
+            K("package", ["SHOP"]): {"source_sha256": ANY},
+            K("sequence", ["ORDER_IDS"]): {"start": 10, "increment": 5},
+            K("exception", ["TOO_BIG"]): {"message": "The order is too big"},
+            K("role", ["CLERK"]): {},
+        },
+        mutate=lambda: run("alter table products add color varchar(10)"),
+        revert=lambda: run("alter table products drop color"),
+        mutation=(K("column", ["PRODUCTS", "COLOR"]), "added"),
+    )  # fmt: skip
+
+
 # --- Neo4j ------------------------------------------------------------------------------
 NEO4J_SEED = [
     "MATCH (n:Person|City) DETACH DELETE n",
@@ -1106,6 +1400,10 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "redis": _redis,
     "valkey": _redis,
     "couchdb": _couchdb,
+    "trino": _trino,
+    "arangodb": _arangodb,
+    "influxdb": _influxdb,
+    "firebird": _firebird,
     "tidb": _tidb,
     "yugabytedb": _yugabyte,
     "timescaledb": _timescale,

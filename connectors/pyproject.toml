@@ -29,7 +29,9 @@ group1 = [
 group2 = [
     "dbchangelab-connectors[postgresql,mysql,duckdb,clickhouse,elasticsearch,opensearch]",
 ]
-group3 = ["dbchangelab-connectors[neo4j,cassandra]"]
+firebird = ["firebirdsql>=1.5"]
+
+group3 = ["dbchangelab-connectors[neo4j,cassandra,firebird]"]
 
 [project.entry-points."dbchangelab.adapters"]
 postgresql = "dbchangelab_connectors.relational.postgresql:PostgresAdapter"
@@ -43,6 +45,10 @@ clickhouse = "dbchangelab_connectors.analytical.clickhouse:ClickHouseAdapter"
 cockroachdb = "dbchangelab_connectors.relational.cockroachdb:CockroachDBAdapter"
 duckdb = "dbchangelab_connectors.relational.duckdb:DuckDBAdapter"
 mariadb = "dbchangelab_connectors.relational.mariadb:MariaDBAdapter"
+trino = "dbchangelab_connectors.analytical.trino:TrinoAdapter"
+arangodb = "dbchangelab_connectors.document.arangodb:ArangoDBAdapter"
+influxdb = "dbchangelab_connectors.time_series.influxdb:InfluxDBAdapter"
+firebird = "dbchangelab_connectors.relational.firebird:FirebirdAdapter"
 valkey = "dbchangelab_connectors.key_value.valkey:ValkeyAdapter"
 couchdb = "dbchangelab_connectors.document.couchdb:CouchDBAdapter"
 tidb = "dbchangelab_connectors.relational.tidb:TiDBAdapter"

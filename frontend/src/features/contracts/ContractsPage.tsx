@@ -30,6 +30,7 @@ const ENGINES = [
   "yugabytedb",
   "timescaledb",
   "tidb",
+  "trino",
   "sqlite",
   "duckdb",
   "clickhouse",

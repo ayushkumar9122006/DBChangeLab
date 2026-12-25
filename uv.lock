@@ -1005,6 +1005,9 @@ duckdb = [
 elasticsearch = [
     { name = "elasticsearch" },
 ]
+firebird = [
+    { name = "firebirdsql" },
+]
 group1 = [
     { name = "psycopg", extra = ["binary"] },
     { name = "pymongo" },
@@ -1021,6 +1024,7 @@ group2 = [
 ]
 group3 = [
     { name = "cassandra-driver" },
+    { name = "firebirdsql" },
     { name = "neo4j" },
 ]
 mongodb = [
@@ -1053,11 +1057,12 @@ dev = [
 requires-dist = [
     { name = "cassandra-driver", marker = "extra == 'cassandra'", specifier = ">=3.29" },
     { name = "clickhouse-connect", marker = "extra == 'clickhouse'", specifier = ">=0.8" },
-    { name = "dbchangelab-connectors", extras = ["neo4j", "cassandra"], marker = "extra == 'group3'" },
+    { name = "dbchangelab-connectors", extras = ["neo4j", "cassandra", "firebird"], marker = "extra == 'group3'" },
     { name = "dbchangelab-connectors", extras = ["postgresql", "mysql", "duckdb", "clickhouse", "elasticsearch", "opensearch"], marker = "extra == 'group2'" },
     { name = "dbchangelab-connectors", extras = ["postgresql", "mysql", "mongodb", "redis"], marker = "extra == 'group1'" },
     { name = "duckdb", marker = "extra == 'duckdb'", specifier = ">=1.4" },
     { name = "elasticsearch", marker = "extra == 'elasticsearch'", specifier = ">=8.17,<9" },
+    { name = "firebirdsql", marker = "extra == 'firebird'", specifier = ">=1.5" },
     { name = "neo4j", marker = "extra == 'neo4j'", specifier = ">=5.26,<7" },
     { name = "opensearch-py", marker = "extra == 'opensearch'", specifier = ">=2.8,<3" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'postgresql'", specifier = ">=3.2" },
@@ -1067,7 +1072,7 @@ requires-dist = [
     { name = "redis", marker = "extra == 'redis'", specifier = ">=5.0" },
     { name = "sqlglot", specifier = ">=25" },
 ]
-provides-extras = ["postgresql", "mysql", "mongodb", "redis", "duckdb", "clickhouse", "elasticsearch", "opensearch", "neo4j", "cassandra", "group1", "group2", "group3"]
+provides-extras = ["postgresql", "mysql", "mongodb", "redis", "duckdb", "clickhouse", "elasticsearch", "opensearch", "neo4j", "cassandra", "group1", "group2", "firebird", "group3"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1186,6 +1191,12 @@ sdist = { url = "https://files.pythonhosted.org/packages/f5/63/f2aeefc037d4057c2
 wheels = [
     { url = "https://files.pythonhosted.org/packages/df/48/610571d52434f658a11439e19273e8231c3de266533137153d998c017670/fastapi-0.166.0-py3-none-any.whl", hash = "sha256:1fe7c83e328de6931066ac4c46eb442a5591ea4aa7232373d61cc61e606b0011", size = 161541, upload-time = "2026-12-09T00:21:13.262Z" },
 ]
+
+[[package]]
+name = "firebirdsql"
+version = "1.5.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/30/1c/0a058e81c4ba4933b0c424092bfe717f35027b9a3cb7aca6d3eaaed31094/firebirdsql-1.5.2.tar.gz", hash = "sha256:30b88686b25ca36a54745f4fed7d4327709fdda452ecb97526e209ee5fbeed15", size = 138938, upload-time = "2026-12-24T02:40:47.215Z" }
 
 [[package]]
 name = "geomet"

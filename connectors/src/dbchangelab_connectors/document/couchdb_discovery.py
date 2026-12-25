@@ -13,6 +13,7 @@ from dbchangelab_connectors.sdk.errors import PermissionDenied
 from dbchangelab_connectors.sdk.metadata import (
     DiscoveryMonitor,
     ObjectOrigin,
+    SchemaObject,
     SnapshotBuilder,
     clip_text,
 )
@@ -61,6 +62,31 @@ def _walk(value: Any, path: str, depth: int, seen: dict[str, set[str]]) -> None:
     elif isinstance(value, list):
         for inner in value[:50]:
             _walk(inner, f"{path}[]", depth + 1, seen)
+
+
+def infer_fields(
+    builder: SnapshotBuilder, parent: SchemaObject, path: list[str], documents: list[dict[str, Any]]
+) -> None:
+    """Add the field paths and JSON types found in ``documents``; no values are kept."""
+    found: dict[str, set[str]] = {}
+    counts: Counter[str] = Counter()
+    for document in documents:
+        seen: dict[str, set[str]] = {}
+        _walk(document, "", 0, seen)
+        counts.update(seen.keys())
+        for name, types in seen.items():
+            found.setdefault(name, set()).update(types)
+    for name in sorted(found)[:MAX_FIELD_PATHS]:
+        builder.add(
+            "field",
+            [*path, name],
+            parent=parent,
+            definition={"types": sorted(found[name])},
+            statistics={"presence": round(counts[name] / len(documents), 3)},
+            origin=ObjectOrigin.INFERRED,
+        )
+    if len(found) > MAX_FIELD_PATHS:
+        builder.limitation(f"Only the first {MAX_FIELD_PATHS} sampled field paths are kept.")
 
 
 def discover_couchdb(
@@ -131,25 +157,7 @@ def discover_couchdb(
             "/_all_docs", {"include_docs": "true", "limit": min(options.sample_documents, 1000)}
         )["rows"]
         documents = [r["doc"] for r in rows if not r["id"].startswith("_design/")]
-        found: dict[str, set[str]] = {}
-        counts: Counter[str] = Counter()
-        for document in documents:
-            seen: dict[str, set[str]] = {}
-            _walk(document, "", 0, seen)
-            counts.update(seen.keys())
-            for path, types in seen.items():
-                found.setdefault(path, set()).update(types)
-        for path in sorted(found)[:MAX_FIELD_PATHS]:
-            builder.add(
-                "field",
-                [database, path],
-                parent=root,
-                definition={"types": sorted(found[path])},
-                statistics={"presence": round(counts[path] / len(documents), 3)},
-                origin=ObjectOrigin.INFERRED,
-            )
-        if len(found) > MAX_FIELD_PATHS:
-            builder.limitation(f"Only the first {MAX_FIELD_PATHS} sampled field paths are kept.")
+        infer_fields(builder, root, [database], documents)
     builder.limitation(
         "CouchDB is not read in one consistent snapshot; changes during discovery can produce a "
         "mixed one. Fields come from the first documents by id, so rare ones can be missing."

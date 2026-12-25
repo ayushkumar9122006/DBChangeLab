@@ -113,9 +113,39 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
         "cassandra",
         "scylladb",
         "couchdb",
+        "trino",
+        "influxdb",
     }:
         assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
+    elif target.adapter_id == "arangodb":
+        from tests.conformance.targets import arango
+
+        api = "/_db/conformance/_api"
+        begun = arango(
+            "POST",
+            f"{api}/transaction/begin",
+            {"collections": {"write": ["customers"]}},
+        )["result"]["id"]
+        arango("DELETE", f"{api}/transaction/{begun}")
+        assert declared.level("engine.transactions") is CapabilityLevel.PARTIAL
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
+    elif target.adapter_id == "firebird":
+        from tests.conformance.targets import firebird_admin
+
+        conn = firebird_admin(target.port)
+        cursor = conn.cursor()
+        cursor.execute("delete from customers")
+        cursor.execute("create table trait_probe (id integer)")
+        conn.rollback()
+        cursor = conn.cursor()
+        cursor.execute("select count(*) from customers")
+        assert cursor.fetchone()[0] > 0
+        cursor.execute("select count(*) from rdb$relations where rdb$relation_name = 'TRAIT_PROBE'")
+        assert cursor.fetchone()[0] == 0
+        conn.close()
+        assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.SUPPORTED
     elif target.adapter_id == "neo4j":
         import neo4j
 

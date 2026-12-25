@@ -24,9 +24,18 @@ Last updated: after release 0.1.0 (2026-12-25). Only what is listed as **done** 
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
+## After release 0.1.0, third round
+
+[Report](reports/post-0.1.0-round-3-report.md). Waiting for approval.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Trino, ArangoDB, InfluxDB 2, Firebird: connect, permissions, discovery, snapshots, diffs | ✅ | ✅ | ✅ conformance against real containers |
+| Data contracts on Trino | ✅ | ✅ | ✅ conformance |
+
 ## After release 0.1.0, second round
 
-[Report](reports/post-0.1.0-round-2-report.md). Waiting for approval.
+[Report](reports/post-0.1.0-round-2-report.md). Approved.
 
 | Capability | Backend | Frontend | Tests |
 |---|---|---|---|

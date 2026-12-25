@@ -9,6 +9,7 @@ import pytest
 from pydantic import TypeAdapter
 
 from dbchangelab_connectors.sdk.adapter import Session
+from dbchangelab_connectors.sdk.capabilities import CapabilityLevel
 from dbchangelab_connectors.sdk.contracts import Rule
 from tests.conformance.targets import SEEDED_ROWS, Target, customers_table
 
@@ -30,7 +31,10 @@ RULES = [
 @pytest.mark.proves("contracts.execute")
 def test_every_rule_type_runs(target: Target, ro_session: Session) -> None:
     check = getattr(ro_session, "check_contract", None)
-    if check is None:
+    declared = ro_session.adapter.declared_capabilities
+    if declared.level("contracts.execute") is CapabilityLevel.UNSUPPORTED:
+        assert target.adapter_id == "firebird" or check is None
+    if check is None or declared.level("contracts.execute") is CapabilityLevel.UNSUPPORTED:
         pytest.skip("this engine does not execute data contracts")
     table = customers_table(target)
     results = {}

@@ -27,12 +27,15 @@ RELATIONAL_ENGINES = {
     "sqlite",
     "duckdb",
     "clickhouse",
+    "firebird",
+    "trino",
     "sqlserver",
 }
 ENGINE_FAMILY = {
     **dict.fromkeys(RELATIONAL_ENGINES, "relational"),
     "mongodb": "document",
     "couchdb": "document",
+    "arangodb": "document",
     "redis": "key_value",
 }
 # Applications reach these with the client of the engine they are compatible with.

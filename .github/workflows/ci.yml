@@ -161,7 +161,7 @@ jobs:
     name: Connector conformance (${{ matrix.group }} databases)
     runs-on: ubuntu-latest
     needs: [connectors]
-    # Two machines: all servers on one make queries exceed the suite's short timeouts.
+    # Several machines: all servers on one make queries exceed the suite's short timeouts.
     # tests/unit/test_ci_targets.py checks that every target is in a group.
     strategy:
       fail-fast: false
@@ -173,6 +173,9 @@ jobs:
           - group: distributed, time-series and key-value
             targets: valkey,couchdb,tidb,yugabytedb,timescaledb
             services: valkey81 couchdb34 tidb85 yugabyte2024 yugabyte2025 timescale217
+          - group: federated, multi-model and time-series
+            targets: trino,arangodb,influxdb,firebird
+            services: trino476 arangodb311 influxdb27 firebird40 firebird50
           - group: analytical, search, graph and wide-column
             targets: clickhouse,elasticsearch,opensearch,neo4j,cassandra,scylladb
             services: clickhouse248 clickhouse258 elasticsearch817 elasticsearch91 opensearch219 opensearch30 neo4j526 neo4j2025 cassandra41 cassandra50 scylla20251

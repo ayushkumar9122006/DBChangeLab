@@ -80,10 +80,11 @@ def test_wrong_password_is_normalised_and_redacted(
     if not secrets:
         pytest.skip("engine has no authentication")
     bad = "Wr0ng-p4ssw0rd-xyz"
+    wrong = dict.fromkeys(secrets, bad)
     with pytest.raises(AuthenticationFailed) as info:
-        adapter.open(adapter.parse_config(public, {"password": bad}), context=context)
+        adapter.open(adapter.parse_config(public, wrong), context=context)
     assert bad not in str(info.value)
-    result = run_connection_test(adapter, adapter.parse_config(public, {"password": bad}), context)
+    result = run_connection_test(adapter, adapter.parse_config(public, wrong), context)
     assert not result.ok and result.error is not None
     assert result.error["category"] == "authentication_failed"
     assert bad not in result.model_dump_json()
@@ -241,3 +242,88 @@ def test_clickhouse_account_with_a_read_only_profile(
         assert target.count_seeded(session) == SEEDED_ROWS
         assert session.check_permissions().can_write is False
         assert session.probe_capabilities().level("connection.timeouts") is CapabilityLevel.PARTIAL
+
+
+@pytest.mark.proves("connection.read_only_guard")
+def test_trino_refuses_table_functions_and_other_writes(
+    target: Target, admin_session: Session
+) -> None:
+    if target.adapter_id != "trino":
+        pytest.skip("Trino table functions")
+    query = admin_session.query  # type: ignore[attr-defined]
+    with pytest.raises(ReadOnlyViolation):
+        query("select * from table(system.query(query => 'drop table x'))")
+    for statement in (
+        "create table sneaky as select 1 a",
+        "create view sneaky as select 1 a",
+        "drop table customers",
+        "create schema memory.sneaky",
+    ):
+        with pytest.raises(ReadOnlyViolation):
+            admin_session._run_read(statement, None, 1)  # type: ignore[attr-defined]
+    # The aborted transactions leave the session usable.
+    assert query("select count(*) from customers").rows == [[SEEDED_ROWS]]
+    assert query("select * from customers", max_rows=3).truncated
+
+
+@pytest.mark.proves("connection.read_only_guard")
+def test_firebird_sequences_do_not_advance(target: Target, admin_session: Session) -> None:
+    if target.adapter_id != "firebird":
+        pytest.skip("Firebird sequences ignore read-only transactions")
+    from tests.conformance.targets import firebird_admin
+
+    conn = firebird_admin(target.port)
+    conn.cursor().execute("recreate sequence guard_probe")
+    conn.commit()
+
+    def current() -> int:
+        cursor = conn.cursor()
+        cursor.execute("select gen_id(guard_probe, 0) from rdb$database")
+        return int(cursor.fetchone()[0])
+
+    before = current()
+    for sql in (
+        "select gen_id(guard_probe, 1) from rdb$database",
+        "select GEN_ID /* x */ (guard_probe, 1) from rdb$database",
+        "select next value for guard_probe from rdb$database",
+        "select next /* x */ value for guard_probe from rdb$database",
+        "execute block as begin in autonomous transaction do delete from customers; end",
+    ):
+        with pytest.raises(ReadOnlyViolation):
+            admin_session.query(sql)  # type: ignore[attr-defined]
+    assert current() == before
+    conn.close()
+    assert admin_session.server_info().details["wire_encryption"]
+
+
+@pytest.mark.proves("connection.read_only_guard")
+def test_arangodb_refuses_indirect_writes(target: Target, admin_session: Session) -> None:
+    if target.adapter_id != "arangodb":
+        pytest.skip("AQL")
+    for query in (
+        "LET x = (FOR c IN customers UPDATE c WITH {a: 1} IN customers RETURN 1) RETURN x",
+        "UPSERT {a: 1} INSERT {a: 1} UPDATE {a: 2} IN customers",
+        "RETURN SHOP::TAX(1)",
+        "RETURN CALL('SHOP::TAX', 1)",
+        "RETURN APPLY(CONCAT('SHOP::', 'TAX'), [1])",
+    ):
+        with pytest.raises(ReadOnlyViolation):
+            admin_session.aql(query)  # type: ignore[attr-defined]
+
+
+@pytest.mark.proves("connection.read_only_guard")
+def test_influxdb_refuses_indirect_writes(target: Target, admin_session: Session) -> None:
+    if target.adapter_id != "influxdb":
+        pytest.skip("Flux")
+    source = 'from(bucket: "conformance") |> range(start: -30d)'
+    for query in (
+        f'write = to\n{source} |> write(bucket: "conformance")',
+        f'import "influxdata/influxdb"\n{source} |> influxdb.wideTo(bucket: "conformance")',
+        f'import "http"\n{source} |> http.to(url: "http://127.0.0.1")',
+        f'import x "sql"\n{source}',
+        'from(bucket: "conformance", host: "http://127.0.0.1:1", token: "x") |> range(start: -1h)',
+        'from(bucket: "conformance", "host": "http://127.0.0.1:1") |> range(start: -1h)',
+        f'option task = {{name: "x", every: 1h}}\n{source}',
+    ):
+        with pytest.raises(ReadOnlyViolation):
+            admin_session.flux(query)  # type: ignore[attr-defined]
