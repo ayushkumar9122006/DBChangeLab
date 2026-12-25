@@ -93,4 +93,5 @@ reports, known limitations, deployment guide, release checklist.
 
 ## CI
 
-Recorded after the push.
+Code commit `2e8da69`, [run 51779848994](https://github.com/ayushkumar9122006/DBChangeLab/actions/runs/51779848994):
+all 11 jobs passed, including the production drill and image scan.
