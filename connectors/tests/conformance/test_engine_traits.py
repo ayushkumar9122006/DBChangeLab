@@ -72,6 +72,27 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
             conn.close()
         assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
+    elif target.adapter_id == "cockroachdb":
+        import psycopg
+
+        public = target.admin[0]
+        with psycopg.connect(
+            host=HOST,
+            port=public["port"],
+            dbname="conformance",
+            user="dbcl_admin",
+            password=ADMIN_PASSWORD,
+            sslmode="require",
+        ) as conn:
+            conn.execute("create table if not exists trait_probe (id int)")
+            conn.execute("delete from trait_probe")
+            conn.commit()
+            conn.execute("insert into trait_probe values (1)")
+            conn.rollback()
+            assert conn.execute("select count(*) from trait_probe").fetchone() == (0,)
+            conn.execute("drop table trait_probe")
+        assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.PARTIAL
     elif target.adapter_id == "sqlite":
         path = SQLITE_DIR / "traits.db"
         path.unlink(missing_ok=True)

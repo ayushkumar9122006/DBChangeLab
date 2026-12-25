@@ -109,6 +109,30 @@ def _mariadb(tag: str, version: str, port: int) -> Target:
     return replace(mysql, id=f"mariadb-{version}", adapter_id="mariadb")
 
 
+# --- CockroachDB ------------------------------------------------------------------------
+def _cockroach(version: str, port: int) -> Target:
+    base = {
+        "host": HOST,
+        "port": port,
+        "database": "conformance",
+        "sslmode": "require",
+        "statement_timeout_s": 1,
+    }
+    return Target(
+        id=f"cockroachdb-{version}",
+        adapter_id="cockroachdb",
+        version_prefix=f"{version}.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "dbcl_admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"sslmode": "verify-full", "ca_certificate": ca()},
+        port=port,
+        count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+        guarded_write=lambda s: s.query("delete from customers"),
+        raw_write=lambda s: s._run_read("delete from customers", None, 1),
+        slow_operation=lambda s: s.query("select pg_sleep(5)"),
+    )
+
+
 # --- MongoDB ----------------------------------------------------------------------------
 def _mongo(version: int) -> Target:
     port = 27000 + version * 10
@@ -250,6 +274,8 @@ ALL_TARGETS: list[Target] = [
     _mysql("84", "8.4", 33084),
     _mariadb("1011", "10.11", 33110),
     _mariadb("114", "11.4", 33114),
+    _cockroach("24.3", 26243),
+    _cockroach("25.2", 26252),
     *(_mongo(v) for v in (6, 7, 8)),
     _redis("6.2", 63062),
     _redis("7.2", 63072),

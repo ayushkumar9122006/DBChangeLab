@@ -21,7 +21,9 @@ def _sql(session: Session, name: str) -> Any:
 
 
 @pytest.mark.proves("plan.explain")
-def test_explain_does_not_execute(target: Target, ro_session: Session) -> None:
+def test_explain_does_not_execute(target: Target, adapter: Adapter, ro_session: Session) -> None:
+    if adapter.declared_capabilities.level("plan.explain") is CapabilityLevel.UNSUPPORTED:
+        pytest.skip("this adapter does not explain queries")
     explain = _sql(ro_session, "explain")
     table = "app.customers" if target.adapter_id == "postgresql" else "customers"
     plan = explain(f"SELECT email FROM {table} WHERE id = 3")  # noqa: S608

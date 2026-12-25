@@ -46,6 +46,20 @@ x-mariadb: &mariadb
     retries: 80
   tmpfs: [/var/lib/mysql]
 
+x-cockroach: &cockroach
+  environment:
+    # The test keys are world-readable throw-aways.
+    COCKROACH_SKIP_KEY_PERMISSION_CHECK: "true"
+  command: ["start-single-node", "--certs-dir=/certs/cockroach", "--store=type=mem,size=1GiB"]
+  volumes:
+    - ./init/cockroach:/init:ro
+    - ./.certs:/certs:ro
+  healthcheck:
+    # Seeds the fixture once the node answers.
+    test: ["CMD-SHELL", "cockroach sql --certs-dir=/certs/cockroach -e 'select 1 from conformance.public.customers limit 1' || cockroach sql --certs-dir=/certs/cockroach -f /init/01-init.sql"]
+    interval: 3s
+    retries: 60
+
 x-mongo: &mongo
   environment:
     MONGO_INITDB_ROOT_USERNAME: admin
@@ -106,6 +120,14 @@ services:
     image: mariadb:11.4
     <<: *mariadb
     ports: ["127.0.0.1:33114:3306"]
+  cockroach243:
+    image: cockroachdb/cockroach:latest-v24.3
+    <<: *cockroach
+    ports: ["127.0.0.1:26243:26257"]
+  cockroach252:
+    image: cockroachdb/cockroach:latest-v25.2
+    <<: *cockroach
+    ports: ["127.0.0.1:26252:26257"]
   mongo6:
     image: mongo:6.0
     <<: *mongo

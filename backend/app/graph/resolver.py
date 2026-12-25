@@ -19,13 +19,13 @@ from enum import StrEnum
 from functools import cache
 from typing import Any
 
-RELATIONAL_ENGINES = {"postgresql", "mysql", "mariadb", "sqlite", "sqlserver"}
+RELATIONAL_ENGINES = {"postgresql", "cockroachdb", "mysql", "mariadb", "sqlite", "sqlserver"}
 ENGINE_FAMILY = {
     **dict.fromkeys(RELATIONAL_ENGINES, "relational"),
     "mongodb": "document",
     "redis": "key_value",
 }
-ENGINE_ALIASES = {"mariadb": "mysql", "postgres": "postgresql"}
+ENGINE_ALIASES = {"mariadb": "mysql", "cockroachdb": "postgresql", "postgres": "postgresql"}
 # Engines whose unqualified names are looked up in a fixed default schema. For the others
 # the first path element is the database the connection is bound to.
 DEFAULT_SCHEMAS = {"postgresql": {"public"}, "sqlserver": {"dbo"}}

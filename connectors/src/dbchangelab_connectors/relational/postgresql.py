@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from enum import StrEnum
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import Field, field_validator
 
@@ -280,7 +280,7 @@ class PostgresSession(SqlSession):
         except psycopg.Error as exc:
             raise _map_error(exc) from None
 
-    canonicalization_rules = CANONICALIZATION
+    canonicalization_rules: ClassVar[tuple[str, ...]] = CANONICALIZATION
 
     @contextmanager
     def _catalog(self) -> Iterator[Fetch]:

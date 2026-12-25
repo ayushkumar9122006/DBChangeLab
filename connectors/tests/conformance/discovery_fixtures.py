@@ -156,6 +156,70 @@ def _pg(target: Target) -> DiscoveryFixture:
     )
 
 
+# --- CockroachDB -------------------------------------------------------------------------
+CRDB_SEED = [
+    "drop schema if exists inventory cascade",
+    "create schema inventory",
+    "create type inventory.status as enum ('new', 'paid')",
+    "create sequence inventory.invoice_seq start 1000",
+    """create table inventory.products (
+      id int primary key default unique_rowid(),
+      sku string not null unique,
+      price decimal(12,2) not null check (price >= 0),
+      sku_upper string as (upper(sku)) stored)""",
+    """create table inventory.orders (
+      id int primary key,
+      product_id int not null references inventory.products(id) on delete cascade,
+      status inventory.status not null default 'new',
+      index orders_status_idx (status) where status <> 'paid')""",
+    "create view inventory.paid_orders as select id from inventory.orders where status = 'paid'",
+    "create materialized view inventory.order_totals as "
+    "select product_id, count(*) as n from inventory.orders group by product_id",
+    "grant usage on schema inventory to dbcl_ro",
+    "grant select on inventory.* to dbcl_ro",
+]
+
+CRDB_EXPECTED: dict[str, dict[str, Any]] = {
+    K("schema", ["inventory"]): {},
+    K("enum_type", ["inventory", "status"]): {"labels": ["new", "paid"]},
+    K("sequence", ["inventory", "invoice_seq"]): {},
+    K("table", ["inventory", "products"]): {},
+    K("column", ["inventory", "products", "sku"]): {"data_type": "STRING", "nullable": False},
+    K("column", ["inventory", "products", "sku_upper"]): {"generation_expression": ANY},
+    K("index", ["inventory", "orders", "orders_status_idx"]): {"definition": ANY},
+    K("primary_key", ["inventory", "orders", "orders_pkey"]): {"definition": ANY},
+    K("foreign_key", ["inventory", "orders", "orders_product_id_fkey"]): {"definition": ANY},
+    K("view", ["inventory", "paid_orders"]): {"body": ANY},
+    K("materialized_view", ["inventory", "order_totals"]): {"body": ANY},
+}
+
+
+def _crdb_exec(target: Target, *statements: str) -> None:
+    import psycopg
+
+    with psycopg.connect(
+        host=HOST,
+        port=target.admin[0]["port"],
+        dbname="conformance",
+        user="dbcl_admin",
+        password=ADMIN_PASSWORD,
+        sslmode="require",
+        autocommit=True,
+    ) as conn:
+        for sql in statements:
+            conn.execute(sql)  # type: ignore[arg-type]
+
+
+def _cockroach(target: Target) -> DiscoveryFixture:
+    return DiscoveryFixture(
+        seed=lambda: _crdb_exec(target, *CRDB_SEED),
+        expected=CRDB_EXPECTED,
+        mutate=lambda: _crdb_exec(target, "alter table inventory.products add column note string"),
+        revert=lambda: _crdb_exec(target, "alter table inventory.products drop column note"),
+        mutation=(K("column", ["inventory", "products", "note"]), "added"),
+    )
+
+
 # --- MySQL ------------------------------------------------------------------------------
 MYSQL_SEED = [
     "drop table if exists inv_orders",
@@ -532,6 +596,7 @@ def _redis(target: Target) -> DiscoveryFixture:
 FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "postgresql": _pg,
     "mysql": _mysql,
+    "cockroachdb": _cockroach,
     "mariadb": _mariadb,
     "sqlite": _sqlite,
     "mongodb": _mongo,

@@ -52,7 +52,15 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
     assert resp.status_code == 200
     body = resp.json()
     adapters = {a["id"]: a for a in body["items"]}
-    assert set(adapters) == {"postgresql", "mysql", "mariadb", "sqlite", "mongodb", "redis"}
+    assert set(adapters) == {
+        "postgresql",
+        "cockroachdb",
+        "mysql",
+        "mariadb",
+        "sqlite",
+        "mongodb",
+        "redis",
+    }
     pg = adapters["postgresql"]
     assert pg["status"] == "available" and pg["enabled"] and pg["family"] == "relational"
     assert pg["secret_fields"] == ["password"]
