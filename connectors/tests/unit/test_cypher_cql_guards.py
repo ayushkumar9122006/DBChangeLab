@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import pytest
+from neo4j.exceptions import ServiceUnavailable
 
-from dbchangelab_connectors.graph.neo4j import assert_read_only_cypher
-from dbchangelab_connectors.sdk.errors import ReadOnlyViolation
+from dbchangelab_connectors.graph.neo4j import _map_error, assert_read_only_cypher
+from dbchangelab_connectors.sdk.errors import ConnectionFailed, ReadOnlyViolation, TlsError
 from dbchangelab_connectors.wide_column.base import assert_select
 
 
@@ -63,3 +64,14 @@ def test_cql_reads(query: str) -> None:
 def test_cql_that_is_refused(query: str) -> None:
     with pytest.raises(ReadOnlyViolation):
         assert_select(query)
+
+
+def test_a_certificate_error_on_the_second_address_is_a_tls_error() -> None:
+    # The driver's error when ::1 refuses the connection and 127.0.0.1 has a wrong certificate.
+    exc = ServiceUnavailable(
+        "Couldn't connect to localhost:7687 (resolved to ('[::1]:7687', '127.0.0.1:7687')):\n"
+        "[Errno 111] Connection refused\n[SSLCertVerificationError] Connection Failed."
+    )
+    exc.__cause__ = ConnectionRefusedError(111, "Connection refused")
+    assert isinstance(_map_error(exc), TlsError)
+    assert isinstance(_map_error(ServiceUnavailable("Connection refused")), ConnectionFailed)

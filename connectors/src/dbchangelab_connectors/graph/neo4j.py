@@ -102,6 +102,11 @@ def assert_read_only_cypher(query: str) -> None:
             raise ReadOnlyViolation(f"procedure {call[1]} is not allowed in a read-only query")
 
 
+# A host name with several addresses (localhost is often ::1 and 127.0.0.1): the driver chains only
+# the first address's error and names the class of every other one in its message.
+_TLS_IN_MESSAGE = re.compile(r"\[(?:SSL\w*|CertificateError)\]")
+
+
 def _causes(exc: BaseException | None) -> list[BaseException]:
     chain: list[BaseException] = []
     while exc is not None and exc not in chain:
@@ -128,7 +133,7 @@ def _map_error(exc: Exception) -> AdapterError:
         if ".Security." in code:
             return AuthenticationFailed("authentication failed", **kw)
         return QueryError(exc.message or "query failed", **kw)
-    if any(isinstance(c, ssl.SSLError) for c in _causes(exc)):
+    if any(isinstance(c, ssl.SSLError) for c in _causes(exc)) or _TLS_IN_MESSAGE.search(str(exc)):
         return TlsError("TLS handshake or certificate verification failed", **kw)
     if any(isinstance(c, TimeoutError) for c in _causes(exc)):
         return TimeoutExceeded("the server did not answer in time", **kw)

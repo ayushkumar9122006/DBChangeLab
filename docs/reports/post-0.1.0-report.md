@@ -37,7 +37,7 @@ acceptance or third party. It is not a finished plan: see "Not implemented".
 | Backend | 245 passed, 19 skipped (they need a MySQL server) |
 | Frontend | 63 passed |
 | Analysis | 65 passed |
-| Connector unit | 196 passed |
+| Connector unit | 197 passed |
 | Conformance (real databases) | 706 passed, 344 skipped, see below |
 | Production drill | 26 checks passed |
 | Smoke test on the Compose stack | passed |
@@ -45,6 +45,10 @@ acceptance or third party. It is not a finished plan: see "Not implemented".
 Conformance ran in two parts on 25 targets: 110 passed on the five new ones (Neo4j 5.26 and
 2025.10, Cassandra 4.1 and 5.0, ScyllaDB 2025.1) and 596 on the others. Skipped tests are checks
 that do not apply to an engine.
+
+The first CI run failed two Neo4j checks: when a host name has several addresses, a wrong
+certificate was reported as "could not reach the server". The connection was refused either way.
+The connector was fixed and a regression test added.
 
 ## Real integrations verified
 
