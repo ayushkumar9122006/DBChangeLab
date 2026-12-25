@@ -1,5 +1,383 @@
 {
   "adapters": {
+    "clickhouse": {
+      "capabilities": {
+        "adapter.registration": [
+          "24.8",
+          "25.8"
+        ],
+        "capabilities.effective": [
+          "24.8",
+          "25.8"
+        ],
+        "connection.basic": [
+          "24.8",
+          "25.8"
+        ],
+        "connection.read_only_guard": [
+          "24.8",
+          "25.8"
+        ],
+        "connection.read_only_session": [
+          "24.8",
+          "25.8"
+        ],
+        "connection.timeouts": [
+          "24.8",
+          "25.8"
+        ],
+        "connection.tls": [
+          "24.8",
+          "25.8"
+        ],
+        "contracts.execute": [
+          "24.8",
+          "25.8"
+        ],
+        "engine.transactional_ddl": [
+          "24.8",
+          "25.8"
+        ],
+        "engine.transactions": [
+          "24.8",
+          "25.8"
+        ],
+        "metadata.discovery": [
+          "24.8",
+          "25.8"
+        ],
+        "permissions.probe": [
+          "24.8",
+          "25.8"
+        ],
+        "query.read": [
+          "24.8",
+          "25.8"
+        ],
+        "schema.diff": [
+          "24.8",
+          "25.8"
+        ],
+        "schema.fingerprint": [
+          "24.8",
+          "25.8"
+        ],
+        "schema.snapshot": [
+          "24.8",
+          "25.8"
+        ],
+        "server.health": [
+          "24.8",
+          "25.8"
+        ],
+        "server.version": [
+          "24.8",
+          "25.8"
+        ]
+      },
+      "versions": [
+        "24.8",
+        "25.8"
+      ]
+    },
+    "cockroachdb": {
+      "capabilities": {
+        "adapter.registration": [
+          "24.3",
+          "25.2"
+        ],
+        "capabilities.effective": [
+          "24.3",
+          "25.2"
+        ],
+        "connection.basic": [
+          "24.3",
+          "25.2"
+        ],
+        "connection.read_only_guard": [
+          "24.3",
+          "25.2"
+        ],
+        "connection.read_only_session": [
+          "24.3",
+          "25.2"
+        ],
+        "connection.timeouts": [
+          "24.3",
+          "25.2"
+        ],
+        "connection.tls": [
+          "24.3",
+          "25.2"
+        ],
+        "contracts.execute": [
+          "24.3",
+          "25.2"
+        ],
+        "engine.transactional_ddl": [
+          "24.3",
+          "25.2"
+        ],
+        "engine.transactions": [
+          "24.3",
+          "25.2"
+        ],
+        "metadata.discovery": [
+          "24.3",
+          "25.2"
+        ],
+        "permissions.probe": [
+          "24.3",
+          "25.2"
+        ],
+        "query.read": [
+          "24.3",
+          "25.2"
+        ],
+        "schema.diff": [
+          "24.3",
+          "25.2"
+        ],
+        "schema.fingerprint": [
+          "24.3",
+          "25.2"
+        ],
+        "schema.snapshot": [
+          "24.3",
+          "25.2"
+        ],
+        "server.health": [
+          "24.3",
+          "25.2"
+        ],
+        "server.version": [
+          "24.3",
+          "25.2"
+        ]
+      },
+      "versions": [
+        "24.3",
+        "25.2"
+      ]
+    },
+    "duckdb": {
+      "capabilities": {
+        "adapter.registration": [
+          "2.0.1"
+        ],
+        "capabilities.effective": [
+          "2.0.1"
+        ],
+        "connection.basic": [
+          "2.0.1"
+        ],
+        "connection.read_only_guard": [
+          "2.0.1"
+        ],
+        "connection.read_only_session": [
+          "2.0.1"
+        ],
+        "connection.timeouts": [
+          "2.0.1"
+        ],
+        "contracts.execute": [
+          "2.0.1"
+        ],
+        "engine.transactional_ddl": [
+          "2.0.1"
+        ],
+        "engine.transactions": [
+          "2.0.1"
+        ],
+        "metadata.discovery": [
+          "2.0.1"
+        ],
+        "permissions.probe": [
+          "2.0.1"
+        ],
+        "query.read": [
+          "2.0.1"
+        ],
+        "schema.diff": [
+          "2.0.1"
+        ],
+        "schema.fingerprint": [
+          "2.0.1"
+        ],
+        "schema.snapshot": [
+          "2.0.1"
+        ],
+        "server.health": [
+          "2.0.1"
+        ],
+        "server.version": [
+          "2.0.1"
+        ]
+      },
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    "elasticsearch": {
+      "capabilities": {
+        "adapter.registration": [
+          "8.17",
+          "9.1"
+        ],
+        "capabilities.effective": [
+          "8.17",
+          "9.1"
+        ],
+        "connection.basic": [
+          "8.17",
+          "9.1"
+        ],
+        "connection.read_only_guard": [
+          "8.17",
+          "9.1"
+        ],
+        "connection.read_only_session": [
+          "8.17",
+          "9.1"
+        ],
+        "connection.timeouts": [
+          "8.17",
+          "9.1"
+        ],
+        "connection.tls": [
+          "8.17",
+          "9.1"
+        ],
+        "engine.transactional_ddl": [
+          "8.17",
+          "9.1"
+        ],
+        "engine.transactions": [
+          "8.17",
+          "9.1"
+        ],
+        "metadata.discovery": [
+          "8.17",
+          "9.1"
+        ],
+        "permissions.probe": [
+          "8.17",
+          "9.1"
+        ],
+        "query.read": [
+          "8.17",
+          "9.1"
+        ],
+        "schema.diff": [
+          "8.17",
+          "9.1"
+        ],
+        "schema.fingerprint": [
+          "8.17",
+          "9.1"
+        ],
+        "schema.snapshot": [
+          "8.17",
+          "9.1"
+        ],
+        "server.health": [
+          "8.17",
+          "9.1"
+        ],
+        "server.version": [
+          "8.17",
+          "9.1"
+        ]
+      },
+      "versions": [
+        "8.17",
+        "9.1"
+      ]
+    },
+    "mariadb": {
+      "capabilities": {
+        "adapter.registration": [
+          "10.11",
+          "11.4"
+        ],
+        "capabilities.effective": [
+          "10.11",
+          "11.4"
+        ],
+        "connection.basic": [
+          "10.11",
+          "11.4"
+        ],
+        "connection.read_only_guard": [
+          "10.11",
+          "11.4"
+        ],
+        "connection.read_only_session": [
+          "10.11",
+          "11.4"
+        ],
+        "connection.timeouts": [
+          "10.11",
+          "11.4"
+        ],
+        "connection.tls": [
+          "10.11",
+          "11.4"
+        ],
+        "contracts.execute": [
+          "10.11",
+          "11.4"
+        ],
+        "engine.transactional_ddl": [
+          "10.11",
+          "11.4"
+        ],
+        "engine.transactions": [
+          "10.11",
+          "11.4"
+        ],
+        "metadata.discovery": [
+          "10.11",
+          "11.4"
+        ],
+        "permissions.probe": [
+          "10.11",
+          "11.4"
+        ],
+        "plan.explain": [
+          "10.11",
+          "11.4"
+        ],
+        "query.read": [
+          "10.11",
+          "11.4"
+        ],
+        "schema.diff": [
+          "10.11",
+          "11.4"
+        ],
+        "schema.fingerprint": [
+          "10.11",
+          "11.4"
+        ],
+        "schema.snapshot": [
+          "10.11",
+          "11.4"
+        ],
+        "server.health": [
+          "10.11",
+          "11.4"
+        ],
+        "server.version": [
+          "10.11",
+          "11.4"
+        ]
+      },
+      "versions": [
+        "10.11",
+        "11.4"
+      ]
+    },
     "mongodb": {
       "capabilities": {
         "adapter.registration": [
@@ -129,6 +507,10 @@
           "8.0",
           "8.4"
         ],
+        "contracts.execute": [
+          "8.0",
+          "8.4"
+        ],
         "engine.transactional_ddl": [
           "8.0",
           "8.4"
@@ -137,11 +519,19 @@
           "8.0",
           "8.4"
         ],
+        "index.analysis": [
+          "8.0",
+          "8.4"
+        ],
         "metadata.discovery": [
           "8.0",
           "8.4"
         ],
         "permissions.probe": [
+          "8.0",
+          "8.4"
+        ],
+        "plan.explain": [
           "8.0",
           "8.4"
         ],
@@ -168,11 +558,91 @@
         "server.version": [
           "8.0",
           "8.4"
+        ],
+        "workload.capture": [
+          "8.0",
+          "8.4"
         ]
       },
       "versions": [
         "8.0",
         "8.4"
+      ]
+    },
+    "opensearch": {
+      "capabilities": {
+        "adapter.registration": [
+          "2.19",
+          "3.0"
+        ],
+        "capabilities.effective": [
+          "2.19",
+          "3.0"
+        ],
+        "connection.basic": [
+          "2.19",
+          "3.0"
+        ],
+        "connection.read_only_guard": [
+          "2.19",
+          "3.0"
+        ],
+        "connection.read_only_session": [
+          "2.19",
+          "3.0"
+        ],
+        "connection.timeouts": [
+          "2.19",
+          "3.0"
+        ],
+        "connection.tls": [
+          "2.19",
+          "3.0"
+        ],
+        "engine.transactional_ddl": [
+          "2.19",
+          "3.0"
+        ],
+        "engine.transactions": [
+          "2.19",
+          "3.0"
+        ],
+        "metadata.discovery": [
+          "2.19",
+          "3.0"
+        ],
+        "permissions.probe": [
+          "2.19",
+          "3.0"
+        ],
+        "query.read": [
+          "2.19",
+          "3.0"
+        ],
+        "schema.diff": [
+          "2.19",
+          "3.0"
+        ],
+        "schema.fingerprint": [
+          "2.19",
+          "3.0"
+        ],
+        "schema.snapshot": [
+          "2.19",
+          "3.0"
+        ],
+        "server.health": [
+          "2.19",
+          "3.0"
+        ],
+        "server.version": [
+          "2.19",
+          "3.0"
+        ]
+      },
+      "versions": [
+        "2.19",
+        "3.0"
       ]
     },
     "postgresql": {
@@ -226,6 +696,13 @@
           "16",
           "17"
         ],
+        "contracts.execute": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
         "engine.transactional_ddl": [
           "13",
           "14",
@@ -240,6 +717,27 @@
           "16",
           "17"
         ],
+        "experiment.isolation": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "failure.injection": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "index.analysis": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
         "metadata.discovery": [
           "13",
           "14",
@@ -248,6 +746,13 @@
           "17"
         ],
         "permissions.probe": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "plan.explain": [
           "13",
           "14",
           "15",
@@ -290,6 +795,13 @@
           "17"
         ],
         "server.version": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "workload.capture": [
           "13",
           "14",
           "15",
@@ -407,59 +919,65 @@
     "sqlite": {
       "capabilities": {
         "adapter.registration": [
-          "3.53.1"
+          "3.55.0"
         ],
         "capabilities.effective": [
-          "3.53.1"
+          "3.55.0"
         ],
         "connection.basic": [
-          "3.53.1"
+          "3.55.0"
         ],
         "connection.read_only_guard": [
-          "3.53.1"
+          "3.55.0"
         ],
         "connection.read_only_session": [
-          "3.53.1"
+          "3.55.0"
         ],
         "connection.timeouts": [
-          "3.53.1"
+          "3.55.0"
+        ],
+        "contracts.execute": [
+          "3.55.0"
         ],
         "engine.transactional_ddl": [
-          "3.53.1"
+          "3.55.0"
         ],
         "engine.transactions": [
-          "3.53.1"
+          "3.55.0"
         ],
         "metadata.discovery": [
-          "3.53.1"
+          "3.55.0"
         ],
         "permissions.probe": [
-          "3.53.1"
+          "3.55.0"
+        ],
+        "plan.explain": [
+          "3.55.0"
         ],
         "query.read": [
-          "3.53.1"
+          "3.55.0"
         ],
         "schema.diff": [
-          "3.53.1"
+          "3.55.0"
         ],
         "schema.fingerprint": [
-          "3.53.1"
+          "3.55.0"
         ],
         "schema.snapshot": [
-          "3.53.1"
+          "3.55.0"
         ],
         "server.health": [
-          "3.53.1"
+          "3.55.0"
         ],
         "server.version": [
-          "3.53.1"
+          "3.55.0"
         ]
       },
       "versions": [
-        "3.53.1"
+        "3.55.0"
       ]
     }
   },
-  "generated_at": "2026-12-10T07:03:49+00:00",
+  "generated_at": "2026-12-25T10:46:29+00:00",
   "sdk_version": "1.1"
 }

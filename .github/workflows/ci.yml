@@ -164,7 +164,9 @@ jobs:
         with:
           python-version: "3.12"
           enable-cache: true
-      - name: Start PostgreSQL 13-17, MySQL 8.0/8.4, MariaDB 10.11/11.4, CockroachDB 24.3/25.2, ClickHouse 24.8/25.8, MongoDB 6-8, Redis 6.2-7.4
+      - name: Free disk space for the database images
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+      - name: Start PostgreSQL 13-17, MySQL 8.0/8.4, MariaDB 10.11/11.4, CockroachDB 24.3/25.2, ClickHouse 24.8/25.8, Elasticsearch 8.17/9.1, OpenSearch 2.19/3.0, MongoDB 6-8, Redis 6.2-7.4
         run: |
           tests/containers/gen-certs.sh
           docker compose -f tests/containers/compose.yml up -d --wait --wait-timeout 600

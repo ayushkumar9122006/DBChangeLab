@@ -21,7 +21,16 @@ import {
 } from "./hooks";
 import { buildRule, INPUTS, RULE_LABELS, type Fields, type RuleType } from "./rules";
 
-const ENGINES = ["postgresql", "mysql", "sqlite"];
+// Adapters that execute data contracts.
+const ENGINES = [
+  "postgresql",
+  "mysql",
+  "mariadb",
+  "cockroachdb",
+  "sqlite",
+  "duckdb",
+  "clickhouse",
+];
 const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 type Severity = (typeof SEVERITIES)[number];
 

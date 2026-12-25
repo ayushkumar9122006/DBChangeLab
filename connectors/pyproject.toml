@@ -18,12 +18,14 @@ mongodb = ["pymongo>=4.8"]
 redis = ["redis>=5.0"]
 duckdb = ["duckdb>=1.4"]
 clickhouse = ["clickhouse-connect>=0.8"]
+elasticsearch = ["elasticsearch>=8.17,<9"]
+opensearch = ["opensearch-py>=2.8,<3"]
 group1 = [
     "dbchangelab-connectors[postgresql,mysql,mongodb,redis]",
 ]
 
 group2 = [
-    "dbchangelab-connectors[postgresql,mysql,duckdb,clickhouse]",
+    "dbchangelab-connectors[postgresql,mysql,duckdb,clickhouse,elasticsearch,opensearch]",
 ]
 
 [project.entry-points."dbchangelab.adapters"]
@@ -32,6 +34,8 @@ mysql = "dbchangelab_connectors.relational.mysql:MySQLAdapter"
 sqlite = "dbchangelab_connectors.relational.sqlite:SQLiteAdapter"
 mongodb = "dbchangelab_connectors.document.mongodb:MongoDBAdapter"
 redis = "dbchangelab_connectors.key_value.redis:RedisAdapter"
+elasticsearch = "dbchangelab_connectors.search.elasticsearch:ElasticsearchAdapter"
+opensearch = "dbchangelab_connectors.search.opensearch:OpenSearchAdapter"
 clickhouse = "dbchangelab_connectors.analytical.clickhouse:ClickHouseAdapter"
 cockroachdb = "dbchangelab_connectors.relational.cockroachdb:CockroachDBAdapter"
 duckdb = "dbchangelab_connectors.relational.duckdb:DuckDBAdapter"

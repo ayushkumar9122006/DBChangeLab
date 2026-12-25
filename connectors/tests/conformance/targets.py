@@ -160,6 +160,35 @@ def _clickhouse(tag: str, port: int) -> Target:
     )
 
 
+# --- Elasticsearch and OpenSearch -------------------------------------------------------
+def _search(adapter_id: str, tag: str, port: int, admin: tuple[str, str]) -> Target:
+    base = {"host": HOST, "port": port, "tls_mode": "require", "operation_timeout_s": 1}
+    document = {"email": "x@example.test"}
+    return Target(
+        id=f"{adapter_id}-{tag}",
+        adapter_id=adapter_id,
+        version_prefix=f"{tag}.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": admin[0]}, {"password": admin[1]}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=port,
+        # OpenSearch reports role names only, so it cannot say.
+        ro_can_write=None if adapter_id == "opensearch" else False,
+        count_seeded=lambda s: s.count("customers"),  # type: ignore[attr-defined]
+        guarded_write=lambda s: s.search(  # type: ignore[attr-defined]
+            "customers", {"query": {"script": {"script": "true"}}}
+        ),
+        raw_write=lambda s: s._send(  # type: ignore[attr-defined]
+            "POST", "/customers/_doc", body=document
+        ),
+        server_read_only_for_admin=False,
+        # Asks the server to wait for nodes that do not exist.
+        slow_operation=lambda s: s._read(  # type: ignore[attr-defined]
+            "/_cluster/health", {"wait_for_nodes": "5", "timeout": "30s"}
+        ),
+    )
+
+
 # --- MongoDB ----------------------------------------------------------------------------
 def _mongo(version: int) -> Target:
     port = 27000 + version * 10
@@ -339,6 +368,10 @@ ALL_TARGETS: list[Target] = [
     _cockroach("25.2", 26252),
     _clickhouse("24.8", 38248),
     _clickhouse("25.8", 38258),
+    _search("elasticsearch", "8.17", 39817, ("elastic", ADMIN_PASSWORD)),
+    _search("elasticsearch", "9.1", 39910, ("elastic", ADMIN_PASSWORD)),
+    _search("opensearch", "2.19", 39219, ("admin", "admin")),
+    _search("opensearch", "3.0", 39300, ("admin", "admin")),
     *(_mongo(v) for v in (6, 7, 8)),
     _redis("6.2", 63062),
     _redis("7.2", 63072),

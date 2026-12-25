@@ -324,6 +324,75 @@ def _mysql(target: Target) -> DiscoveryFixture:
     )
 
 
+# --- Elasticsearch and OpenSearch --------------------------------------------------------
+SEARCH_MAPPING = {
+    "dynamic": "strict",
+    "properties": {
+        "sku": {"type": "keyword"},
+        "title": {"type": "text", "fields": {"raw": {"type": "keyword"}}},
+        "stock": {"properties": {"count": {"type": "integer"}}},
+    },
+}
+
+SEARCH_EXPECTED: dict[str, dict[str, Any]] = {
+    K("index", ["inventory-products"]): {"settings.number_of_shards": "1"},
+    K("field", ["inventory-products", "sku"]): {"type": "keyword"},
+    K("field", ["inventory-products", "title.raw"]): {"type": "keyword"},
+    K("field", ["inventory-products", "stock"]): {"type": "object"},
+    K("field", ["inventory-products", "stock.count"]): {"type": "integer"},
+    K("alias", ["inventory-products", "inventory-current"]): {},
+    K("ingest_pipeline", ["inventory-stamp"]): {"description": "stamp"},
+}
+SEARCH_PRIVILEGED = {K("index_template", ["inventory-template"]): "Index templates are hidden"}
+
+
+def _search_admin(target: Target, *requests: tuple[str, str, dict[str, Any] | None]) -> None:
+    import httpx
+
+    auth = (target.admin[0]["username"], target.admin[1]["password"])
+    url = f"https://{HOST}:{target.admin[0]['port']}"
+    with httpx.Client(base_url=url, auth=auth, verify=False, timeout=30) as client:  # noqa: S501
+        for method, path, body in requests:
+            response = client.request(method, path, json=body)
+            if method != "DELETE":
+                response.raise_for_status()
+
+
+def _search(target: Target) -> DiscoveryFixture:
+    index = "/inventory-products"
+    return DiscoveryFixture(
+        seed=lambda: _search_admin(
+            target,
+            ("DELETE", index, None),
+            (
+                "PUT",
+                index,
+                {
+                    "settings": {"number_of_shards": 1, "number_of_replicas": 0},
+                    "mappings": SEARCH_MAPPING,
+                    "aliases": {"inventory-current": {}},
+                },
+            ),
+            (
+                "PUT",
+                "/_ingest/pipeline/inventory-stamp",
+                {"description": "stamp", "processors": [{"set": {"field": "a", "value": "b"}}]},
+            ),
+            (
+                "PUT",
+                "/_index_template/inventory-template",
+                {"index_patterns": ["inventory-log-*"]},
+            ),
+        ),
+        expected=SEARCH_EXPECTED,
+        privileged=SEARCH_PRIVILEGED,
+        # A mapping field cannot be removed again, so the change under test is an alias.
+        mutate=lambda: _search_admin(target, ("PUT", f"{index}/_alias/inventory-next", None)),
+        revert=lambda: _search_admin(target, ("DELETE", f"{index}/_alias/inventory-next", None)),
+        mutation=(K("alias", ["inventory-products", "inventory-next"]), "added"),
+    )
+
+
 # --- ClickHouse -------------------------------------------------------------------------
 CLICKHOUSE_SEED = [
     "drop database if exists inventory",
@@ -713,6 +782,8 @@ def _redis(target: Target) -> DiscoveryFixture:
 FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "postgresql": _pg,
     "mysql": _mysql,
+    "elasticsearch": _search,
+    "opensearch": _search,
     "clickhouse": _clickhouse,
     "duckdb": _duckdb,
     "cockroachdb": _cockroach,

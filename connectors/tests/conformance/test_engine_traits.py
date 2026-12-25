@@ -93,6 +93,9 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
             conn.execute("drop table trait_probe")
         assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.PARTIAL
+    elif target.adapter_id in {"elasticsearch", "opensearch"}:
+        assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
     elif target.adapter_id == "clickhouse":
         # ClickHouse has no general transactions, and none are claimed.
         assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED

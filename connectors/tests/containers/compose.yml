@@ -75,6 +75,39 @@ x-clickhouse: &clickhouse
     retries: 60
   tmpfs: [/var/lib/clickhouse]
 
+x-elasticsearch: &elasticsearch
+  environment:
+    discovery.type: single-node
+    ES_JAVA_OPTS: -Xms384m -Xmx384m
+    ELASTIC_PASSWORD: admin-test-password  # gitleaks:allow
+    xpack.ml.enabled: "false"
+    cluster.routing.allocation.disk.threshold_enabled: "false"
+    xpack.security.enabled: "true"
+    xpack.security.http.ssl.enabled: "true"
+    xpack.security.http.ssl.certificate: certs/node.crt
+    xpack.security.http.ssl.key: certs/node.key
+    xpack.security.http.ssl.certificate_authorities: certs/ca.crt
+  volumes:
+    - ./.certs/cockroach:/usr/share/elasticsearch/config/certs:ro
+    - ./init/elasticsearch:/init:ro
+  healthcheck:
+    test: ["CMD", "bash", "/init/seed.sh"]
+    interval: 4s
+    retries: 60
+
+x-opensearch: &opensearch
+  environment:
+    DISABLE_INSTALL_DEMO_CONFIG: "true"
+    OPENSEARCH_JAVA_OPTS: -Xms384m -Xmx384m
+  volumes:
+    - ./.certs/cockroach:/usr/share/opensearch/config/certs:ro
+    - ./init/opensearch/opensearch.yml:/usr/share/opensearch/config/opensearch.yml:ro
+    - ./init/opensearch:/init:ro
+  healthcheck:
+    test: ["CMD", "bash", "/init/seed.sh"]
+    interval: 4s
+    retries: 60
+
 x-mongo: &mongo
   environment:
     MONGO_INITDB_ROOT_USERNAME: admin
@@ -151,6 +184,22 @@ services:
     image: clickhouse/clickhouse-server:25.8
     <<: *clickhouse
     ports: ["127.0.0.1:38258:8443"]
+  elasticsearch817:
+    image: elasticsearch:8.17.0
+    <<: *elasticsearch
+    ports: ["127.0.0.1:39817:9200"]
+  elasticsearch91:
+    image: elasticsearch:9.1.0
+    <<: *elasticsearch
+    ports: ["127.0.0.1:39910:9200"]
+  opensearch219:
+    image: opensearchproject/opensearch:2.19.1
+    <<: *opensearch
+    ports: ["127.0.0.1:39219:9200"]
+  opensearch30:
+    image: opensearchproject/opensearch:3.0.0
+    <<: *opensearch
+    ports: ["127.0.0.1:39300:9200"]
   mongo6:
     image: mongo:6.0
     <<: *mongo

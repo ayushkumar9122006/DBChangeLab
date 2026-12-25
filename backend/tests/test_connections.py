@@ -61,6 +61,8 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
         "mongodb",
         "redis",
         "duckdb",
+        "elasticsearch",
+        "opensearch",
         "clickhouse",
     }
     pg = adapters["postgresql"]
@@ -73,7 +75,7 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
     assert levels["schema.diff"]["planned_phase"] is None
     assert levels["connection.ssh_tunnel"]["planned_phase"] is not None
     assert pg["verified_versions"] and levels["connection.basic"]["verified_on"]
-    assert levels["workload.capture"]["verified_on"] == []
+    assert levels["connection.ssh_tunnel"]["verified_on"] == []
     assert adapters["mongodb"]["family"] == "document"
     assert adapters["redis"]["family"] == "key_value"
 
