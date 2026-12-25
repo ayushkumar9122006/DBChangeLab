@@ -47,11 +47,15 @@ MANIFESTS = {
     "pyproject.toml": "python-manifest",
     "setup.cfg": "python-manifest",
     "Pipfile": "python-manifest",
+    "pom.xml": "java-manifest",
+    "build.gradle": "java-manifest",
+    "build.gradle.kts": "java-manifest",
+    "go.mod": "go-manifest",
 }
 # Languages with an analyser in this release; others are counted only.
 ANALYZED_LANGUAGES = frozenset(
     {"python", "javascript", "typescript", "tsx", "sql", "prisma", "npm-manifest",
-     "python-manifest", "python-requirements"}
+     "python-manifest", "python-requirements", "java", "java-manifest", "go", "go-manifest"}
 )  # fmt: skip
 
 

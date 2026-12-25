@@ -1,22 +1,25 @@
-# Known limitations (release 0.1.0)
+# Known limitations (release 0.1.0 and the work after it)
 
 Each feature guide lists its own limits; these matter most when deciding whether to use the
 release.
 
 ## Databases
 
-- 11 engines work: see the [support matrix](../database-support-matrix.md). SQL Server, Oracle,
-  Cassandra, ScyllaDB, Neo4j, DynamoDB, Snowflake, BigQuery and the other engines in the original
+- 14 engines work: see the [support matrix](../database-support-matrix.md). SQL Server, Oracle,
+  DynamoDB, Snowflake, BigQuery and the other engines in the original
   plan are **not implemented**.
 - Change impact, compatibility and risk need PostgreSQL, MySQL or SQLite. Compatibility reports
   were tested end to end on PostgreSQL only.
 - Experiments and failure rehearsals need PostgreSQL or SQLite, on development or test databases.
+- Neo4j, Cassandra and ScyllaDB offer connection, permission checks, discovery, snapshots and
+  diffs only, and are not linked to application code. Neo4j Enterprise and clusters of any of
+  the three were not tested.
 - Workload capture needs PostgreSQL or MySQL.
 - No SSH tunnels, cloud IAM, client certificates, MongoDB SRV or Redis Cluster/Sentinel.
 
 ## Source code
 
-- Python, JavaScript, TypeScript, SQL and Prisma. Not Java, Kotlin, Go, C#, Ruby or PHP.
+- Python, JavaScript, TypeScript, Java, Go, SQL and Prisma. Not Kotlin, C#, Ruby or PHP.
 - Static analysis misses dynamically built queries. Findings are marked exact, inferred or
   uncertain; no finding does not prove that nothing uses a table.
 - GitHub only. The private repository flow has not run against a real GitHub App. Scans are

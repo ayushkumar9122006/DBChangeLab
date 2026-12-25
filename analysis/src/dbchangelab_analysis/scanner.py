@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from dbchangelab_analysis.detectors import files as file_detectors
-from dbchangelab_analysis.detectors import javascript, python
+from dbchangelab_analysis.detectors import go, java, javascript, python
 from dbchangelab_analysis.detectors.base import CallSite, Export, FileContext, short_hash
 from dbchangelab_analysis.inventory import ANALYZED_LANGUAGES, InventoryLimits, walk
 from dbchangelab_analysis.model import (
@@ -33,29 +33,40 @@ from dbchangelab_analysis.model import (
 )
 from dbchangelab_analysis.parsing import count_errors, parse
 
-ANALYZER_VERSION = "0.6.0"
+ANALYZER_VERSION = "0.7.0"
 MAX_CALLS = 50_000
 DETECTORS = {
     python.DETECTOR: python.VERSION,
     javascript.DETECTOR: javascript.VERSION,
+    java.DETECTOR: java.VERSION,
+    go.DETECTOR: go.VERSION,
     **file_detectors.VERSIONS,
 }
-TREE_LANGUAGES = {"python", "javascript", "typescript", "tsx"}
-MANIFEST_LANGUAGES = {"npm-manifest", "python-manifest", "python-requirements"}
+TREE_LANGUAGES = {"python", "javascript", "typescript", "tsx", "java", "go"}
+MANIFEST_LANGUAGES = {
+    "npm-manifest",
+    "python-manifest",
+    "python-requirements",
+    "java-manifest",
+    "go-manifest",
+}
 
 LIMITATIONS = [
     "Static analysis only: code is never executed. Queries assembled at runtime are reported "
     "with 'inferred' or 'uncertain' certainty, or not at all when no static text remains.",
-    "Supported languages: Python, JavaScript, TypeScript (incl. JSX/TSX), SQL files, Prisma "
-    "schemas. Other languages are counted but not analysed.",
+    "Supported languages: Python, JavaScript, TypeScript (incl. JSX/TSX), Java, Go, SQL "
+    "files, Prisma schemas. Other languages are counted but not analysed.",
     "Recognised libraries are listed in the source-analysis documentation; data access through "
     "other libraries, internal wrappers or code generation is not detected.",
     "Names resolved through framework conventions (default table names, model references "
     "across files) are 'inferred': the deployed schema may differ.",
     "Facts describe what the code can access, not what runs in production or how often.",
     "Calls between functions are resolved by name only (same file, enclosing scopes, "
-    "self/this methods, one level of local import) and are 'inferred'. Calls through object "
-    "instances, callbacks, dependency injection or dynamic dispatch are not followed.",
+    "self/this methods, one level of local import) and are 'inferred'. In Java and Go the "
+    "declared type of a variable is used as well. Callbacks and dynamic dispatch are not "
+    "followed: a call through an interface stops at the interface.",
+    "Java and Go: migrations written in those languages, jOOQ, ent, sqlc configuration, MyBatis "
+    "XML mappers and Kotlin are not analysed.",
 ]
 
 
@@ -83,6 +94,10 @@ def _parse_tree_file(ctx: FileContext) -> int:
     root = tree.root_node
     if ctx.language == "python":
         python.detect(ctx, root)
+    elif ctx.language == "java":
+        java.detect(ctx, root)
+    elif ctx.language == "go":
+        go.detect(ctx, root)
     else:
         javascript.detect(ctx, root)
     return count_errors(root)
@@ -271,7 +286,16 @@ def resolve_module(importer: str, language: str, module: str, paths: set[str]) -
                 if normal in paths:
                     return normal
         return None
-    if not module.startswith("."):
+    if language == "java":
+        if module.startswith("."):  # the same package
+            sibling = posixpath.normpath(f"{directory}/{module[1:]}.java")
+            return sibling if sibling in paths else None
+        for base in directory.parents:  # one of them is the source root
+            candidate = posixpath.normpath(f"{base}/{module.replace('.', '/')}.java")
+            if candidate in paths:
+                return candidate
+        return None
+    if language == "go" or not module.startswith("."):  # Go: see _CallIndex.go_function
         return None
     js_stem = posixpath.normpath(posixpath.join(str(directory), module))
     for ext in JS_EXTENSIONS:
@@ -492,7 +516,17 @@ class _CallIndex:
         self.jobs_by_name: dict[str, list[Component]] = {}
         self.jobs_by_queue: dict[tuple[str, str], list[Component]] = {}
         self.job_ids: set[str] = set()
+        # Go: directory -> symbol -> file, and module path -> its root directory.
+        self.go_packages: dict[str, dict[str, FileContext]] = {}
+        self.go_modules: dict[str, str] = {}
         for ctx in contexts:
+            directory = str(PurePosixPath(ctx.path).parent)
+            if ctx.language == "go":
+                package = self.go_packages.setdefault(directory, {})
+                for defined in ctx.definitions:
+                    package.setdefault(defined, ctx)
+            elif ctx.language == "go-manifest" and "module" in ctx.exports:
+                self.go_modules[ctx.exports["module"].value or ""] = directory
             for comp in ctx.components:
                 if comp.kind not in (ComponentKind.ENDPOINT, ComponentKind.JOB):
                     continue
@@ -513,6 +547,18 @@ class _CallIndex:
     def ref(self, path: str, symbol: str) -> CodeRef:
         comp = self.components.get((path, symbol))
         return CodeRef(path=path, symbol=symbol, component_id=comp.id if comp else None)
+
+    def go_function(self, ctx: FileContext, import_path: str, symbol: str) -> CodeRef | None:
+        """A function of the same package (every file of a directory) or of an imported one."""
+        directory: str | None = str(PurePosixPath(ctx.path).parent)
+        if import_path:
+            directory = None
+            for module, root in self.go_modules.items():
+                if import_path == module or import_path.startswith(module + "/"):
+                    rest = import_path[len(module) :].strip("/")
+                    directory = posixpath.normpath(posixpath.join(root, rest))
+        target = self.go_packages.get(directory or "", {}).get(symbol)
+        return self.ref(target.path, symbol) if target else None
 
     def _in_scope(self, ctx: FileContext, caller: str | None, name: str) -> str | None:
         parts = caller.split(".") if caller else []
@@ -564,6 +610,10 @@ class _CallIndex:
                     self.ref(ctx.path, symbol)
                 ], f"method {name} of class {owner} in the same file"
             return None
+        if mode == "gopkg":
+            path, name = site.ref[1], site.ref[2]
+            ref = self.go_function(ctx, path, name)
+            return ([ref], f"{name} is defined in {ref.path}") if ref else None
         if mode == "module":
             local, name = site.ref[1], site.ref[2]
             found = self._module(ctx, local)

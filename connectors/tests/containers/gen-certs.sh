@@ -4,7 +4,7 @@
 # These keys protect nothing: they exist only for local/CI test containers.
 set -euo pipefail
 out="$(cd "$(dirname "$0")" && pwd)/.certs"
-if [[ -f "$out/server.pem" ]]; then echo "certs exist in $out"; exit 0; fi
+if [[ -f "$out/keystore.p12" ]]; then echo "certs exist in $out"; exit 0; fi
 mkdir -p "$out" && cd "$out"
 ca_ext=(-addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
         -addext "subjectKeyIdentifier=hash")
@@ -25,6 +25,9 @@ CNF
 openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 \
   -extfile ext.cnf -out server.pem 2>/dev/null
 cat server.pem server.key > server-combined.pem
+# Cassandra reads a Java keystore; PKCS12 is one.
+openssl pkcs12 -export -in server.pem -inkey server.key -name server \
+  -passout pass:test-keystore -out keystore.p12
 # CockroachDB wants its own file names, a node certificate usable as server and client,
 # and a client certificate for root.
 mkdir -p cockroach
@@ -44,5 +47,5 @@ for name in node client.root; do
 done
 cp ca.pem cockroach/ca.crt
 chmod 644 cockroach/*
-chmod 644 ./*.pem ./*.key
+chmod 644 ./*.pem ./*.key ./*.p12
 echo "generated test certificates in $out"

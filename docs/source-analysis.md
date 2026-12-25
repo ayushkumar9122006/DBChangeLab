@@ -66,6 +66,22 @@ This is the complete list. Anything not listed here is **not** detected.
 | Migrations | Alembic revisions (`op.*` operations), Django migration operations, SQL migration files | Prisma migrations, Flyway-style and golang-migrate SQL files |
 | Manifests | `pyproject.toml` (PEP 621 and Poetry), `requirements*.txt`, `setup.cfg` | `package.json` |
 
+### Java and Go (analyser 0.7.0)
+
+| Area | Java | Go |
+|---|---|---|
+| Raw SQL | JDBC, `JdbcTemplate`, `JdbcClient`, JPA native queries, Jdbi, MyBatis annotations; text blocks and `String.format` | `database/sql`, pgx, sqlx, GORM `Raw`/`Exec`; `fmt.Sprintf` |
+| ORM | JPA/Hibernate entities (`@Table`, `@Column`, default names), JPQL, `EntityManager`/`Session`; Spring Data repositories (query methods, `@Query`) | GORM models (`TableName()`, `gorm:` tags, default names) and calls |
+| MongoDB | sync driver collections, `MongoTemplate`, `@Document`, `MongoRepository` | official driver collections |
+| Redis | Jedis, Lettuce, `RedisTemplate` | go-redis |
+| HTTP endpoints | Spring MVC/WebFlux annotations, JAX-RS | net/http, gin, echo, chi, fiber, gorilla/mux (groups in the same function) |
+| Background jobs | `@Scheduled`; Kafka, Rabbit, JMS and SQS listeners | robfig/cron, asynq |
+| Manifests | `pom.xml`, `build.gradle(.kts)` | `go.mod` |
+
+Variables are recognised by their declared type, so a call from a controller to a service or a
+repository is followed into its file. A call through an interface stops at the interface. In Go,
+packages of the same module are followed.
+
 SQL is parsed with sqlglot, in the dialect of the driver's engine when it is known and in
 sqlglot's generic dialect otherwise, with a
 regular-expression fallback for statements sqlglot cannot parse (`ALTER TABLE`, policies,
@@ -84,9 +100,11 @@ dependencies only): Koa, Beanie.
 - **Router prefixes.** Prefixes added when routers are mounted elsewhere
   (`app.include_router(router, prefix=...)`, `app.use("/api", router)`) are not applied; the
   route is reported with the path written at its definition.
-- **No other languages.** Java, Kotlin, Go, C#, Ruby, PHP, Rust and others are counted per
-  language in each scan and listed in its limitations, but not analysed. Java was in the
-  Phase 0 roadmap for this phase and is deferred.
+- **No other languages.** Kotlin, C#, Ruby, PHP, Rust and others are counted per language in
+  each scan and listed in its limitations, but not analysed.
+- **Java and Go gaps.** jOOQ, ent, MyBatis XML mappers, Liquibase and migrations written in Java
+  or Go are not analysed. Spring property placeholders in names are kept as written.
+  Cassandra and Neo4j drivers are not detected in any language.
 - **Wrappers and generated code.** Data access through internal helper libraries, code
   generators (for example, sqlc output) or minified bundles is not detected. Minified files are
   skipped.

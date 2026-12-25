@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 18 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: after release 0.1.0 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -23,6 +23,16 @@ Last updated: Phase 18 (2026-12-25). Only what is listed as **done** exists and 
 | 16 | Additional connectors | Done (approved; group 2 without SQL Server, see below) |
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
+
+## After release 0.1.0
+
+[Report](reports/post-0.1.0-report.md). Awaiting approval; not part of the 0.1.0 release.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Two-factor login, recovery codes, password reset and change, session list | ✅ | ✅ | ✅ incl. local SMTP server and browser |
+| Neo4j, Cassandra, ScyllaDB: connect, permissions, discovery, snapshots, diffs | ✅ | ✅ | ✅ conformance against real containers |
+| Java and Go source analysis (analyser 0.7.0) | ✅ | ✅ | ✅ unit; run on two published projects |
 
 ## Phase 1 capabilities
 
@@ -230,18 +240,17 @@ MariaDB, CockroachDB, DuckDB, ClickHouse, Elasticsearch and OpenSearch connect, 
 permissions, discover metadata, fingerprint and diff. The SQL ones run data contracts. The
 [support matrix](database-support-matrix.md) lists verified versions and capability levels.
 They do **not** have workload capture (none of them), query plans (only MariaDB), change-impact
-analysis, compatibility or experiments. SQL Server, Oracle, Cassandra, ScyllaDB, Neo4j,
-DynamoDB, Snowflake, BigQuery and the other listed databases are not implemented.
+analysis, compatibility or experiments. SQL Server, Oracle, DynamoDB, Snowflake, BigQuery and the other listed databases are not implemented.
 
 ## Not implemented
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs,
 snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client
-certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, cloud KMS, Java/Kotlin/Go/C#/Ruby/PHP source analysis, GitHub
+certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, cloud KMS, Kotlin/C#/Ruby/PHP source analysis, GitHub
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
 analysis of JavaScript migration builders and of
 MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, disk and server failure injection,
 server-side PDF export and signing of passports, ML models beyond the duration ratio, email invitations,
-password reset, GitHub/OIDC sign-in, object storage,
+email verification, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, high availability, point-in-time recovery, alert delivery.

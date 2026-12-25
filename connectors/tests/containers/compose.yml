@@ -108,6 +108,40 @@ x-opensearch: &opensearch
     interval: 4s
     retries: 60
 
+x-neo4j: &neo4j
+  environment:
+    NEO4J_AUTH: neo4j/admin-test-password  # gitleaks:allow
+    NEO4J_server_memory_heap_initial__size: 256m
+    NEO4J_server_memory_heap_max__size: 384m
+    NEO4J_server_memory_pagecache_size: 64m
+    NEO4J_server_bolt_tls__level: OPTIONAL
+    NEO4J_dbms_ssl_policy_bolt_enabled: "true"
+    NEO4J_dbms_ssl_policy_bolt_base__directory: /certs
+    NEO4J_dbms_ssl_policy_bolt_private__key: server.key
+    NEO4J_dbms_ssl_policy_bolt_public__certificate: server.pem
+    NEO4J_dbms_ssl_policy_bolt_client__auth: NONE
+  volumes:
+    - ./.certs:/certs:ro
+  healthcheck:
+    test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "admin-test-password", "RETURN 1"]
+    interval: 5s
+    timeout: 20s
+    retries: 40
+
+x-cassandra: &cassandra
+  entrypoint: ["bash", "/init/start.sh"]
+  environment:
+    MAX_HEAP_SIZE: 512M
+    HEAP_NEWSIZE: 128M
+  volumes:
+    - ./.certs:/certs:ro
+    - ./init/cassandra:/init:ro
+  healthcheck:
+    test: ["CMD", "cqlsh", "-u", "cassandra", "-p", "cassandra", "-e", "LIST ROLES"]
+    interval: 5s
+    timeout: 20s
+    retries: 60
+
 x-mongo: &mongo
   environment:
     MONGO_INITDB_ROOT_USERNAME: admin
@@ -200,6 +234,37 @@ services:
     image: opensearchproject/opensearch:3.0.0
     <<: *opensearch
     ports: ["127.0.0.1:39300:9200"]
+  neo4j526:
+    image: neo4j:5.26-community
+    <<: *neo4j
+    ports: ["127.0.0.1:37526:7687"]
+  neo4j2025:
+    image: neo4j:2025.10-community
+    <<: *neo4j
+    ports: ["127.0.0.1:37510:7687"]
+  cassandra41:
+    image: cassandra:4.1
+    <<: *cassandra
+    ports: ["127.0.0.1:39041:9042"]
+  cassandra50:
+    image: cassandra:5.0
+    <<: *cassandra
+    ports: ["127.0.0.1:39050:9042"]
+  scylla20251:
+    image: scylladb/scylla:2025.1
+    entrypoint: ["bash", "/init/start.sh"]
+    command: >-
+      --smp 1 --memory 750M --overprovisioned 1 --developer-mode 1
+      --authenticator PasswordAuthenticator --authorizer CassandraAuthorizer
+    volumes:
+      - ./.certs:/certs:ro
+      - ./init/scylla:/init:ro
+    ports: ["127.0.0.1:39251:9042", "127.0.0.1:39252:9142"]
+    healthcheck:
+      test: ["CMD", "cqlsh", "-u", "cassandra", "-p", "cassandra", "-e", "LIST ROLES"]
+      interval: 5s
+      timeout: 20s
+      retries: 60
   mongo6:
     image: mongo:6.0
     <<: *mongo

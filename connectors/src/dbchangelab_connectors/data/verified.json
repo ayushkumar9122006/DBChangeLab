@@ -1,5 +1,81 @@
 {
   "adapters": {
+    "cassandra": {
+      "capabilities": {
+        "adapter.registration": [
+          "4.1",
+          "5.0"
+        ],
+        "capabilities.effective": [
+          "4.1",
+          "5.0"
+        ],
+        "connection.basic": [
+          "4.1",
+          "5.0"
+        ],
+        "connection.read_only_guard": [
+          "4.1",
+          "5.0"
+        ],
+        "connection.read_only_session": [
+          "4.1",
+          "5.0"
+        ],
+        "connection.timeouts": [
+          "4.1",
+          "5.0"
+        ],
+        "connection.tls": [
+          "4.1",
+          "5.0"
+        ],
+        "engine.transactional_ddl": [
+          "4.1",
+          "5.0"
+        ],
+        "engine.transactions": [
+          "4.1",
+          "5.0"
+        ],
+        "metadata.discovery": [
+          "4.1",
+          "5.0"
+        ],
+        "permissions.probe": [
+          "4.1",
+          "5.0"
+        ],
+        "query.read": [
+          "4.1",
+          "5.0"
+        ],
+        "schema.diff": [
+          "4.1",
+          "5.0"
+        ],
+        "schema.fingerprint": [
+          "4.1",
+          "5.0"
+        ],
+        "schema.snapshot": [
+          "4.1",
+          "5.0"
+        ],
+        "server.health": [
+          "4.1",
+          "5.0"
+        ],
+        "server.version": [
+          "4.1",
+          "5.0"
+        ]
+      },
+      "versions": [
+        "4.1",
+        "5.0"
+      ]
+    },
     "clickhouse": {
       "capabilities": {
         "adapter.registration": [
@@ -569,6 +645,86 @@
         "8.4"
       ]
     },
+    "neo4j": {
+      "capabilities": {
+        "adapter.registration": [
+          "2025.10",
+          "5.26"
+        ],
+        "capabilities.effective": [
+          "2025.10",
+          "5.26"
+        ],
+        "connection.basic": [
+          "2025.10",
+          "5.26"
+        ],
+        "connection.read_only_guard": [
+          "2025.10",
+          "5.26"
+        ],
+        "connection.read_only_session": [
+          "2025.10",
+          "5.26"
+        ],
+        "connection.timeouts": [
+          "2025.10",
+          "5.26"
+        ],
+        "connection.tls": [
+          "2025.10",
+          "5.26"
+        ],
+        "engine.transactional_ddl": [
+          "2025.10",
+          "5.26"
+        ],
+        "engine.transactions": [
+          "2025.10",
+          "5.26"
+        ],
+        "metadata.discovery": [
+          "2025.10",
+          "5.26"
+        ],
+        "metadata.sampling": [
+          "2025.10",
+          "5.26"
+        ],
+        "permissions.probe": [
+          "2025.10",
+          "5.26"
+        ],
+        "query.read": [
+          "2025.10",
+          "5.26"
+        ],
+        "schema.diff": [
+          "2025.10",
+          "5.26"
+        ],
+        "schema.fingerprint": [
+          "2025.10",
+          "5.26"
+        ],
+        "schema.snapshot": [
+          "2025.10",
+          "5.26"
+        ],
+        "server.health": [
+          "2025.10",
+          "5.26"
+        ],
+        "server.version": [
+          "2025.10",
+          "5.26"
+        ]
+      },
+      "versions": [
+        "2025.10",
+        "5.26"
+      ]
+    },
     "opensearch": {
       "capabilities": {
         "adapter.registration": [
@@ -916,6 +1072,64 @@
         "7.4"
       ]
     },
+    "scylladb": {
+      "capabilities": {
+        "adapter.registration": [
+          "2025.1"
+        ],
+        "capabilities.effective": [
+          "2025.1"
+        ],
+        "connection.basic": [
+          "2025.1"
+        ],
+        "connection.read_only_guard": [
+          "2025.1"
+        ],
+        "connection.read_only_session": [
+          "2025.1"
+        ],
+        "connection.timeouts": [
+          "2025.1"
+        ],
+        "connection.tls": [
+          "2025.1"
+        ],
+        "engine.transactional_ddl": [
+          "2025.1"
+        ],
+        "engine.transactions": [
+          "2025.1"
+        ],
+        "metadata.discovery": [
+          "2025.1"
+        ],
+        "permissions.probe": [
+          "2025.1"
+        ],
+        "query.read": [
+          "2025.1"
+        ],
+        "schema.diff": [
+          "2025.1"
+        ],
+        "schema.fingerprint": [
+          "2025.1"
+        ],
+        "schema.snapshot": [
+          "2025.1"
+        ],
+        "server.health": [
+          "2025.1"
+        ],
+        "server.version": [
+          "2025.1"
+        ]
+      },
+      "versions": [
+        "2025.1"
+      ]
+    },
     "sqlite": {
       "capabilities": {
         "adapter.registration": [
@@ -978,6 +1192,6 @@
       ]
     }
   },
-  "generated_at": "2026-12-25T12:17:00+00:00",
+  "generated_at": "2026-12-25T13:17:11+00:00",
   "sdk_version": "1.1"
 }

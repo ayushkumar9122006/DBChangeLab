@@ -149,7 +149,7 @@ class Dependency(BaseModel):
     """A database driver, ORM or framework the code uses."""
 
     name: str
-    ecosystem: str = Field(description="pypi or npm")
+    ecosystem: str = Field(description="pypi, npm, maven or go")
     category: str = Field(description="driver, orm, web_framework, job_framework")
     engine: str | None = None
     family: Family = Family.UNKNOWN

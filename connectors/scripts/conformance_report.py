@@ -29,10 +29,12 @@ FAMILY = {
     "key_value": "Key-value",
     "analytical": "Analytical",
     "search": "Search",
+    "graph": "Graph",
+    "wide_column": "Wide-column",
 }
 NOT_IMPLEMENTED = """| Microsoft SQL Server | Relational | Testing it means accepting Microsoft's licence |
 | Snowflake, Google BigQuery | Analytical | Testing needs paid cloud accounts |
-| Oracle Database, Cassandra, ScyllaDB, Neo4j, Amazon DynamoDB | various | Not started |
+| Oracle Database, Amazon DynamoDB | various | Not started |
 | All other databases listed in the Phase 0 report | — | Not started |"""
 
 

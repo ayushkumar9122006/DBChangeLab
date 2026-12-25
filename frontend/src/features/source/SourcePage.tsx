@@ -312,7 +312,7 @@ export function SourcePage() {
         description="Static analysis of application code: which endpoints, jobs and models touch which tables, collections and keys."
       />
       <p className="text-xs text-slate-500">
-        Supported: Python, JavaScript and TypeScript source, SQL files and Prisma schemas. Findings
+        Supported: Python, JavaScript, TypeScript, Java and Go source, SQL files and Prisma schemas. Findings
         are marked <Badge tone="emerald">exact</Badge> when read directly from the code,{" "}
         <Badge tone="sky">inferred</Badge> when derived (for example, a table name from an ORM
         model), and <Badge tone="amber">uncertain</Badge> when the code is dynamic. Other languages

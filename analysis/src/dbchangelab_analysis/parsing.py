@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Protocol
 
+import tree_sitter_go
+import tree_sitter_java
 import tree_sitter_javascript
 import tree_sitter_python
 import tree_sitter_typescript
@@ -33,6 +35,10 @@ def _language(name: str) -> Language:
         return Language(tree_sitter_typescript.language_typescript())
     if name == "tsx":
         return Language(tree_sitter_typescript.language_tsx())
+    if name == "java":
+        return Language(tree_sitter_java.language())
+    if name == "go":
+        return Language(tree_sitter_go.language())
     raise ValueError(f"no parser for {name}")
 
 
@@ -228,7 +234,7 @@ def py_string(
             return StringValue(lv.value + rv.value, lv.dynamic or rv.dynamic)
         if op == "%" and lv is not None:
             # printf-style formatting into the text itself (not bind parameters)
-            return StringValue(_PERCENT.sub(DYNAMIC, lv.value), True)
+            return StringValue(PERCENT.sub(DYNAMIC, lv.value), True)
         return None
     if kind == "call":
         fn = node.child_by_field_name("function")
@@ -247,5 +253,5 @@ def py_string(
     return None
 
 
-_PERCENT = re.compile(r"%(?:\([^)]*\))?[sdifr]")
+PERCENT = re.compile(r"%(?:\([^)]*\))?[sdifr]")
 _BRACES = re.compile(r"\{[^{}]*\}")

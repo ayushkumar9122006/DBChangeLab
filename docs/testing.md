@@ -58,7 +58,8 @@ cd backend && uv run pytest -q -m unit
 - `tests/unit`: SDK behaviour without databases (guards, policies, configs, registry, redaction).
 - `tests/conformance`: one shared suite run against **real** instances of every claimed engine
   version (PostgreSQL 13–17, MySQL 8.0/8.4, MariaDB 10.11/11.4, CockroachDB 24.3/25.2,
-  ClickHouse 24.8/25.8, Elasticsearch 8.17/9.1, OpenSearch 2.19/3.0, MongoDB 6.0/7.0/8.0,
+  ClickHouse 24.8/25.8, Elasticsearch 8.17/9.1, OpenSearch 2.19/3.0, Neo4j 5.26/2025.10,
+  Cassandra 4.1/5.0, ScyllaDB 2025.1, MongoDB 6.0/7.0/8.0,
   Redis 6.2/7.2/7.4, SQLite, DuckDB). Running all of them needs about 10 GB of memory and
   30 GB of images; `DBCL_CONFORMANCE_TARGETS=mariadb,duckdb` runs a subset:
   connection and version, TLS with a verified certificate and with a wrong CA, normalised and

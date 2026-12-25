@@ -63,6 +63,9 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
         "duckdb",
         "elasticsearch",
         "opensearch",
+        "cassandra",
+        "neo4j",
+        "scylladb",
         "clickhouse",
     }
     pg = adapters["postgresql"]

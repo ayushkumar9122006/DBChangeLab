@@ -98,3 +98,91 @@ def drizzle_engine(module: str) -> str | None:
     return {"pg-core": "postgresql", "mysql-core": "mysql", "sqlite-core": "sqlite"}.get(
         module.rsplit("/", 1)[-1]
     )
+
+
+# Maven artifacts, and the import prefixes that show one is used.
+MAVEN: dict[str, Library] = {
+    "java.sql": Library("driver"),  # standard library; says nothing about the engine
+    "postgresql": Library("driver", "postgresql", R),
+    "mysql-connector-j": Library("driver", "mysql", R),
+    "mysql-connector-java": Library("driver", "mysql", R),
+    "mariadb-java-client": Library("driver", "mariadb", R),
+    "sqlite-jdbc": Library("driver", "sqlite", R),
+    "spring-jdbc": Library("driver", None, R),
+    "spring-boot-starter-jdbc": Library("driver", None, R),
+    "spring-data-jpa": Library("orm", None, R),
+    "spring-boot-starter-data-jpa": Library("orm", None, R),
+    "spring-data-jdbc": Library("orm", None, R),
+    "spring-boot-starter-data-jdbc": Library("orm", None, R),
+    "jakarta.persistence-api": Library("orm", None, R),
+    "hibernate-core": Library("orm", None, R),
+    "mybatis": Library("orm", None, R),
+    "mybatis-spring-boot-starter": Library("orm", None, R),
+    "jdbi3-core": Library("orm", None, R),
+    "flyway-core": Library("migration_tool", None, R),
+    "liquibase-core": Library("migration_tool", None, R),
+    "mongodb-driver-sync": Library("driver", "mongodb", D),
+    "mongodb-driver-reactivestreams": Library("driver", "mongodb", D),
+    "spring-data-mongodb": Library("orm", "mongodb", D),
+    "spring-boot-starter-data-mongodb": Library("orm", "mongodb", D),
+    "jedis": Library("driver", "redis", K),
+    "lettuce-core": Library("driver", "redis", K),
+    "spring-data-redis": Library("driver", "redis", K),
+    "spring-boot-starter-data-redis": Library("driver", "redis", K),
+    "spring-web": Library("web_framework"),
+    "spring-boot-starter-web": Library("web_framework"),
+    "spring-boot-starter-webflux": Library("web_framework"),
+    "jakarta.ws.rs-api": Library("web_framework"),
+    "spring-kafka": Library("job_framework"),
+}
+JAVA_IMPORTS: dict[str, str] = {
+    "java.sql.": "java.sql", "javax.sql.": "java.sql",
+    "org.springframework.jdbc.": "spring-jdbc",
+    "org.springframework.data.jpa.": "spring-data-jpa",
+    "org.springframework.data.jdbc.": "spring-data-jdbc",
+    "jakarta.persistence.": "jakarta.persistence-api",
+    "javax.persistence.": "jakarta.persistence-api",
+    "org.hibernate.": "hibernate-core", "org.apache.ibatis.": "mybatis",
+    "org.jdbi.": "jdbi3-core",
+    "org.springframework.data.mongodb.": "spring-data-mongodb",
+    "com.mongodb.reactivestreams.": "mongodb-driver-reactivestreams",
+    "com.mongodb.": "mongodb-driver-sync",
+    "redis.clients.jedis.": "jedis", "io.lettuce.": "lettuce-core",
+    "org.springframework.data.redis.": "spring-data-redis",
+    "org.springframework.web.": "spring-web",
+    "jakarta.ws.rs.": "jakarta.ws.rs-api", "javax.ws.rs.": "jakarta.ws.rs-api",
+    "org.springframework.kafka.": "spring-kafka",
+}  # fmt: skip
+
+# Go modules, without a major version suffix.
+GO: dict[str, Library] = {
+    "database/sql": Library("driver"),  # standard library; says nothing about the engine
+    "github.com/lib/pq": Library("driver", "postgresql", R),
+    "github.com/jackc/pgx": Library("driver", "postgresql", R),
+    "github.com/go-sql-driver/mysql": Library("driver", "mysql", R),
+    "github.com/mattn/go-sqlite3": Library("driver", "sqlite", R),
+    "modernc.org/sqlite": Library("driver", "sqlite", R),
+    "github.com/jmoiron/sqlx": Library("driver", None, R),
+    "gorm.io/gorm": Library("orm", None, R),
+    "gorm.io/driver/postgres": Library("driver", "postgresql", R),
+    "gorm.io/driver/mysql": Library("driver", "mysql", R),
+    "gorm.io/driver/sqlite": Library("driver", "sqlite", R),
+    "go.mongodb.org/mongo-driver": Library("driver", "mongodb", D),
+    "github.com/redis/go-redis": Library("driver", "redis", K),
+    "github.com/go-redis/redis": Library("driver", "redis", K),
+    "github.com/gin-gonic/gin": Library("web_framework"),
+    "github.com/labstack/echo": Library("web_framework"),
+    "github.com/go-chi/chi": Library("web_framework"),
+    "github.com/gofiber/fiber": Library("web_framework"),
+    "github.com/gorilla/mux": Library("web_framework"),
+    "github.com/robfig/cron": Library("job_framework"),
+    "github.com/hibiken/asynq": Library("job_framework", "redis", K),
+}
+
+
+def go_module(path: str) -> str | None:
+    """The known module an import path belongs to: '.../pgx/v5/pgxpool' -> '.../pgx'."""
+    for module in GO:
+        if path == module or path.startswith(module + "/"):
+            return module
+    return None

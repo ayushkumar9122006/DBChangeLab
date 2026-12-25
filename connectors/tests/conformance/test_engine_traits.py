@@ -93,9 +93,29 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
             conn.execute("drop table trait_probe")
         assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.PARTIAL
-    elif target.adapter_id in {"elasticsearch", "opensearch"}:
+    elif target.adapter_id in {"elasticsearch", "opensearch"} or target.adapter_id in {
+        "cassandra",
+        "scylladb",
+    }:
         assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
+    elif target.adapter_id == "neo4j":
+        import neo4j
+
+        url = f"bolt://{HOST}:{target.port}"
+        with (
+            neo4j.GraphDatabase.driver(url, auth=("neo4j", ADMIN_PASSWORD)) as driver,
+            driver.session() as session,
+        ):
+            for change in ("CREATE (:TraitProbe)", "CREATE INDEX trait_probe FOR (t:T) ON (t.x)"):
+                tx = session.begin_transaction()
+                tx.run(change).consume()
+                tx.rollback()
+            assert session.run("MATCH (t:TraitProbe) RETURN count(t)").single(strict=True)[0] == 0
+            found = session.run("SHOW INDEXES YIELD name WHERE name = 'trait_probe' RETURN name")
+            assert not list(found)
+        assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.SUPPORTED
     elif target.adapter_id == "clickhouse":
         # ClickHouse has no general transactions, and none are claimed.
         assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED

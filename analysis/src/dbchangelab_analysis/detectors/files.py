@@ -10,8 +10,8 @@ import tomllib
 from pathlib import PurePosixPath
 
 from dbchangelab_analysis import sql as sqlmod
-from dbchangelab_analysis.detectors.base import FileContext
-from dbchangelab_analysis.libraries import NPM, PYPI
+from dbchangelab_analysis.detectors.base import Export, FileContext
+from dbchangelab_analysis.libraries import GO, MAVEN, NPM, PYPI, go_module
 from dbchangelab_analysis.migrations.sql import parse_sql_script
 from dbchangelab_analysis.model import (
     Certainty,
@@ -286,9 +286,55 @@ def _pep508(ctx: FileContext, requirement: str) -> None:
         _dependency(ctx, "pypi", match.group(1), match.group(3) or None)
 
 
+_POM_DEPENDENCY = re.compile(r"<dependency>(.*?)</dependency>", re.S)
+_GRADLE_DEPENDENCY = re.compile(r"""["'][\w.-]+:([\w.-]+)(?::([\w.+-]+))?["']""")
+_GO_REQUIRE = re.compile(r"^\s*(?:require\s+)?([\w.-]+\.[\w-]+/\S+)\s+(v\S+)", re.M)
+_GO_MODULE = re.compile(r"^module\s+(\S+)", re.M)
+
+
+def _known(ctx: FileContext, ecosystem: str, name: str, version: str | None, offset: int) -> None:
+    lib = (MAVEN if ecosystem == "maven" else GO).get(name)
+    if lib is None:
+        return
+    span = Span.of(ctx.source, offset, offset + 1)
+    ctx.dependencies.append(
+        Dependency(
+            name=name, ecosystem=ecosystem, category=lib.category, engine=lib.engine,
+            family=lib.family, version=version, source="manifest",
+            location=ctx.location(span, None),
+        )
+    )  # fmt: skip
+
+
+def _jvm_or_go_manifest(ctx: FileContext, name: str, text: str) -> None:
+    """Read as text: neither XML entities nor Gradle code is evaluated."""
+
+    def offset(position: int) -> int:
+        return len(text[:position].encode())
+
+    if name == "go.mod":
+        if module := _GO_MODULE.search(text):
+            ctx.exports["module"] = Export("go_module", "", None, module[1])
+        for found in _GO_REQUIRE.finditer(text):
+            _known(ctx, "go", go_module(found[1]) or "", found[2], offset(found.start(1)))
+    elif name == "pom.xml":
+        for block in _POM_DEPENDENCY.finditer(text):
+            artifact = re.search(r"<artifactId>\s*([^<\s]+)", block[1])
+            version = re.search(r"<version>\s*([^<\s]+)", block[1])
+            if artifact:
+                stated = version[1] if version else None
+                _known(ctx, "maven", artifact[1], stated, offset(block.start()))
+    else:
+        for found in _GRADLE_DEPENDENCY.finditer(text):
+            _known(ctx, "maven", found[1], found[2], offset(found.start()))
+
+
 def detect_manifest(ctx: FileContext) -> None:
     name = PurePosixPath(ctx.path).name
     text = ctx.source.decode("utf-8", errors="replace")
+    if ctx.language in ("java-manifest", "go-manifest"):
+        _jvm_or_go_manifest(ctx, name, text)
+        return
     try:
         if name == "package.json":
             data = json.loads(text)

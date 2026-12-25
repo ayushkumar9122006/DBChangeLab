@@ -106,6 +106,11 @@ dependencies, and gitleaks secret scanning over the git history.
   permission probe reports this.
 - **ClickHouse:** every statement runs with `readonly=1`, which also refuses table functions
   that reach files or other servers. Privileges granted through roles are not expanded.
+- **Neo4j:** sessions use the READ access mode, which the server enforces even for
+  administrators. The adapter also refuses `LOAD CSV` and procedures, which could reach other
+  systems. Community accounts can always write outside DBChangeLab.
+- **Cassandra and ScyllaDB:** no read-only mode exists. Only a single `SELECT` is accepted; use a
+  role that holds `SELECT` only. Other nodes the server advertises are never contacted.
 - **Elasticsearch and OpenSearch:** no read-only mode exists. Only search and count are exposed,
   server-side scripts are refused and index names cannot alter the request path. Use a read-only
   account; OpenSearch role permissions are not expanded by the probe.

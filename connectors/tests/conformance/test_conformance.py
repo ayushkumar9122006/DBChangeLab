@@ -195,6 +195,39 @@ def test_errors_are_adapter_errors_only(
         adapter.open(cfg, context=context)
 
 
+@pytest.mark.proves("server.version")
+def test_scylladb_role_that_may_not_read_the_version(
+    target: Target, adapter: Adapter, context: AdapterContext
+) -> None:
+    if target.adapter_id != "scylladb":
+        pytest.skip("ScyllaDB protects its version table")
+    from tests.conformance.targets import RO_PASSWORD, cql_admin
+
+    assert target.port is not None
+    with cql_admin(target.port) as cluster:
+        cluster.connect().execute(
+            f"CREATE ROLE IF NOT EXISTS dbcl_bare WITH PASSWORD = '{RO_PASSWORD}' AND LOGIN = true"
+        )
+    config = adapter.parse_config({**target.ro[0], "username": "dbcl_bare"}, target.ro[1])
+    with adapter.open(config, context=context) as session:
+        assert session.server_info().version == "unknown"
+
+
+@pytest.mark.proves("connection.read_only_session")
+def test_neo4j_read_mode_covers_schema_and_users(target: Target, admin_session: Session) -> None:
+    if target.adapter_id != "neo4j":
+        pytest.skip("Neo4j access modes")
+    run = admin_session._run  # type: ignore[attr-defined]
+    for statement in (
+        "CREATE INDEX sneaky FOR (n:X) ON (n.y)",
+        "CREATE USER sneaky SET PASSWORD 'sneaky-password'",
+        "CALL db.createLabel('Sneaky')",
+    ):
+        with pytest.raises(AdapterError):
+            run(statement)
+    assert not run("SHOW USERS YIELD user WHERE user = 'sneaky' RETURN user")[1]
+
+
 @pytest.mark.proves("connection.read_only_session")
 def test_clickhouse_account_with_a_read_only_profile(
     target: Target, adapter: Adapter, context: AdapterContext

@@ -20,6 +20,8 @@ duckdb = ["duckdb>=1.4"]
 clickhouse = ["clickhouse-connect>=0.8"]
 elasticsearch = ["elasticsearch>=8.17,<9"]
 opensearch = ["opensearch-py>=2.8,<3"]
+neo4j = ["neo4j>=5.26,<7"]
+cassandra = ["cassandra-driver>=3.29"]  # also ScyllaDB
 group1 = [
     "dbchangelab-connectors[postgresql,mysql,mongodb,redis]",
 ]
@@ -27,6 +29,7 @@ group1 = [
 group2 = [
     "dbchangelab-connectors[postgresql,mysql,duckdb,clickhouse,elasticsearch,opensearch]",
 ]
+group3 = ["dbchangelab-connectors[neo4j,cassandra]"]
 
 [project.entry-points."dbchangelab.adapters"]
 postgresql = "dbchangelab_connectors.relational.postgresql:PostgresAdapter"
@@ -40,6 +43,9 @@ clickhouse = "dbchangelab_connectors.analytical.clickhouse:ClickHouseAdapter"
 cockroachdb = "dbchangelab_connectors.relational.cockroachdb:CockroachDBAdapter"
 duckdb = "dbchangelab_connectors.relational.duckdb:DuckDBAdapter"
 mariadb = "dbchangelab_connectors.relational.mariadb:MariaDBAdapter"
+neo4j = "dbchangelab_connectors.graph.neo4j:Neo4jAdapter"
+cassandra = "dbchangelab_connectors.wide_column.cassandra:CassandraAdapter"
+scylladb = "dbchangelab_connectors.wide_column.scylladb:ScyllaAdapter"
 
 [dependency-groups]
 dev = [
@@ -89,5 +95,5 @@ plugins = ["pydantic.mypy"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["pymysql.*"]
+module = ["pymysql.*", "cassandra.*"]
 ignore_missing_imports = true

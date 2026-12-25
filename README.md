@@ -9,10 +9,10 @@ into one workflow, across many database engines (relational, document, key-value
 analytical, graph and time-series), without forcing them into a single relational model.
 
 > **Status: release 0.1.0.**
-> Eleven real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB,
-> ClickHouse, MongoDB, Redis, Elasticsearch, OpenSearch) for connecting, testing,
+> Fourteen real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB,
+> ClickHouse, MongoDB, Redis, Elasticsearch, OpenSearch, Neo4j, Cassandra, ScyllaDB) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
-> JavaScript and TypeScript code from GitHub can be analysed for database usage, and the
+> JavaScript, TypeScript, Java and Go code from GitHub can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.
 > Migrations can be analysed statically for their impact and for compatibility across
 > application versions, data contracts can be run against the SQL engines, and workload statistics, plans and
@@ -35,7 +35,7 @@ analytical, graph and time-series), without forcing them into a single relationa
 - Tenant isolation, enforced in the service layer **and** by PostgreSQL row-level security.
 - An append-only audit log of security-relevant actions, viewable by organization admins.
 - Database connections for PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB, ClickHouse,
-  MongoDB, Redis, Elasticsearch and OpenSearch (not every feature works on every engine, see the
+  MongoDB, Redis, Elasticsearch, OpenSearch, Neo4j, Cassandra and ScyllaDB (not every feature works on every engine, see the
   [support matrix](docs/database-support-matrix.md)): a pluggable adapter
   SDK with engine-specific capabilities, read-only sessions enforced on the server where the
   engine allows it, TLS, SSRF protection, envelope-encrypted credentials and connection tests
@@ -133,6 +133,7 @@ secrets in files, backups and monitoring. See [deployment](docs/deployment.md) a
 
 ## Documentation
 
+- After release 0.1.0: [report](docs/reports/post-0.1.0-report.md)
 - Release 0.1.0: [checklist](docs/release/release-checklist.md) ·
   [known limitations](docs/release/known-limitations.md) · [tests](docs/release/test-report.md) ·
   [security](docs/release/security-report.md) · [performance](docs/release/performance-report.md) ·

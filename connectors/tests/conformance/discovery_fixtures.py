@@ -779,6 +779,136 @@ def _redis(target: Target) -> DiscoveryFixture:
     )
 
 
+# --- Neo4j ------------------------------------------------------------------------------
+NEO4J_SEED = [
+    "MATCH (n:Person|City) DETACH DELETE n",
+    "DROP CONSTRAINT person_email IF EXISTS",
+    "DROP INDEX person_name IF EXISTS",
+    "DROP INDEX lives_since IF EXISTS",
+    "CREATE CONSTRAINT person_email FOR (p:Person) REQUIRE p.email IS UNIQUE",
+    "CREATE INDEX person_name FOR (p:Person) ON (p.last, p.first)",
+    "CREATE INDEX lives_since FOR ()-[l:LIVES_IN]-() ON (l.since)",
+    f"CREATE (:Person {{email: '{SECRET_VALUE}', first: 'A', last: 'B', age: 3}})"
+    "-[:LIVES_IN {since: date('2020-01-01')}]->(:City {name: 'x'})",
+]
+
+
+def _neo4j_exec(target: Target, *statements: str) -> None:
+    import neo4j
+
+    url = f"bolt://{HOST}:{target.port}"
+    with neo4j.GraphDatabase.driver(url, auth=("neo4j", ADMIN_PASSWORD)) as driver:
+        for statement in statements:
+            driver.execute_query(statement)
+
+
+def _neo4j(target: Target) -> DiscoveryFixture:
+    db = "neo4j"
+    return DiscoveryFixture(
+        seed=lambda: _neo4j_exec(target, *NEO4J_SEED, "CALL db.awaitIndexes(60)"),
+        expected={
+            K("database", [db]): {},
+            K("label", [db, "Person"]): {},
+            K("relationship_type", [db, "LIVES_IN"]): {},
+            K("constraint", [db, "person_email"]): {"on": ["Person"], "properties": ["email"]},
+            K("index", [db, "person_name"]): {"type": "RANGE", "properties": ["last", "first"]},
+            K("index", [db, "person_email"]): {"owning_constraint": "person_email"},
+            K("index", [db, "lives_since"]): {"entity": "RELATIONSHIP", "on": ["LIVES_IN"]},
+        },
+        inferred={
+            K("property", [db, "label", "Person", "age"]): {"types": ["INTEGER"]},
+            K("property", [db, "relationship_type", "LIVES_IN", "since"]): {"types": ["DATE"]},
+            K("relationship_pattern", [db, "LIVES_IN", "Person", "City"]): {"to": "City"},
+        },
+        mutate=lambda: _neo4j_exec(
+            target,
+            "CREATE INDEX person_age IF NOT EXISTS FOR (p:Person) ON (p.age)",
+            "CALL db.awaitIndexes(60)",
+        ),
+        revert=lambda: _neo4j_exec(target, "DROP INDEX person_age IF EXISTS"),
+        mutation=(K("index", [db, "person_age"]), "added"),
+    )
+
+
+# --- Cassandra and ScyllaDB -------------------------------------------------------------
+CQL_SEED = [
+    "DROP KEYSPACE IF EXISTS inventory",
+    "CREATE KEYSPACE inventory WITH replication = "
+    "{'class': 'NetworkTopologyStrategy', 'replication_factor': 1} AND durable_writes = true",
+    "CREATE TYPE inventory.money (amount decimal, currency text)",
+    """CREATE TABLE inventory.orders (
+      customer uuid, at timestamp, id int, region text static, price frozen<money>,
+      tags set<text>, status text, PRIMARY KEY ((customer), at, id))
+      WITH CLUSTERING ORDER BY (at DESC, id ASC) AND default_time_to_live = 86400
+      AND comment = 'Orders by customer'""",
+    "CREATE INDEX orders_status ON inventory.orders (status)",
+]
+CQL_VIEW = """CREATE MATERIALIZED VIEW inventory.orders_by_id AS
+  SELECT id, customer, at, status FROM inventory.orders
+  WHERE id IS NOT NULL AND customer IS NOT NULL AND at IS NOT NULL
+  PRIMARY KEY (id, customer, at)"""
+CASSANDRA_FUNCTION = """CREATE FUNCTION inventory.twice(x int) RETURNS NULL ON NULL INPUT
+  RETURNS int LANGUAGE java AS 'return x * 2;'"""
+
+
+def _cql_exec(target: Target, *statements: str) -> None:
+    from tests.conformance.targets import cql_admin
+
+    assert target.port is not None
+    with cql_admin(target.port) as cluster:
+        session = cluster.connect()
+        session.default_timeout = 60
+        for statement in statements:
+            session.execute(statement)
+
+
+def _cql(target: Target) -> DiscoveryFixture:
+    cassandra = target.adapter_id == "cassandra"
+    # ScyllaDB 2025.1 has no views or indexes on tablet keyspaces, its default.
+    seed = list(CQL_SEED)
+    if not cassandra:
+        seed[1] += " AND tablets = {'enabled': false}"
+    seed.append(CQL_VIEW)
+    table = ["inventory", "orders"]
+    expected: dict[str, dict[str, Any]] = {
+        K("keyspace", ["inventory"]): {"durable_writes": True, "replication": ANY},
+        K("table", table): {
+            "partition_key": ["customer"],
+            "clustering_key": [{"column": "at", "order": "desc"}, {"column": "id", "order": "asc"}],
+            "options.default_time_to_live": 86400,
+            "options.compaction": ANY,
+        },
+        K("column", [*table, "region"]): {"kind": "static", "data_type": "text"},
+        K("column", [*table, "price"]): {"data_type": "frozen<money>"},
+        K("index", [*table, "orders_status"]): {"kind": "COMPOSITES"},
+        K("materialized_view", ["inventory", "orders_by_id"]): {
+            "base_table": "orders",
+            "partition_key": ["id"],
+        },
+        K("user_type", ["inventory", "money"]): {
+            "fields": [
+                {"name": "amount", "data_type": "decimal"},
+                {"name": "currency", "data_type": "text"},
+            ]
+        },
+    }
+    if cassandra:
+        seed.append(CASSANDRA_FUNCTION)
+        expected[K("function", ["inventory", "twice(int)"])] = {
+            "language": "java",
+            "body_sha256": ANY,
+        }
+    return DiscoveryFixture(
+        seed=lambda: _cql_exec(target, *seed),
+        expected=expected,
+        mutate=lambda: _cql_exec(target, "ALTER TABLE inventory.orders WITH gc_grace_seconds = 99"),
+        revert=lambda: _cql_exec(
+            target, "ALTER TABLE inventory.orders WITH gc_grace_seconds = 864000"
+        ),
+        mutation=(K("table", table), "modified"),
+    )
+
+
 FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "postgresql": _pg,
     "mysql": _mysql,
@@ -787,6 +917,9 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "clickhouse": _clickhouse,
     "duckdb": _duckdb,
     "cockroachdb": _cockroach,
+    "neo4j": _neo4j,
+    "cassandra": _cql,
+    "scylladb": _cql,
     "mariadb": _mariadb,
     "sqlite": _sqlite,
     "mongodb": _mongo,

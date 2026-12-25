@@ -117,3 +117,13 @@ def test_migration_naming_conventions() -> None:
     assert migration_tool_for_sql("db/migrations/7_seed.sql") == ("sql", "7")
     assert migration_tool_for_sql("queries/report.sql") is None
     assert Operation.DDL.value == "ddl"
+
+
+def test_backticks_and_dynamic_assignments_without_a_known_engine() -> None:
+    result = sql.analyze(f"UPDATE `orders` SET {DYNAMIC} WHERE `id` = ?")
+    assert result.parsed and [(t.name, t.operation.value) for t in result.tables] == [
+        ("orders", "write")
+    ]
+    assert [
+        t.name for t in sql.analyze(f"INSERT INTO `a` ({DYNAMIC}) VALUES ({DYNAMIC})").tables
+    ] == ["a"]

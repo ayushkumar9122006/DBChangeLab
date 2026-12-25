@@ -6,7 +6,9 @@ tests/containers/compose.yml (bound to 127.0.0.1).
 
 from __future__ import annotations
 
+import contextlib
 import os
+import socket
 import sqlite3
 import threading
 import time
@@ -186,6 +188,148 @@ def _search(adapter_id: str, tag: str, port: int, admin: tuple[str, str]) -> Tar
         slow_operation=lambda s: s._read(  # type: ignore[attr-defined]
             "/_cluster/health", {"wait_for_nodes": "5", "timeout": "30s"}
         ),
+    )
+
+
+# --- Neo4j ------------------------------------------------------------------------------
+def _neo4j(tag: str, port: int) -> Target:
+    base = {"host": HOST, "port": port, "tls_mode": "require", "operation_timeout_s": 2}
+
+    def setup() -> None:
+        import neo4j
+
+        with neo4j.GraphDatabase.driver(
+            f"bolt://{HOST}:{port}", auth=("neo4j", ADMIN_PASSWORD)
+        ) as driver:
+            driver.execute_query(
+                "CREATE USER dbcl_ro IF NOT EXISTS SET PASSWORD $p CHANGE NOT REQUIRED",
+                p=RO_PASSWORD,
+                database_="system",
+            )
+            driver.execute_query("MATCH (c:Customer) DETACH DELETE c")
+            driver.execute_query(
+                "UNWIND range(1, $n) AS i CREATE (:Customer {email: 'user' + i + '@example.test'})",
+                n=SEEDED_ROWS,
+            )
+
+    return Target(
+        id=f"neo4j-{tag}",
+        adapter_id="neo4j",
+        version_prefix=f"{tag}.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "neo4j"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=port,
+        ro_can_write=True,  # the Community edition has no roles
+        count_seeded=lambda s: s.query(  # type: ignore[attr-defined]
+            "MATCH (c:Customer) RETURN count(c)"
+        ).rows[0][0],
+        guarded_write=lambda s: s.query(  # type: ignore[attr-defined]
+            "MATCH (c:Customer) DETACH DELETE c"
+        ),
+        raw_write=lambda s: s._run("CREATE (:Customer)"),  # type: ignore[attr-defined]
+        slow_operation=lambda s: s.query(  # type: ignore[attr-defined]
+            "UNWIND range(1, 100000000000) AS x RETURN sum(x)"
+        ),
+        setup=setup,
+    )
+
+
+# --- Cassandra and ScyllaDB -------------------------------------------------------------
+def cql_admin(port: int, user: str = "dbcl_admin", password: str = ADMIN_PASSWORD) -> Any:
+    from cassandra.auth import PlainTextAuthProvider
+    from cassandra.cluster import Cluster
+    from cassandra.policies import WhiteListRoundRobinPolicy
+
+    return Cluster(
+        [HOST],
+        port=port,
+        auth_provider=PlainTextAuthProvider(user, password),
+        load_balancing_policy=WhiteListRoundRobinPolicy([HOST]),
+        connect_timeout=20,
+        control_connection_timeout=20,
+    )
+
+
+def _stalled(session: Session) -> Any:
+    """Connect through a relay, then stop relaying: a server that went silent."""
+    public = session.config.model_dump(exclude={"password"}, mode="json")
+    stalled = threading.Event()
+    listener = socket.create_server(("127.0.0.1", 0))
+    upstream = (HOST, public["port"])
+
+    def relay(source: socket.socket, sink: socket.socket) -> None:
+        with contextlib.suppress(OSError):
+            while data := source.recv(65536):
+                if stalled.is_set():
+                    continue
+                sink.sendall(data)
+
+    def accept() -> None:
+        with contextlib.suppress(OSError):
+            while True:
+                client, _ = listener.accept()
+                server = socket.create_connection(upstream)
+                for pair in ((client, server), (server, client)):
+                    threading.Thread(target=relay, args=pair, daemon=True).start()
+
+    threading.Thread(target=accept, daemon=True).start()
+    public.update(host="127.0.0.1", port=listener.getsockname()[1])
+    config = session.adapter.parse_config(public, {"password": RO_PASSWORD})
+    try:
+        with session.adapter.open(config, context=session.context) as through:
+            stalled.set()
+            return through.ping()
+    finally:
+        listener.close()
+
+
+def _cql(adapter_id: str, tag: str, port: int, tls_port: int | None = None) -> Target:
+    base = {"host": HOST, "port": port, "tls_mode": "disable", "operation_timeout_s": 2}
+
+    def setup() -> None:
+        with cql_admin(port, "cassandra", "cassandra") as cluster:
+            session = cluster.connect()
+            session.default_timeout = 60
+            for statement in (
+                "CREATE KEYSPACE IF NOT EXISTS conformance WITH replication = "
+                "{'class': 'NetworkTopologyStrategy', 'replication_factor': 1}",
+                "CREATE TABLE IF NOT EXISTS conformance.customers (id int PRIMARY KEY, email text)",
+                f"CREATE ROLE IF NOT EXISTS dbcl_admin WITH PASSWORD = '{ADMIN_PASSWORD}' "
+                "AND LOGIN = true AND SUPERUSER = true",
+                f"CREATE ROLE IF NOT EXISTS dbcl_ro WITH PASSWORD = '{RO_PASSWORD}' "
+                "AND LOGIN = true",
+                "GRANT SELECT ON KEYSPACE conformance TO dbcl_ro",
+            ):
+                session.execute(statement)
+            if adapter_id == "scylladb":
+                session.execute("GRANT SELECT ON system.versions TO dbcl_ro")
+            for i in range(1, SEEDED_ROWS + 1):
+                session.execute(
+                    "INSERT INTO conformance.customers (id, email) VALUES (%s, %s)",
+                    (i, f"user{i}@example.test"),
+                )
+
+    return Target(
+        id=f"{adapter_id}-{tag}",
+        adapter_id=adapter_id,
+        version_prefix=f"{tag}.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "dbcl_admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca(), "port": tls_port or port},
+        port=port,
+        count_seeded=lambda s: s.query(  # type: ignore[attr-defined]
+            "SELECT count(*) FROM conformance.customers"
+        ).rows[0][0],
+        guarded_write=lambda s: s.query(  # type: ignore[attr-defined]
+            "DELETE FROM conformance.customers WHERE id = 1"
+        ),
+        raw_write=lambda s: s._execute(  # type: ignore[attr-defined]
+            "DELETE FROM conformance.customers WHERE id = 1"
+        ),
+        server_read_only_for_admin=False,
+        slow_operation=_stalled,
+        setup=setup,
     )
 
 
@@ -372,6 +516,11 @@ ALL_TARGETS: list[Target] = [
     _search("elasticsearch", "9.1", 39910, ("elastic", ADMIN_PASSWORD)),
     _search("opensearch", "2.19", 39219, ("admin", "admin")),
     _search("opensearch", "3.0", 39300, ("admin", "admin")),
+    _neo4j("5.26", 37526),
+    _neo4j("2025.10", 37510),
+    _cql("cassandra", "4.1", 39041),
+    _cql("cassandra", "5.0", 39050),
+    _cql("scylladb", "2025.1", 39251, tls_port=39252),
     *(_mongo(v) for v in (6, 7, 8)),
     _redis("6.2", 63062),
     _redis("7.2", 63072),

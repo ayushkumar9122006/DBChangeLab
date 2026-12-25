@@ -1,5 +1,5 @@
 {
-  "analyzer_version": "0.6.0",
+  "analyzer_version": "0.7.0",
   "calls": [
     {
       "callee": {
@@ -1311,6 +1311,8 @@
     }
   ],
   "detectors": {
+    "go": "1",
+    "java": "1",
     "javascript": "1",
     "manifest": "1",
     "prisma-schema": "1",
@@ -3121,11 +3123,12 @@
   },
   "limitations": [
     "Static analysis only: code is never executed. Queries assembled at runtime are reported with 'inferred' or 'uncertain' certainty, or not at all when no static text remains.",
-    "Supported languages: Python, JavaScript, TypeScript (incl. JSX/TSX), SQL files, Prisma schemas. Other languages are counted but not analysed.",
+    "Supported languages: Python, JavaScript, TypeScript (incl. JSX/TSX), Java, Go, SQL files, Prisma schemas. Other languages are counted but not analysed.",
     "Recognised libraries are listed in the source-analysis documentation; data access through other libraries, internal wrappers or code generation is not detected.",
     "Names resolved through framework conventions (default table names, model references across files) are 'inferred': the deployed schema may differ.",
     "Facts describe what the code can access, not what runs in production or how often.",
-    "Calls between functions are resolved by name only (same file, enclosing scopes, self/this methods, one level of local import) and are 'inferred'. Calls through object instances, callbacks, dependency injection or dynamic dispatch are not followed."
+    "Calls between functions are resolved by name only (same file, enclosing scopes, self/this methods, one level of local import) and are 'inferred'. In Java and Go the declared type of a variable is used as well. Callbacks and dynamic dispatch are not followed: a call through an interface stops at the interface.",
+    "Java and Go: migrations written in those languages, jOOQ, ent, sqlc configuration, MyBatis XML mappers and Kotlin are not analysed."
   ],
   "migrations": [
     {

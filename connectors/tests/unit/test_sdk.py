@@ -66,6 +66,7 @@ def test_entry_points_discover_every_adapter() -> None:
     assert ids == {
         k: "available"
         for k in (
+            "cassandra",
             "clickhouse",
             "cockroachdb",
             "duckdb",
@@ -73,9 +74,11 @@ def test_entry_points_discover_every_adapter() -> None:
             "mariadb",
             "mongodb",
             "mysql",
+            "neo4j",
             "opensearch",
             "postgresql",
             "redis",
+            "scylladb",
             "sqlite",
         )
     }

@@ -205,7 +205,10 @@ def analyze(query: str, engine: str | None = None) -> SqlAnalysis:
     """Parse ``query`` (which may contain several statements)."""
     normalised = _PARAMS.sub(lambda m: "NULL", query) if engine != "sqlite-raw" else query
     dialects: list[str | None] = [DIALECTS[engine]] if engine in DIALECTS else []
+    if "`" in query:  # only MySQL quotes names this way
+        dialects.append("mysql")
     dialects.append(None)  # generic fallback
+    # "UPDATE t SET " + strings.Join(assignments, ", "): keep the statement parseable.
     last_error = None
     for dialect in dict.fromkeys(dialects):
         try:

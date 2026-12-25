@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ssl
+from enum import StrEnum
 from typing import Annotated, Any
 
 from pydantic import AfterValidator, Field
@@ -46,3 +48,29 @@ def validate_pem(value: str | None) -> str | None:
 
 
 Pem = Annotated[str | None, AfterValidator(validate_pem)]
+
+
+class TlsMode(StrEnum):
+    DISABLE = "disable"
+    REQUIRE = "require"
+    VERIFY_FULL = "verify-full"
+
+
+def tls_mode_field() -> Any:
+    return Field(
+        TlsMode.VERIFY_FULL,
+        title="TLS mode",
+        description="verify-full is recommended. 'require' does not verify the server; "
+        "'disable' sends the password unencrypted.",
+        json_schema_extra=ui("TLS", 10),
+    )
+
+
+def tls_context(mode: TlsMode, ca_certificate: str | None) -> ssl.SSLContext | None:
+    if mode is TlsMode.DISABLE:
+        return None
+    context = ssl.create_default_context(cadata=ca_certificate or None)
+    if mode is TlsMode.REQUIRE:
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+    return context
