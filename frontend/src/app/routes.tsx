@@ -6,6 +6,7 @@ import { WorkloadPage } from "../features/workload/WorkloadPage";
 import { ExperimentsPage } from "../features/experiments/ExperimentsPage";
 import { RehearsalPage } from "../features/experiments/RehearsalPage";
 import { RiskPage } from "../features/risk/RiskPage";
+import { AssistantPage } from "../features/assistant/AssistantPage";
 import { PassportPage } from "../features/passports/PassportPage";
 import { VerificationPage } from "../features/verification/VerificationPage";
 import { LoginPage } from "../features/auth/LoginPage";
@@ -70,6 +71,7 @@ export const routes: RouteObject[] = [
           { path: "risk", element: <RiskPage /> },
           { path: "verification", element: <VerificationPage /> },
           { path: "passports", element: <PassportPage /> },
+          { path: "assistant", element: <AssistantPage /> },
           { path: "github", element: <GithubPage /> },
           {
             path: "settings",

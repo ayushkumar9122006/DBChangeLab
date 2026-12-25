@@ -27,6 +27,7 @@ dependencies = [
     "pyjwt>=2.9",
     "dbchangelab-connectors[group1]",
     "dbchangelab-analysis",
+    "anthropic>=2.25.0",
 ]
 
 [tool.uv.sources]
@@ -126,7 +127,7 @@ name = "Domain modules do not depend on the API composition layer"
 type = "forbidden"
 source_modules = [
     "app.auth", "app.organizations", "app.projects", "app.audit", "app.core", "app.vault",
-    "app.connections", "app.source", "app.changes", "app.compatibility", "app.contracts", "app.workload", "app.experiments", "app.risk", "app.verification", "app.passports",
+    "app.connections", "app.source", "app.changes", "app.compatibility", "app.contracts", "app.workload", "app.experiments", "app.risk", "app.verification", "app.passports", "app.assistant",
 ]
 forbidden_modules = ["app.api", "app.main"]
 

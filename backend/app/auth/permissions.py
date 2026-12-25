@@ -71,6 +71,10 @@ class Permission(StrEnum):
     PASSPORT_READ = "passport.read"
     # Seal the evidence about a change into a passport.
     PASSPORT_CREATE = "passport.create"
+    # Read rule-based explanations of the evidence.
+    ASSISTANT_USE = "assistant.use"
+    # Send a question to the AI provider, which costs money.
+    ASSISTANT_ASK = "assistant.ask"
     # Approve an assessed change and verify its deployment.
     VERIFICATION_MANAGE = "verification.manage"
     # Authorise and run experiments on disposable copies of development or test databases.
@@ -91,6 +95,7 @@ _VIEWER = frozenset(
         Permission.EXPERIMENT_READ,
         Permission.VERIFICATION_READ,
         Permission.PASSPORT_READ,
+        Permission.ASSISTANT_USE,
     }
 )
 _ANALYST = _VIEWER | {
@@ -100,6 +105,7 @@ _ANALYST = _VIEWER | {
     Permission.GRAPH_BUILD,
     Permission.CHANGE_ANALYZE,
     Permission.PASSPORT_CREATE,
+    Permission.ASSISTANT_ASK,
     Permission.CONTRACT_WRITE,
     Permission.CONTRACT_RUN,
     Permission.WORKLOAD_CAPTURE,

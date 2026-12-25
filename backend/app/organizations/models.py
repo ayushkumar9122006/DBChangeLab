@@ -19,6 +19,8 @@ class Organization(IdMixin, TimestampMixin, Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Whether evidence may be sent to the AI provider.
+    ai_enabled: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 
 class Membership(IdMixin, Base):

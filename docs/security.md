@@ -253,7 +253,17 @@ dependencies, and gitleaks secret scanning over the git history.
 - HTML export escapes all content, has no scripts and is served as a download.
 - The hash is not a signature.
 
-## Known gaps (Phase 14)
+## Assistant (Phase 15)
+
+- Nothing is sent to a provider without a server key and an organization's opt-in; both changes
+  and every question are audited. The question and answer are not stored.
+- Evidence is redacted like a passport and excludes people's names. Object names, statements
+  and normalised queries are sent.
+- Evidence may contain text written to steer a model. The model has no tools, its output is
+  shown as plain text, and citations are checked; a wrong sentence is still possible.
+- The key is server configuration, never returned by the API.
+
+## Known gaps (Phase 15)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

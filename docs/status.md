@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 14 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: Phase 15 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -18,8 +18,8 @@ Last updated: Phase 14 (2026-12-25). Only what is listed as **done** exists and 
 | 11 | Failure rehearsal and recovery | Done (approved) |
 | 12 | Deployment risk | Done (approved) |
 | 13 | Post-deployment verification | Done (approved) |
-| 14 | Change Passport | **Done, awaiting review** |
-| 15 | AI and ML | Not started |
+| 14 | Change Passport | Done (approved) |
+| 15 | AI and ML | **Done, awaiting review** |
 | 16 | Additional connectors | Not started |
 | 17 | Production hardening | Not started |
 | 18 | Final validation and release | Not started |
@@ -198,6 +198,17 @@ See [change-passport.md](change-passport.md).
 | PDF export | — (print the HTML) | — | — |
 | Signed passports | — | — | — |
 
+## Phase 15 capabilities
+
+See [assistant.md](assistant.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Retrieval and rule-based explanations | ✅ | ✅ | ✅ |
+| Free-form questions through Claude | ✅ | ✅ | ⚠ stand-in only; **never run against the provider** |
+| Duration baseline with evaluation and provenance | ✅ | — | ✅ unit; no real samples yet |
+| Other ML models | — | — | — |
+
 ## Not implemented yet (by design, later phases)
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
@@ -208,6 +219,6 @@ webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone
 finder in the UI, cross-repository call resolution,
 analysis of JavaScript migration builders and of
 MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, disk and server failure injection,
-risk, verification, Change Passports, AI assistant, email invitations,
+server-side PDF export and signing of passports, ML models beyond the duration ratio, email invitations,
 password reset, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, cloud deployment guides.

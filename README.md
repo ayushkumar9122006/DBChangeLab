@@ -8,7 +8,7 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 14 (change passport) complete, awaiting review.**
+> **Status: Phase 15 (assistant and ML baseline) complete, awaiting review.**
 > Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
 > JavaScript and TypeScript code from GitHub can be analysed for database usage, and the
@@ -20,7 +20,8 @@ analytical, graph and time-series), without forcing them into a single relationa
 > timeouts can be rehearsed there too. An analysed change gets a
 > verdict from that evidence. After deployment the result is
 > compared with the baseline and the prediction. The evidence can be exported as a change
-> passport. The AI features and further connectors are not implemented yet.
+> passport. An assistant explains a change
+> from that evidence. Further connectors are not implemented yet.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
 
@@ -79,6 +80,9 @@ analytical, graph and time-series), without forcing them into a single relationa
   [docs/post-deployment-verification.md](docs/post-deployment-verification.md).
 - Change passports: the evidence about a change, sealed with a hash, exported as JSON, Markdown
   or HTML. See [docs/change-passport.md](docs/change-passport.md).
+- An assistant that answers questions about a change from stored evidence, with citations; an
+  optional, off-by-default Claude layer for free-form questions. See
+  [docs/assistant.md](docs/assistant.md).
 - A React web app for all of the above. Sections that are not built yet are shown as *planned*,
   with the roadmap phase that delivers them.
 - Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 500 automated tests
@@ -139,6 +143,7 @@ Deployment manifests arrive in later phases; they are not created as empty place
 - [Deployment risk](docs/deployment-risk.md)
 - [Post-deployment verification](docs/post-deployment-verification.md)
 - [Change passport](docs/change-passport.md)
+- [Assistant and duration baseline](docs/assistant.md)
 - [Phase reports](docs/reports/)
 - [Contributing](CONTRIBUTING.md)
 

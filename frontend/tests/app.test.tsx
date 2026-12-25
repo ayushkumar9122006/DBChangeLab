@@ -37,9 +37,8 @@ describe("application shell", () => {
     expect(within(nav).getByRole("link", { name: "Deployment Risk" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Post-Deployment Verification" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Change Passports" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: /AI Assistant/ })).toBeNull();
-    const planned = within(nav).getByText("AI Assistant").closest("[aria-disabled]");
-    expect(planned).toHaveAttribute("aria-disabled", "true");
+    expect(within(nav).getByRole("link", { name: "AI Assistant" })).toBeInTheDocument();
+    expect(within(nav).queryByText(/Phase \d/)).toBeNull();
   });
 
   it("shows honest empty states on the overview", async () => {

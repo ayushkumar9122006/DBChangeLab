@@ -148,6 +148,27 @@ export interface paths {
         patch: operations["update_organization_api_v1_organizations__org_id__patch"];
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assistant Status */
+        get: operations["assistant_status_api_v1_organizations__org_id__assistant_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Assistant
+         * @description Lets this organization's evidence be sent to the model provider, or stops it.
+         */
+        patch: operations["update_assistant_api_v1_organizations__org_id__assistant_patch"];
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/audit-events": {
         parameters: {
             query?: never;
@@ -412,6 +433,46 @@ export interface paths {
         head?: never;
         /** Update Project */
         patch: operations["update_project_api_v1_organizations__org_id__projects__project_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/assistant/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Sends the question and the change's evidence to the configured model.
+         */
+        post: operations["ask_api_v1_organizations__org_id__projects__project_id__assistant_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/assistant/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain Change
+         * @description Built from stored evidence by rules. Nothing leaves the server.
+         */
+        post: operations["explain_change_api_v1_organizations__org_id__projects__project_id__assistant_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/organizations/{org_id}/projects/{project_id}/change-analyses": {
@@ -709,6 +770,26 @@ export interface paths {
         put?: never;
         /** Add Version */
         post: operations["add_version_api_v1_organizations__org_id__projects__project_id__contracts__contract_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/duration-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Duration Model
+         * @description How good duration estimates have been here. Nothing applies the correction.
+         */
+        get: operations["duration_model_api_v1_organizations__org_id__projects__project_id__duration_model_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1736,6 +1817,26 @@ export interface components {
              */
             source_kind: "repository" | "sql";
         };
+        /** AnswerOut */
+        AnswerOut: {
+            /** Evidence */
+            evidence: components["schemas"]["CitedEvidenceOut"][];
+            provenance: components["schemas"]["ProvenanceOut"];
+            /** Statements */
+            statements: components["schemas"]["AnswerStatementOut"][];
+        };
+        /** AnswerStatementOut */
+        AnswerStatementOut: {
+            /** Evidence */
+            evidence: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fact" | "inference" | "recommendation" | "unsupported";
+            /** Text */
+            text: string;
+        };
         /**
          * ApplicationIn
          * @description One repository (deployed on its own schedule) and the scans that stand for its
@@ -1880,6 +1981,30 @@ export interface components {
              * @enum {string}
              */
             verdict: "pass" | "warning" | "block" | "inconclusive";
+        };
+        /** AssistantQuestion */
+        AssistantQuestion: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            /** Question */
+            question: string;
+        };
+        /** AssistantSettings */
+        AssistantSettings: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** AssistantStatusOut */
+        AssistantStatusOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Model */
+            model: string | null;
+            /** Provider Configured */
+            provider_configured: boolean;
         };
         /** AttributeChangeOut */
         AttributeChangeOut: {
@@ -2117,6 +2242,19 @@ export interface components {
             /** Tool */
             tool: string;
         };
+        /** ChangeQuestion */
+        ChangeQuestion: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            /**
+             * Topic
+             * @enum {string}
+             */
+            topic: "affects" | "depends" | "risk" | "compatibility" | "evidence" | "before_deploy" | "slower";
+        };
         /** CheckOut */
         CheckOut: {
             /** Name */
@@ -2128,6 +2266,17 @@ export interface components {
              * @enum {string}
              */
             status: "ran" | "partial" | "skipped";
+        };
+        /** CitedEvidenceOut */
+        CitedEvidenceOut: {
+            /** Id */
+            id: string;
+            /** Link */
+            link: string;
+            /** Section */
+            section: string;
+            /** Text */
+            text: string;
         };
         /**
          * Compare
@@ -2507,6 +2656,31 @@ export interface components {
             removed: number;
             /** Structural */
             structural: number;
+        };
+        /** DurationModelOut */
+        DurationModelOut: {
+            /** Corrected Error Factor */
+            corrected_error_factor: number | null;
+            /** Correction */
+            correction: number | null;
+            /** Error Factor */
+            error_factor: number | null;
+            /** First Deployed At */
+            first_deployed_at: string | null;
+            /** Last Deployed At */
+            last_deployed_at: string | null;
+            /** Method */
+            method: string;
+            /** Minimum Samples */
+            minimum_samples: number;
+            /** Samples */
+            samples: number;
+            /** Status */
+            status: string;
+            /** Verification Ids */
+            verification_ids: string[];
+            /** Within Range */
+            within_range: number;
         };
         /** EdgeDetailOut */
         EdgeDetailOut: {
@@ -3660,7 +3834,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run" | "workload.read" | "workload.capture" | "experiment.read" | "verification.read" | "passport.read" | "passport.create" | "verification.manage" | "experiment.run";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run" | "workload.read" | "workload.capture" | "experiment.read" | "verification.read" | "passport.read" | "passport.create" | "assistant.use" | "assistant.ask" | "verification.manage" | "experiment.run";
         /** Phase */
         Phase: {
             /**
@@ -3769,6 +3943,21 @@ export interface components {
             description?: string | null;
             /** Name */
             name?: string | null;
+        };
+        /** ProvenanceOut */
+        ProvenanceOut: {
+            /** Evidence Items */
+            evidence_items: number;
+            /** Evidence Omitted */
+            evidence_omitted: number;
+            /** Evidence Sha256 */
+            evidence_sha256: string;
+            /** Model */
+            model: string | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Source */
+            source: string;
         };
         /** QueriesOut */
         QueriesOut: {
@@ -5535,6 +5724,72 @@ export interface operations {
             };
         };
     };
+    assistant_status_api_v1_organizations__org_id__assistant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_assistant_api_v1_organizations__org_id__assistant_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_audit_events_api_v1_organizations__org_id__audit_events_get: {
         parameters: {
             query?: {
@@ -6183,6 +6438,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_organizations__org_id__projects__project_id__assistant_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_change_api_v1_organizations__org_id__projects__project_id__assistant_explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerOut"];
                 };
             };
             /** @description Validation Error */
@@ -7015,6 +7342,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContractDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duration_model_api_v1_organizations__org_id__projects__project_id__duration_model_get: {
+        parameters: {
+            query: {
+                connection_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DurationModelOut"];
                 };
             };
             /** @description Validation Error */

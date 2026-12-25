@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.assistant.router import router as assistant_router
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
 from app.changes.router import router as changes_router
@@ -34,6 +35,7 @@ api_v1.include_router(experiments_router)
 api_v1.include_router(risk_router)
 api_v1.include_router(verification_router)
 api_v1.include_router(passports_router)
+api_v1.include_router(assistant_router)
 api_v1.include_router(jobs_router)
 api_v1.include_router(audit_router)
 

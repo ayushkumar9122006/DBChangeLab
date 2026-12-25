@@ -20,6 +20,9 @@ x-backend-env: &backend-env
   # DEVELOPMENT key (refused when DBCL_ENVIRONMENT=production). Generate a real one with
   #   python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"
   DBCL_SECRETS_KEK: ${DBCL_SECRETS_KEK:-ZGJjaGFuZ2VsYWItaW5zZWN1cmUtZGV2LWtlay0zMmI=}  # gitleaks:allow
+  # Optional AI questions; empty leaves the provider unconfigured.
+  DBCL_ANTHROPIC_API_KEY: ${DBCL_ANTHROPIC_API_KEY:-}
+  DBCL_AI_MODEL: ${DBCL_AI_MODEL:-claude-opus-5-6}
   # Directories SQLite connections may read (inside the container). Empty disables SQLite.
   DBCL_SQLITE_ALLOWED_DIRS: ${DBCL_SQLITE_ALLOWED_DIRS:-[]}
 

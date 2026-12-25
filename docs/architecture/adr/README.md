@@ -38,3 +38,4 @@ New decisions get the next number; superseded records are kept and marked.
 | [0031](0031-deployment-risk.md) | Deployment risk assessment |
 | [0032](0032-post-deployment-verification.md) | Post-deployment verification |
 | [0033](0033-change-passport.md) | Change passport |
+| [0034](0034-assistant.md) | Evidence-grounded assistant and duration baseline |

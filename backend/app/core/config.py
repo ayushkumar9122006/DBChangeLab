@@ -97,6 +97,10 @@ class Settings(BaseSettings):
         15, ge=1, le=3600, description="First retry delay; doubles per attempt."
     )
     snapshot_rate_per_hour: int = Field(60, ge=1)
+    # Optional AI provider (ADR 0010, 0034). Without a key the assistant uses rules only.
+    anthropic_api_key: SecretStr | None = None
+    ai_model: str = "claude-opus-5-6"
+    assistant_rate_per_hour: int = Field(20, ge=1)
     job_heartbeat_interval_s: float = Field(2.0, gt=0, le=60)
     job_stale_after_s: int = Field(
         120, ge=10, description="A running job without heartbeat for this long may be resumed."

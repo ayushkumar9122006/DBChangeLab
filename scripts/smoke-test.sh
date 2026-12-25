@@ -220,6 +220,11 @@ body = json.load(sys.stdin)
 data = json.dumps(body["document"], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 assert hashlib.sha256(data.encode()).hexdigest() == body["sha256"], "passport hash"
 ' || fail "passport export"
+echo "assistant: an explanation cites evidence without any model"
+explanation="$(post "$PROJECT_URL/assistant/explain" \
+  "{\"analysis_id\":\"$(printf '%s' "$assessment" | json '["analysis_id"]')\",\"topic\":\"risk\"}")"
+[ "$(printf '%s' "$explanation" | json '["provenance"]["source"]')" = "rules" ] || fail "assistant: $explanation"
+[ -n "$(printf '%s' "$explanation" | json '["statements"][0]["evidence"][0]')" ] || fail "assistant: $explanation"
 for format in md html; do
   curl -fsS -b "$JAR" "$PROJECT_URL/passports/$passport/export/$format" >/dev/null || fail "passport $format"
 done

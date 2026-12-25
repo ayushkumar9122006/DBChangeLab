@@ -636,6 +636,66 @@
         "title": "AnalysisSummaryOut",
         "type": "object"
       },
+      "AnswerOut": {
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/CitedEvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceOut"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerStatementOut"
+            },
+            "title": "Statements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "statements",
+          "evidence",
+          "provenance"
+        ],
+        "title": "AnswerOut",
+        "type": "object"
+      },
+      "AnswerStatementOut": {
+        "properties": {
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "fact",
+              "inference",
+              "recommendation",
+              "unsupported"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "evidence"
+        ],
+        "title": "AnswerStatementOut",
+        "type": "object"
+      },
       "ApplicationIn": {
         "additionalProperties": false,
         "description": "One repository (deployed on its own schedule) and the scans that stand for its\nversions.",
@@ -1001,6 +1061,72 @@
           "created_at"
         ],
         "title": "AssessmentSummaryOut",
+        "type": "object"
+      },
+      "AssistantQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis_id": {
+            "format": "uuid",
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "analysis_id",
+          "question"
+        ],
+        "title": "AssistantQuestion",
+        "type": "object"
+      },
+      "AssistantSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "AssistantSettings",
+        "type": "object"
+      },
+      "AssistantStatusOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider_configured": {
+            "title": "Provider Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider_configured",
+          "enabled",
+          "model"
+        ],
+        "title": "AssistantStatusOut",
         "type": "object"
       },
       "AttributeChangeOut": {
@@ -1624,6 +1750,35 @@
         "title": "ChainOut",
         "type": "object"
       },
+      "ChangeQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis_id": {
+            "format": "uuid",
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "topic": {
+            "enum": [
+              "affects",
+              "depends",
+              "risk",
+              "compatibility",
+              "evidence",
+              "before_deploy",
+              "slower"
+            ],
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "analysis_id",
+          "topic"
+        ],
+        "title": "ChangeQuestion",
+        "type": "object"
+      },
       "CheckOut": {
         "properties": {
           "name": {
@@ -1650,6 +1805,34 @@
           "reason"
         ],
         "title": "CheckOut",
+        "type": "object"
+      },
+      "CitedEvidenceOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "section",
+          "text",
+          "link"
+        ],
+        "title": "CitedEvidenceOut",
         "type": "object"
       },
       "Compare": {
@@ -2698,6 +2881,107 @@
           "by_kind"
         ],
         "title": "DiffSummaryOut",
+        "type": "object"
+      },
+      "DurationModelOut": {
+        "properties": {
+          "corrected_error_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected Error Factor"
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction"
+          },
+          "error_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Factor"
+          },
+          "first_deployed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Deployed At"
+          },
+          "last_deployed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Deployed At"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "minimum_samples": {
+            "title": "Minimum Samples",
+            "type": "integer"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "verification_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Verification Ids",
+            "type": "array"
+          },
+          "within_range": {
+            "title": "Within Range",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "status",
+          "samples",
+          "within_range",
+          "error_factor",
+          "corrected_error_factor",
+          "correction",
+          "minimum_samples",
+          "verification_ids",
+          "first_deployed_at",
+          "last_deployed_at"
+        ],
+        "title": "DurationModelOut",
         "type": "object"
       },
       "EdgeDetailOut": {
@@ -5912,6 +6196,8 @@
           "verification.read",
           "passport.read",
           "passport.create",
+          "assistant.use",
+          "assistant.ask",
           "verification.manage",
           "experiment.run"
         ],
@@ -6235,6 +6521,58 @@
           }
         },
         "title": "ProjectUpdate",
+        "type": "object"
+      },
+      "ProvenanceOut": {
+        "properties": {
+          "evidence_items": {
+            "title": "Evidence Items",
+            "type": "integer"
+          },
+          "evidence_omitted": {
+            "title": "Evidence Omitted",
+            "type": "integer"
+          },
+          "evidence_sha256": {
+            "title": "Evidence Sha256",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "model",
+          "prompt_version",
+          "evidence_sha256",
+          "evidence_items",
+          "evidence_omitted"
+        ],
+        "title": "ProvenanceOut",
         "type": "object"
       },
       "QueriesOut": {
@@ -10261,6 +10599,101 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/assistant": {
+      "get": {
+        "operationId": "assistant_status_api_v1_organizations__org_id__assistant_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assistant Status",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "patch": {
+        "description": "Lets this organization's evidence be sent to the model provider, or stops it.",
+        "operationId": "update_assistant_api_v1_organizations__org_id__assistant_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Assistant",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/audit-events": {
       "get": {
         "description": "Newest first.",
@@ -11384,6 +11817,134 @@
         "summary": "Update Project",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/assistant/ask": {
+      "post": {
+        "description": "Sends the question and the change's evidence to the configured model.",
+        "operationId": "ask_api_v1_organizations__org_id__projects__project_id__assistant_ask_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/assistant/explain": {
+      "post": {
+        "description": "Built from stored evidence by rules. Nothing leaves the server.",
+        "operationId": "explain_change_api_v1_organizations__org_id__projects__project_id__assistant_explain_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Explain Change",
+        "tags": [
+          "assistant"
         ]
       }
     },
@@ -13010,6 +13571,70 @@
         "summary": "Add Version",
         "tags": [
           "contracts"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/duration-model": {
+      "get": {
+        "description": "How good duration estimates have been here. Nothing applies the correction.",
+        "operationId": "duration_model_api_v1_organizations__org_id__projects__project_id__duration_model_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurationModelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Duration Model",
+        "tags": [
+          "assistant"
         ]
       }
     },
