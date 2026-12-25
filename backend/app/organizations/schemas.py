@@ -19,7 +19,10 @@ class OrganizationCreate(BaseModel):
 
 
 class OrganizationUpdate(BaseModel):
-    name: Name
+    name: Name | None = None
+    require_mfa: bool | None = Field(
+        None, description="Shut out members who have not turned on two-factor authentication."
+    )
 
 
 class OrganizationOut(BaseModel):
@@ -29,6 +32,7 @@ class OrganizationOut(BaseModel):
     name: str
     slug: str
     created_at: datetime
+    require_mfa: bool
 
 
 class MyOrganizationOut(OrganizationOut):
@@ -57,3 +61,34 @@ class MemberOut(BaseModel):
     display_name: str
     role: Role
     created_at: datetime
+
+
+class InvitationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    email: str
+    role: Role
+    created_at: datetime
+    expires_at: datetime
+
+
+class InvitationCreated(InvitationOut):
+    link: str | None = Field(
+        None, description="Only when the server cannot send email: pass it on yourself. Shown once."
+    )
+
+
+class InvitationToken(BaseModel):
+    token: str = Field(min_length=40, max_length=200)
+
+
+class InvitationAccepted(BaseModel):
+    org_id: uuid.UUID
+
+
+class InvitationPreview(BaseModel):
+    organization: str
+    email: str
+    role: Role
+    has_account: bool

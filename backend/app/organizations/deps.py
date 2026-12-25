@@ -15,7 +15,7 @@ from app.auth.deps import CurrentPrincipal, Principal, current_principal
 from app.auth.permissions import Permission, Role, has_permission
 from app.core.db import set_tenant_context
 from app.core.deps import DatabaseDep, DbSession, RequestMetaDep, SettingsDep
-from app.core.errors import NotFound, PermissionDenied
+from app.core.errors import MfaSetupRequired, NotFound, PermissionDenied
 from app.organizations.models import Membership, Organization
 
 
@@ -45,6 +45,11 @@ async def org_context(org_id: uuid.UUID, principal: CurrentPrincipal, db: DbSess
     if row is None:
         raise NotFound("Organization not found.")
     organization, role = row
+    if organization.require_mfa and principal.user.totp_enabled_at is None:
+        raise MfaSetupRequired(
+            "This organization requires two-factor authentication. "
+            "Turn it on in your account settings."
+        )
     return OrgContext(principal=principal, organization=organization, role=Role(role))
 
 

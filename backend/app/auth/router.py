@@ -1,16 +1,31 @@
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Request, Response, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.service import Outcome, record, record_detached
 from app.auth import service
 from app.auth.account_router import check_login_code
 from app.auth.deps import CurrentPrincipal
+from app.auth.models import User
+from app.auth.permissions import Role
 from app.auth.schemas import LoginRequest, RegisterRequest, UserOut
 from app.core.config import Settings
-from app.core.deps import DatabaseDep, DbSession, RateLimiterDep, RequestMetaDep, SettingsDep
+from app.core.deps import (
+    DatabaseDep,
+    DbSession,
+    RateLimiterDep,
+    RequestMeta,
+    RequestMetaDep,
+    SettingsDep,
+)
 from app.core.errors import InvalidCredentials, MfaRequired, PermissionDenied
 from app.core.security import hash_token
+from app.organizations import invitations
+from app.organizations.schemas import InvitationAccepted, InvitationPreview, InvitationToken
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -54,6 +69,21 @@ def _clear_session_cookies(response: Response, settings: Settings) -> None:
         )
 
 
+async def _join(db: AsyncSession, meta: RequestMeta, token: str, user: User) -> uuid.UUID:
+    invitation, org = await invitations.accept(db, token, user)
+    await record(
+        db,
+        "invitation.accept",
+        meta=meta,
+        org_id=org.id,
+        actor_user_id=user.id,
+        resource_type="invitation",
+        resource_id=invitation.id,
+        details={"role": invitation.role},
+    )
+    return org.id
+
+
 @router.post("/register", status_code=status.HTTP_201_CREATED, response_model=UserOut)
 async def register(
     body: RegisterRequest,
@@ -64,7 +94,13 @@ async def register(
     meta: RequestMetaDep,
 ) -> UserOut:
     await limiter.hit(f"register:ip:{meta.ip_address}", settings.register_rate_limit_per_hour, 3600)
-    if not settings.registration_enabled:
+    if body.invitation is not None:
+        invitation, _ = await invitations.find(db, body.invitation)
+        if invitation.email != body.email:
+            raise PermissionDenied("This invitation was sent to another email address.")
+    if not settings.registration_enabled and not (
+        body.invitation and settings.invitation_registration_enabled
+    ):
         raise PermissionDenied("Registration is closed; ask an administrator for an account.")
     user = await service.register_user(
         db, email=body.email, password=body.password, display_name=body.display_name
@@ -78,6 +114,8 @@ async def register(
         resource_type="user",
         resource_id=user.id,
     )
+    if body.invitation is not None:
+        await _join(db, meta, body.invitation, user)
     _set_session_cookies(response, settings, issued)
     return UserOut.model_validate(user)
 
@@ -173,3 +211,32 @@ async def logout_all(
 @router.get("/me", response_model=UserOut)
 async def me(principal: CurrentPrincipal) -> UserOut:
     return UserOut.model_validate(principal.user)
+
+
+@router.post("/invitations/preview", response_model=InvitationPreview)
+async def invitation_preview(
+    body: InvitationToken, db: DbSession, limiter: RateLimiterDep, meta: RequestMetaDep
+) -> InvitationPreview:
+    """What an invitation link is for. The secret link is the authorization."""
+    await limiter.hit(f"invitation:ip:{meta.ip_address}", 60, 3600)
+    invitation, org = await invitations.find(db, body.token)
+    account = await db.scalar(select(User.id).where(User.email == invitation.email))
+    return InvitationPreview(
+        organization=org.name,
+        email=invitation.email,
+        role=Role(invitation.role),
+        has_account=account is not None,
+    )
+
+
+@router.post("/invitations/accept", response_model=InvitationAccepted)
+async def invitation_accept(
+    body: InvitationToken,
+    principal: CurrentPrincipal,
+    db: DbSession,
+    limiter: RateLimiterDep,
+    meta: RequestMetaDep,
+) -> InvitationAccepted:
+    """Join with the signed-in account, which must have the invited email address."""
+    await limiter.hit(f"invitation:ip:{meta.ip_address}", 60, 3600)
+    return InvitationAccepted(org_id=await _join(db, meta, body.token, principal.user))

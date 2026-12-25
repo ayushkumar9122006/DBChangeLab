@@ -165,6 +165,18 @@ x-redis: &redis
     interval: 2s
     retries: 30
 
+x-yugabyte: &yugabyte
+  entrypoint: ["bash", "-c", "mkdir -p /tmp/certs && cp /certs/ca.pem /tmp/certs/ca.crt && cp /certs/server.pem /tmp/certs/node.server.crt && cp /certs/server.key /tmp/certs/node.server.key && chmod 600 /tmp/certs/*.key && exec bin/yugabyted start --background=false --base_dir=/tmp/yb --callhome=false --tserver_flags=use_client_to_server_encryption=true,certs_for_client_dir=/tmp/certs,cert_node_filename=server,ysql_enable_auth=true"]
+  volumes:
+    - ./init/yugabyte:/init:ro
+    - ./.certs:/certs:ro
+  healthcheck:
+    # Seeds the fixture once the node answers.
+    test: ["CMD-SHELL", "export PGPASSWORD=yugabyte PGSSLMODE=require; bin/ysqlsh -h $$(hostname) -d conformance -c 'select 1 from app.customers limit 1' || (bin/ysqlsh -h $$(hostname) -c 'create database conformance'; bin/ysqlsh -h $$(hostname) -d conformance -f /init/01-init.sql)"]
+    interval: 5s
+    timeout: 60s
+    retries: 60
+
 services:
   postgres13:
     image: postgres:13-alpine
@@ -287,7 +299,58 @@ services:
     image: redis:7.2-alpine
     <<: *redis
     ports: ["127.0.0.1:63072:6379", "127.0.0.1:63073:6380"]
+  valkey81:
+    image: valkey/valkey:8.1-alpine
+    <<: *redis
+    ports: ["127.0.0.1:63081:6379", "127.0.0.1:63082:6380"]
   redis74:
     image: redis:7.4-alpine
     <<: *redis
     ports: ["127.0.0.1:63074:6379", "127.0.0.1:63075:6380"]
+  timescale217:
+    image: timescale/timescaledb:2.17.2-pg16
+    environment:
+      POSTGRES_PASSWORD: admin-test-password  # gitleaks:allow
+      POSTGRES_DB: conformance
+    volumes:
+      - ./init/timescale:/seed:ro
+      - ./.certs:/certs:ro
+    entrypoint: ["sh", "-c", "cp /seed/*.sql /docker-entrypoint-initdb.d/ && install -o postgres -m 600 /certs/server.key /tmp/server.key && install -o postgres -m 644 /certs/server.pem /tmp/server.pem && exec docker-entrypoint.sh postgres -c shared_preload_libraries=timescaledb -c timescaledb.telemetry_level=off -c ssl=on -c ssl_cert_file=/tmp/server.pem -c ssl_key_file=/tmp/server.key"]
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U postgres -h 127.0.0.1 -d conformance -c 'select 1 from app.customers limit 1'"]
+      interval: 2s
+      retries: 60
+    ports: ["127.0.0.1:55517:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+  yugabyte2024:
+    image: yugabytedb/yugabyte:2024.2.0.0-b145
+    <<: *yugabyte
+    ports: ["127.0.0.1:55424:5433"]
+  yugabyte2025:
+    image: yugabytedb/yugabyte:2025.1.0.0-b168
+    <<: *yugabyte
+    ports: ["127.0.0.1:55425:5433"]
+  tidb85:
+    image: pingcap/tidb:v8.5.0
+    entrypoint: ["sh", "-c", "printf '[security]\\nssl-ca=\"/certs/ca.pem\"\\nssl-cert=\"/certs/server.pem\"\\nssl-key=\"/certs/server.key\"\\n' > /tmp/tidb.toml && exec /tidb-server --store=unistore --path=/tmp/tidb --config=/tmp/tidb.toml"]
+    volumes:
+      - ./.certs:/certs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:10080/status || wget -qO- http://127.0.0.1:10080/status"]
+      interval: 3s
+      retries: 60
+    ports: ["127.0.0.1:34085:4000"]
+  couchdb34:
+    image: couchdb:3.4
+    entrypoint: ["sh", "-c", "cp /seed/tls.ini /opt/couchdb/etc/default.d/ && install -o couchdb -m 600 /certs/server.key /tmp/server.key && exec tini -- /docker-entrypoint.sh /opt/couchdb/bin/couchdb"]
+    environment:
+      COUCHDB_USER: admin
+      COUCHDB_PASSWORD: admin-test-password  # gitleaks:allow
+    volumes:
+      - ./init/couchdb:/seed:ro
+      - ./.certs:/certs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:5984/_up"]
+      interval: 3s
+      retries: 60
+    ports: ["127.0.0.1:35984:5984", "127.0.0.1:35985:6984"]

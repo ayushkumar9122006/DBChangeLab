@@ -236,6 +236,67 @@
         "25.2"
       ]
     },
+    "couchdb": {
+      "capabilities": {
+        "adapter.registration": [
+          "3.4"
+        ],
+        "capabilities.effective": [
+          "3.4"
+        ],
+        "connection.basic": [
+          "3.4"
+        ],
+        "connection.read_only_guard": [
+          "3.4"
+        ],
+        "connection.read_only_session": [
+          "3.4"
+        ],
+        "connection.timeouts": [
+          "3.4"
+        ],
+        "connection.tls": [
+          "3.4"
+        ],
+        "engine.transactional_ddl": [
+          "3.4"
+        ],
+        "engine.transactions": [
+          "3.4"
+        ],
+        "metadata.discovery": [
+          "3.4"
+        ],
+        "metadata.sampling": [
+          "3.4"
+        ],
+        "permissions.probe": [
+          "3.4"
+        ],
+        "query.read": [
+          "3.4"
+        ],
+        "schema.diff": [
+          "3.4"
+        ],
+        "schema.fingerprint": [
+          "3.4"
+        ],
+        "schema.snapshot": [
+          "3.4"
+        ],
+        "server.health": [
+          "3.4"
+        ],
+        "server.version": [
+          "3.4"
+        ]
+      },
+      "versions": [
+        "3.4"
+      ]
+    },
     "duckdb": {
       "capabilities": {
         "adapter.registration": [
@@ -1190,8 +1251,278 @@
       "versions": [
         "3.55.0"
       ]
+    },
+    "tidb": {
+      "capabilities": {
+        "adapter.registration": [
+          "8.5"
+        ],
+        "capabilities.effective": [
+          "8.5"
+        ],
+        "connection.basic": [
+          "8.5"
+        ],
+        "connection.read_only_guard": [
+          "8.5"
+        ],
+        "connection.read_only_session": [
+          "8.5"
+        ],
+        "connection.timeouts": [
+          "8.5"
+        ],
+        "connection.tls": [
+          "8.5"
+        ],
+        "contracts.execute": [
+          "8.5"
+        ],
+        "engine.transactional_ddl": [
+          "8.5"
+        ],
+        "engine.transactions": [
+          "8.5"
+        ],
+        "metadata.discovery": [
+          "8.5"
+        ],
+        "permissions.probe": [
+          "8.5"
+        ],
+        "query.read": [
+          "8.5"
+        ],
+        "schema.diff": [
+          "8.5"
+        ],
+        "schema.fingerprint": [
+          "8.5"
+        ],
+        "schema.snapshot": [
+          "8.5"
+        ],
+        "server.health": [
+          "8.5"
+        ],
+        "server.version": [
+          "8.5"
+        ]
+      },
+      "versions": [
+        "8.5"
+      ]
+    },
+    "timescaledb": {
+      "capabilities": {
+        "adapter.registration": [
+          "2.17"
+        ],
+        "capabilities.effective": [
+          "2.17"
+        ],
+        "connection.basic": [
+          "2.17"
+        ],
+        "connection.read_only_guard": [
+          "2.17"
+        ],
+        "connection.read_only_session": [
+          "2.17"
+        ],
+        "connection.timeouts": [
+          "2.17"
+        ],
+        "connection.tls": [
+          "2.17"
+        ],
+        "contracts.execute": [
+          "2.17"
+        ],
+        "engine.transactional_ddl": [
+          "2.17"
+        ],
+        "engine.transactions": [
+          "2.17"
+        ],
+        "metadata.discovery": [
+          "2.17"
+        ],
+        "permissions.probe": [
+          "2.17"
+        ],
+        "plan.explain": [
+          "2.17"
+        ],
+        "query.read": [
+          "2.17"
+        ],
+        "schema.diff": [
+          "2.17"
+        ],
+        "schema.fingerprint": [
+          "2.17"
+        ],
+        "schema.snapshot": [
+          "2.17"
+        ],
+        "server.health": [
+          "2.17"
+        ],
+        "server.version": [
+          "2.17"
+        ]
+      },
+      "versions": [
+        "2.17"
+      ]
+    },
+    "valkey": {
+      "capabilities": {
+        "adapter.registration": [
+          "8.1"
+        ],
+        "capabilities.effective": [
+          "8.1"
+        ],
+        "connection.basic": [
+          "8.1"
+        ],
+        "connection.read_only_guard": [
+          "8.1"
+        ],
+        "connection.read_only_session": [
+          "8.1"
+        ],
+        "connection.timeouts": [
+          "8.1"
+        ],
+        "connection.tls": [
+          "8.1"
+        ],
+        "engine.transactional_ddl": [
+          "8.1"
+        ],
+        "engine.transactions": [
+          "8.1"
+        ],
+        "metadata.discovery": [
+          "8.1"
+        ],
+        "metadata.sampling": [
+          "8.1"
+        ],
+        "permissions.probe": [
+          "8.1"
+        ],
+        "query.read": [
+          "8.1"
+        ],
+        "schema.diff": [
+          "8.1"
+        ],
+        "schema.fingerprint": [
+          "8.1"
+        ],
+        "schema.snapshot": [
+          "8.1"
+        ],
+        "server.health": [
+          "8.1"
+        ],
+        "server.version": [
+          "8.1"
+        ]
+      },
+      "versions": [
+        "8.1"
+      ]
+    },
+    "yugabytedb": {
+      "capabilities": {
+        "adapter.registration": [
+          "2024.2",
+          "2025.1"
+        ],
+        "capabilities.effective": [
+          "2024.2",
+          "2025.1"
+        ],
+        "connection.basic": [
+          "2024.2",
+          "2025.1"
+        ],
+        "connection.read_only_guard": [
+          "2024.2",
+          "2025.1"
+        ],
+        "connection.read_only_session": [
+          "2024.2",
+          "2025.1"
+        ],
+        "connection.timeouts": [
+          "2024.2",
+          "2025.1"
+        ],
+        "connection.tls": [
+          "2024.2",
+          "2025.1"
+        ],
+        "contracts.execute": [
+          "2024.2",
+          "2025.1"
+        ],
+        "engine.transactional_ddl": [
+          "2024.2",
+          "2025.1"
+        ],
+        "engine.transactions": [
+          "2024.2",
+          "2025.1"
+        ],
+        "metadata.discovery": [
+          "2024.2",
+          "2025.1"
+        ],
+        "permissions.probe": [
+          "2024.2",
+          "2025.1"
+        ],
+        "plan.explain": [
+          "2024.2",
+          "2025.1"
+        ],
+        "query.read": [
+          "2024.2",
+          "2025.1"
+        ],
+        "schema.diff": [
+          "2024.2",
+          "2025.1"
+        ],
+        "schema.fingerprint": [
+          "2024.2",
+          "2025.1"
+        ],
+        "schema.snapshot": [
+          "2024.2",
+          "2025.1"
+        ],
+        "server.health": [
+          "2024.2",
+          "2025.1"
+        ],
+        "server.version": [
+          "2024.2",
+          "2025.1"
+        ]
+      },
+      "versions": [
+        "2024.2",
+        "2025.1"
+      ]
     }
   },
-  "generated_at": "2026-12-25T13:17:11+00:00",
+  "generated_at": "2026-12-25T16:13:02+00:00",
   "sdk_version": "1.1"
 }

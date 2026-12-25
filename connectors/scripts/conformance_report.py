@@ -31,6 +31,7 @@ FAMILY = {
     "search": "Search",
     "graph": "Graph",
     "wide_column": "Wide-column",
+    "time_series": "Time-series",
 }
 NOT_IMPLEMENTED = """| Microsoft SQL Server | Relational | Testing it means accepting Microsoft's licence |
 | Snowflake, Google BigQuery | Analytical | Testing needs paid cloud accounts |

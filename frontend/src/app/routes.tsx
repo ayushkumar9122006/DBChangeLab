@@ -9,6 +9,7 @@ import { RiskPage } from "../features/risk/RiskPage";
 import { AssistantPage } from "../features/assistant/AssistantPage";
 import { PassportPage } from "../features/passports/PassportPage";
 import { VerificationPage } from "../features/verification/VerificationPage";
+import { InvitationPage } from "../features/auth/InvitationPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "../features/auth/ResetPasswordPages";
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
   { path: "/register", element: <RegisterPage /> },
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
   { path: "/reset-password", element: <ResetPasswordPage /> },
+  { path: "/invitation", element: <InvitationPage /> },
   {
     element: <RequireAuth />,
     children: [

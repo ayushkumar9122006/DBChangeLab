@@ -46,8 +46,18 @@ jobs:
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1 -proot" --health-interval 5s
           --health-timeout 3s --health-retries 40
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: rules
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s
+          --health-timeout 3s --health-retries 40
     env:
       DBCL_TEST_MYSQL_URL: mysql://root:root@127.0.0.1:3306/rules
+      DBCL_TEST_MARIADB_URL: mysql://root:root@127.0.0.1:3307/rules
       DBCL_DATABASE_URL: postgresql+asyncpg://dbchangelab:dbchangelab@localhost:5432/dbchangelab
       DBCL_TEST_DATABASE_URL: postgresql+asyncpg://dbchangelab:dbchangelab@localhost:5432/dbchangelab_test
       DBCL_TEST_REDIS_URL: redis://localhost:6379/15
@@ -160,6 +170,9 @@ jobs:
           - group: operational
             targets: postgresql,mysql,mariadb,cockroachdb,mongodb,redis,sqlite,duckdb
             services: postgres13 postgres14 postgres15 postgres16 postgres17 mysql80 mysql84 mariadb1011 mariadb114 cockroach243 cockroach252 mongo6 mongo7 mongo8 redis62 redis72 redis74
+          - group: distributed, time-series and key-value
+            targets: valkey,couchdb,tidb,yugabytedb,timescaledb
+            services: valkey81 couchdb34 tidb85 yugabyte2024 yugabyte2025 timescale217
           - group: analytical, search, graph and wide-column
             targets: clickhouse,elasticsearch,opensearch,neo4j,cassandra,scylladb
             services: clickhouse248 clickhouse258 elasticsearch817 elasticsearch91 opensearch219 opensearch30 neo4j526 neo4j2025 cassandra41 cassandra50 scylla20251

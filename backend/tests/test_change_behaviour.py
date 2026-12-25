@@ -1,8 +1,9 @@
 """The lock, rewrite, algorithm and failure rules of ``app.changes.behaviour`` compared with
 what real servers do with the same statements.
 
-PostgreSQL is the test server. MySQL runs when ``DBCL_TEST_MYSQL_URL`` is set (CI sets it;
-without it those cases are skipped, not passed). SQLite is the interpreter's library.
+PostgreSQL is the test server. MySQL and MariaDB run when ``DBCL_TEST_MYSQL_URL`` and
+``DBCL_TEST_MARIADB_URL`` are set (CI sets them; without them those cases are skipped,
+not passed). SQLite is the interpreter's library.
 
 PostgreSQL: each statement runs in a transaction that is rolled back; the strongest lock on
 the table is read from ``pg_locks``, a rewrite shows as a new relfilenode, and a scan of the
@@ -29,6 +30,7 @@ from app.changes.types import parse_type
 from tests.conftest import TEST_DB_URL
 
 MYSQL_URL = os.environ.get("DBCL_TEST_MYSQL_URL")
+MARIADB_URL = os.environ.get("DBCL_TEST_MARIADB_URL")
 STRENGTH = [
     "AccessShareLock", "RowShareLock", "RowExclusiveLock", "ShareUpdateExclusiveLock",
     "ShareLock", "ShareRowExclusiveLock", "ExclusiveLock", "AccessExclusiveLock",
@@ -152,9 +154,11 @@ MYSQL_SETUP = [
     "DROP TABLE IF EXISTS t, parent",
     "CREATE TABLE parent (id int PRIMARY KEY)",
     "CREATE TABLE t (id int NOT NULL, ref int, name varchar(20), note varchar(100), "
-    "code int NOT NULL DEFAULT 0, KEY t_note (note)) DEFAULT CHARSET=utf8mb4",
+    "code int NOT NULL DEFAULT 0, short varchar(40), parent int, KEY t_note (note), "
+    "CONSTRAINT t_short_parent FOREIGN KEY (parent) REFERENCES parent (id)) "
+    "DEFAULT CHARSET=utf8mb4",
     "INSERT INTO parent VALUES (1), (2)",
-    "INSERT INTO t VALUES (1, 1, 'a', 'x', 1), (2, 2, 'b', 'y', 2)",
+    "INSERT INTO t VALUES (1, 1, 'a', 'x', 1, 's', 1), (2, 2, 'b', 'y', 2, 's', 2)",
 ]
 MYSQL_CASES = [
     ("ALTER TABLE t ADD COLUMN c int", None, None),
@@ -177,11 +181,52 @@ MYSQL_CASES = [
 ]
 
 
+# Cases where MariaDB has a rule of its own.
+MARIADB_CASES = [
+    *MYSQL_CASES,
+    ("ALTER TABLE t ADD COLUMN c varchar(36) DEFAULT uuid()", None, None),
+    ("ALTER TABLE t ADD COLUMN c int UNIQUE", None, None),
+    ("ALTER TABLE t ADD COLUMN c int AUTO_INCREMENT PRIMARY KEY", None, None),
+    ("ALTER TABLE t MODIFY short varchar(100)", "varchar(40)", True),
+    ("ALTER TABLE t MODIFY short varchar(60)", "varchar(40)", True),
+    ("ALTER TABLE t MODIFY note varchar(200)", "varchar(100)", True),
+    ("ALTER TABLE t MODIFY ref int(11)", "int(11)", True),
+    ("ALTER TABLE t DROP FOREIGN KEY t_short_parent", None, None),
+    ("ALTER TABLE t ENGINE=InnoDB", None, None),
+]
+
+
+def test_mariadb_keyed_column_is_not_dropped_instantly(
+    mariadb: pymysql.connections.Connection[Any],
+) -> None:
+    how = behaviour(one_op("ALTER TABLE t DROP COLUMN note"), Context("mariadb", ()))
+    assert how is not None and "NOCOPY" in (how.note or "")
+    assert not _accepts(mariadb, "ALTER TABLE t DROP COLUMN note, ALGORITHM=INSTANT")
+    assert _accepts(mariadb, "ALTER TABLE t DROP COLUMN note, ALGORITHM=NOCOPY")
+
+
+def test_mariadb_fills_a_required_column(mariadb: pymysql.connections.Connection[Any]) -> None:
+    _rebuild(mariadb)
+    with mariadb.cursor() as cur:
+        cur.execute("ALTER TABLE t ADD COLUMN c int NOT NULL")
+        cur.execute("SELECT DISTINCT c FROM t")
+        assert cur.fetchall() == ((0,),)
+
+
 @pytest.fixture
 def mysql() -> Iterator[pymysql.connections.Connection[Any]]:
-    if not MYSQL_URL:
-        pytest.skip("DBCL_TEST_MYSQL_URL is not set")
-    url = make_url(MYSQL_URL)
+    yield from _connect(MYSQL_URL, "DBCL_TEST_MYSQL_URL")
+
+
+@pytest.fixture
+def mariadb() -> Iterator[pymysql.connections.Connection[Any]]:
+    yield from _connect(MARIADB_URL, "DBCL_TEST_MARIADB_URL")
+
+
+def _connect(address: str | None, setting: str) -> Iterator[pymysql.connections.Connection[Any]]:
+    if not address:
+        pytest.skip(f"{setting} is not set")
+    url = make_url(address)
     conn = pymysql.connect(
         host=url.host, port=url.port or 3306, user=url.username, password=url.password or "",
         database=url.database, autocommit=True,
@@ -220,19 +265,44 @@ def test_mysql_algorithms_and_concurrent_writes(
     old_type: str | None,
     nullable: bool | None,
 ) -> None:
-    version = parse_version(mysql.get_server_info())
+    _check_online_ddl(mysql, "mysql", sql, old_type, nullable)
+
+
+@pytest.mark.parametrize(
+    ("sql", "old_type", "nullable"), MARIADB_CASES, ids=[c[0] for c in MARIADB_CASES]
+)
+def test_mariadb_algorithms_and_concurrent_writes(
+    mariadb: pymysql.connections.Connection[Any],
+    sql: str,
+    old_type: str | None,
+    nullable: bool | None,
+) -> None:
+    _check_online_ddl(mariadb, "mariadb", sql, old_type, nullable)
+
+
+def _check_online_ddl(
+    mysql: pymysql.connections.Connection[Any],
+    engine: str,
+    sql: str,
+    old_type: str | None,
+    nullable: bool | None,
+) -> None:
+    with mysql.cursor() as cur:
+        cur.execute("SELECT version()")
+        version = parse_version(str((cur.fetchone() or ("",))[0]))
     how: Behaviour | None = behaviour(
         one_op(sql),
-        Context("mysql", version, old_type=parse_type(old_type), old_nullable=nullable),
+        Context(engine, version, old_type=parse_type(old_type), old_nullable=nullable),
     )
     assert how is not None and how.algorithm
     assert _accepts(mysql, f"{sql}, ALGORITHM={how.algorithm}"), f"{sql}: {how}"
-    cheaper = {"COPY": "INPLACE", "INPLACE": "INSTANT"}.get(how.algorithm)
+    order = ["INSTANT", *(["NOCOPY"] if engine == "mariadb" else []), "INPLACE", "COPY"]
+    cheaper = dict(zip(order[1:], order, strict=False)).get(how.algorithm)
     # MySQL accepts some metadata-only changes under INSTANT that it also does in place;
     # what matters is that nothing claimed INPLACE or COPY could have been instant.
     if cheaper:
         assert not _accepts(mysql, f"{sql}, ALGORITHM={cheaper}"), f"{sql}: {cheaper} works too"
-    if how.algorithm != "INSTANT":  # INSTANT takes no LOCK clause
+    if how.algorithm != "INSTANT":  # MySQL takes no LOCK clause with INSTANT
         allows_writes = _accepts(mysql, f"{sql}, ALGORITHM={how.algorithm}, LOCK=NONE")
         assert allows_writes is not how.blocks_writes, f"{sql}: {how}"
 

@@ -10,7 +10,7 @@ from pydantic import TypeAdapter
 
 from dbchangelab_connectors.sdk.adapter import Session
 from dbchangelab_connectors.sdk.contracts import Rule
-from tests.conformance.targets import SEEDED_ROWS, Target
+from tests.conformance.targets import SEEDED_ROWS, Target, customers_table
 
 pytestmark = pytest.mark.conformance
 
@@ -32,7 +32,7 @@ def test_every_rule_type_runs(target: Target, ro_session: Session) -> None:
     check = getattr(ro_session, "check_contract", None)
     if check is None:
         pytest.skip("this engine does not execute data contracts")
-    table = "app.customers" if target.adapter_id == "postgresql" else "customers"
+    table = customers_table(target)
     results = {}
     for spec in RULES:
         rule = RULE.validate_python({k: table if v == "{table}" else v for k, v in spec.items()})

@@ -4,8 +4,18 @@ import { z } from "zod";
 import { Button, Card, ErrorBanner, Field, Input, Spinner } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
 import { useMe } from "../auth/hooks";
-import { useCan, useOrganization, useOrgId } from "../organizations/hooks";
-import { ROLES, useAddMember, useChangeRole, useMembers, useRemoveMember, type Role } from "./hooks";
+import { useCan, useOrganization, useOrgId, useUpdateOrganization } from "../organizations/hooks";
+import {
+  ROLES,
+  useAddMember,
+  useChangeRole,
+  useInvitations,
+  useInvite,
+  useMembers,
+  useRemoveMember,
+  useRevokeInvitation,
+  type Role,
+} from "./hooks";
 
 const schema = z.object({
   email: z.email("Enter a valid email address."),
@@ -14,20 +24,27 @@ const schema = z.object({
 
 function AddMemberForm({ orgId, assignable }: { orgId: string; assignable: Role[] }) {
   const add = useAddMember(orgId);
+  const invite = useInvite(orgId);
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { role: "viewer" },
   });
-  const onSubmit = form.handleSubmit(async (values) => {
-    await add.mutateAsync(values).then(() => form.reset({ email: "", role: "viewer" })).catch(() => {});
-  });
+  const submit = (action: typeof add | typeof invite) =>
+    form.handleSubmit(async (values) => {
+      add.reset();
+      invite.reset();
+      await action
+        .mutateAsync(values)
+        .then(() => form.reset({ email: "", role: "viewer" }))
+        .catch(() => {});
+    });
+  const error = invite.error ?? add.error;
   return (
     <Card className="mb-6 p-4">
-      <form onSubmit={onSubmit} noValidate aria-label="Add member" className="space-y-3">
-        {add.error ? <ErrorBanner message={errorMessage(add.error)} /> : null}
+      <form onSubmit={submit(invite)} noValidate aria-label="Add member" className="space-y-3">
+        {error ? <ErrorBanner message={errorMessage(error)} /> : null}
         <p className="text-sm text-slate-400">
-          Add someone who already has a DBChangeLab account. Email invitations are not implemented
-          yet.
+          Invite anyone by email, or add someone who already has an account straight away.
         </p>
         <div className="flex items-end gap-3">
           <div className="flex-1">
@@ -50,11 +67,90 @@ function AddMemberForm({ orgId, assignable }: { orgId: string; assignable: Role[
               </select>
             </Field>
           </div>
-          <Button type="submit" disabled={add.isPending}>
-            Add member
+          <Button type="submit" disabled={invite.isPending}>
+            Invite
+          </Button>
+          <Button type="button" variant="ghost" disabled={add.isPending} onClick={submit(add)}>
+            Add existing account
           </Button>
         </div>
+        {invite.data ? (
+          <div role="status" className="text-sm text-slate-300">
+            {invite.data.link ? (
+              <>
+                <p>
+                  This server cannot send email. Pass this link to {invite.data.email} yourself. It
+                  works once and is shown only now:
+                </p>
+                <code className="mt-1 block break-all text-xs text-sky-300">
+                  {invite.data.link.startsWith("/")
+                    ? window.location.origin + invite.data.link
+                    : invite.data.link}
+                </code>
+              </>
+            ) : (
+              <p>An invitation is on its way to {invite.data.email}.</p>
+            )}
+          </div>
+        ) : null}
       </form>
+    </Card>
+  );
+}
+
+function Invitations({ orgId }: { orgId: string }) {
+  const invitations = useInvitations(orgId);
+  const revoke = useRevokeInvitation(orgId);
+  const error = invitations.error ?? revoke.error;
+  if (error) return <ErrorBanner message={errorMessage(error)} />;
+  if (!invitations.data?.length) return null;
+  return (
+    <Card className="mb-6 p-4">
+      <h2 className="text-sm font-medium text-slate-200">Open invitations</h2>
+      <ul className="mt-2 divide-y divide-slate-800 text-sm">
+        {invitations.data.map((i) => (
+          <li key={i.id} className="flex items-center justify-between py-2">
+            <span>
+              {i.email} <span className="text-slate-500">as {i.role}</span>
+              <span className="block text-xs text-slate-500">
+                expires {new Date(i.expires_at).toLocaleString()}
+              </span>
+            </span>
+            <Button
+              variant="ghost"
+              aria-label={`Withdraw the invitation for ${i.email}`}
+              onClick={() => revoke.mutate(i.id)}
+            >
+              Withdraw
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function RequireTwoFactor({ orgId }: { orgId: string }) {
+  const org = useOrganization(orgId);
+  const update = useUpdateOrganization(orgId);
+  return (
+    <Card className="mb-6 p-4 text-sm">
+      {update.error ? <ErrorBanner message={errorMessage(update.error)} /> : null}
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={org.data?.require_mfa ?? false}
+          disabled={update.isPending}
+          onChange={(e) => update.mutate({ require_mfa: e.target.checked })}
+        />
+        <span>
+          Require two-factor authentication
+          <span className="block text-slate-400">
+            Members who have not turned it on cannot open this organization until they do.
+          </span>
+        </span>
+      </label>
     </Card>
   );
 }
@@ -65,6 +161,7 @@ export function MembersPage() {
   const me = useMe();
   const members = useMembers(orgId);
   const canManage = useCan(orgId, "members.manage");
+  const canUpdate = useCan(orgId, "org.update");
   const changeRole = useChangeRole(orgId);
   const remove = useRemoveMember(orgId);
   const isOwner = org.data?.role === "owner";
@@ -78,7 +175,9 @@ export function MembersPage() {
 
   return (
     <>
+      {canUpdate ? <RequireTwoFactor orgId={orgId} /> : null}
       {canManage ? <AddMemberForm orgId={orgId} assignable={assignable} /> : null}
+      {canManage ? <Invitations orgId={orgId} /> : null}
       {actionError ? <ErrorBanner message={errorMessage(actionError)} /> : null}
       <Card className="mt-2">
         <table className="w-full text-sm">

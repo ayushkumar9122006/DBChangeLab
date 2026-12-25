@@ -44,6 +44,10 @@ class PermissionDenied(AppError):
     status, code, title = 403, "permission_denied", "Permission denied"
 
 
+class MfaSetupRequired(AppError):
+    status, code, title = 403, "mfa_setup_required", "Two-factor authentication is required"
+
+
 class NotFound(AppError):
     status, code, title = 404, "not_found", "Resource not found"
 

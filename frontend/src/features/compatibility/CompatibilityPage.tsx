@@ -18,7 +18,7 @@ import {
   type Status,
 } from "./hooks";
 
-const ENGINES = ["postgresql", "mysql", "sqlite"];
+const ENGINES = ["postgresql", "mysql", "mariadb", "sqlite"];
 
 // A cell is never labelled "compatible": static analysis can only fail to find a problem.
 const STATUS: Record<Status, [string, string]> = {

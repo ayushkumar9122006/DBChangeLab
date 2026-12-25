@@ -3,15 +3,19 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Response, status
 
 from app.audit.service import record
 from app.auth.deps import CurrentPrincipal
 from app.auth.permissions import ROLE_PERMISSIONS, Permission
-from app.core.deps import DbSession, RequestMetaDep
-from app.organizations import service
+from app.core.deps import DbSession, RateLimiterDep, RequestMetaDep, SettingsDep
+from app.core.errors import BadRequest
+from app.core.mail import mail_configured, send_mail
+from app.organizations import invitations, service
 from app.organizations.deps import OrgContext, require_permission
 from app.organizations.schemas import (
+    InvitationCreated,
+    InvitationOut,
     MemberAdd,
     MemberOut,
     MemberUpdate,
@@ -73,8 +77,15 @@ async def get_organization(ctx: ReadOrg) -> MyOrganizationOut:
 async def update_organization(
     body: OrganizationUpdate, ctx: UpdateOrg, db: DbSession, meta: RequestMetaDep
 ) -> MyOrganizationOut:
-    before = ctx.organization.name
-    ctx.organization.name = body.name
+    changes: dict[str, dict[str, str | bool]] = {}
+    if body.name is not None:
+        changes["name"] = {"from": ctx.organization.name, "to": body.name}
+        ctx.organization.name = body.name
+    if body.require_mfa is not None:
+        if body.require_mfa and ctx.principal.user.totp_enabled_at is None:
+            raise BadRequest("Turn on two-factor authentication for your own account first.")
+        changes["require_mfa"] = {"from": ctx.organization.require_mfa, "to": body.require_mfa}
+        ctx.organization.require_mfa = body.require_mfa
     await db.flush()
     await db.refresh(ctx.organization)
     await record(
@@ -85,7 +96,7 @@ async def update_organization(
         actor_user_id=ctx.principal.user.id,
         resource_type="organization",
         resource_id=ctx.organization.id,
-        details={"name": {"from": before, "to": body.name}},
+        details=changes,
     )
     return _my_org(ctx)
 
@@ -161,3 +172,76 @@ async def remove_member(
         details={"user_id": str(membership.user_id)},
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{org_id}/invitations", response_model=list[InvitationOut])
+async def list_invitations(ctx: ManageMembers, db: DbSession) -> list[InvitationOut]:
+    """Invitations that can still be accepted."""
+    pending = await invitations.list_pending(db, ctx.organization.id)
+    return [InvitationOut.model_validate(i) for i in pending]
+
+
+@router.post(
+    "/{org_id}/invitations", status_code=status.HTTP_201_CREATED, response_model=InvitationCreated
+)
+async def create_invitation(
+    body: MemberAdd,
+    ctx: ManageMembers,
+    background: BackgroundTasks,
+    db: DbSession,
+    settings: SettingsDep,
+    limiter: RateLimiterDep,
+    meta: RequestMetaDep,
+) -> InvitationCreated:
+    """Invite someone, with or without an account. The link works once."""
+    await limiter.hit(f"invite:user:{ctx.principal.user.id}", 50, 3600)
+    invitation, link = await invitations.invite(
+        db,
+        settings,
+        org_id=ctx.organization.id,
+        email=body.email,
+        role=body.role,
+        actor=ctx.principal.user,
+        actor_role=ctx.role,
+    )
+    await record(
+        db,
+        "invitation.create",
+        meta=meta,
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.principal.user.id,
+        resource_type="invitation",
+        resource_id=invitation.id,
+        details={"role": body.role.value},
+    )
+    out = InvitationCreated.model_validate(invitation)
+    if mail_configured(settings):
+        # No free text from the inviter in the message: it would let anyone send any content.
+        background.add_task(
+            send_mail,
+            settings,
+            invitation.email,
+            "You are invited to DBChangeLab",
+            f"You are invited to join an organization on DBChangeLab.\n\n{link}\n\n"
+            f"The link works once, for {settings.invitation_ttl_days} days. "
+            "If you do not expect it, ignore this message.\n",
+        )
+    else:
+        out.link = link
+    return out
+
+
+@router.delete("/{org_id}/invitations/{invitation_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_invitation(
+    invitation_id: uuid.UUID, ctx: ManageMembers, db: DbSession, meta: RequestMetaDep
+) -> None:
+    invitation = await invitations.revoke(db, ctx.organization.id, invitation_id, ctx.role)
+    await record(
+        db,
+        "invitation.revoke",
+        meta=meta,
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.principal.user.id,
+        resource_type="invitation",
+        resource_id=invitation.id,
+    )

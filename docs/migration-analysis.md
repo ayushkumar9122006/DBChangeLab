@@ -10,7 +10,7 @@ and the target database is not contacted.**
 - A migration found by the latest scan of a repository, or proposed SQL typed by the user
   (up to 200 000 characters). Proposed SQL is **not stored**; its SHA-256 and the operations
   read from it (object names, types, flags; never literal values) are.
-- A database connection with a schema snapshot. PostgreSQL, MySQL and SQLite only.
+- A database connection with a schema snapshot. PostgreSQL, MySQL, MariaDB and SQLite only.
 
 ## Discovery and parsing
 
@@ -63,6 +63,10 @@ refusals) with the rules in `app/changes/behaviour.py`:
 
 - PostgreSQL 16 (the version the test stack and CI run).
 - MySQL 8.4 (locally and in CI) and 8.0 (locally, once). Set `DBCL_TEST_MYSQL_URL`.
+- MariaDB 11.4 (locally and in CI) and 10.11 (locally, once). Set `DBCL_TEST_MARIADB_URL`.
+  MariaDB has its own rules: more changes are instant, `NOCOPY` exists, and from 11.2 a copying
+  `ALTER TABLE` lets writes continue (tables whose foreign keys cascade can be an exception;
+  that is not analysed).
 - SQLite as bundled with the Python that runs the tests.
 
 Rules for other versions follow the engines' documentation and are **not** verified by test.

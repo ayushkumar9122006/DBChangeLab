@@ -21,6 +21,28 @@ class Organization(IdMixin, TimestampMixin, Base):
     )
     # Whether evidence may be sent to the AI provider.
     ai_enabled: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Members without two-factor authentication cannot open the organization.
+    require_mfa: Mapped[bool] = mapped_column(default=False, server_default="false")
+
+
+class Invitation(IdMixin, Base):
+    """Single-use invitation link. Only the hash of its token is stored."""
+
+    __tablename__ = "org_invitations"
+    __table_args__ = (CheckConstraint(f"role IN ({ROLE_VALUES})", name="valid_role"),)
+
+    org_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
+    email: Mapped[str] = mapped_column(String(320))
+    role: Mapped[str] = mapped_column(String(32))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+    accepted_at: Mapped[datetime | None]
 
 
 class Membership(IdMixin, Base):

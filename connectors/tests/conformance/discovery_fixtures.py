@@ -7,13 +7,14 @@ Expectations are subsets: ``{object_key: {dotted.attribute: expected_value}}``; 
 
 from __future__ import annotations
 
+import contextlib
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
 from dbchangelab_connectors.sdk.metadata import object_key as K
-from tests.conformance.targets import ADMIN_PASSWORD, DUCKDB_FILE, HOST, SQLITE_FILE, Target
+from tests.conformance.targets import ADMIN_PASSWORD, DUCKDB_FILE, HOST, SQLITE_FILE, Target, couch
 
 ANY = object()
 SECRET_VALUE = "secret-value-7d1c"  # gitleaks:allow - synthetic data that must never leak
@@ -139,8 +140,8 @@ def _pg_exec(target: Target, sql: str) -> None:
         host=HOST,
         port=target.admin[0]["port"],
         dbname="conformance",
-        user="postgres",
-        password=ADMIN_PASSWORD,
+        user=target.admin[0]["username"],
+        password=target.admin[1]["password"],
         autocommit=True,
     ) as conn:
         conn.execute(sql)  # type: ignore[arg-type]
@@ -150,6 +151,98 @@ def _pg(target: Target) -> DiscoveryFixture:
     return DiscoveryFixture(
         seed=lambda: _pg_exec(target, PG_SEED),
         expected=PG_EXPECTED,
+        mutate=lambda: _pg_exec(target, "alter table inventory.products add column note text"),
+        revert=lambda: _pg_exec(target, "alter table inventory.products drop column note"),
+        mutation=(K("column", ["inventory", "products", "note"]), "added"),
+    )
+
+
+# --- TimescaleDB ------------------------------------------------------------------------
+TIMESCALE_SEED = [
+    "drop schema if exists inventory cascade",
+    "create schema inventory",
+    "create table inventory.metrics "
+    "(at timestamptz not null, device int not null, value double precision)",
+    "select create_hypertable('inventory.metrics', by_range('at', interval '1 day'))",
+    "select add_dimension('inventory.metrics', by_hash('device', 2))",
+    "create view inventory.latest as "
+    "select device, max(at) as at from inventory.metrics group by 1",
+    "insert into inventory.metrics select timestamptz '2026-01-01' + g * interval '1 hour', "
+    "g % 3, g from generate_series(1, 60) g",
+    "create materialized view inventory.daily with (timescaledb.continuous) as "
+    "select time_bucket('1 day', at) as day, device, avg(value) as mean "
+    "from inventory.metrics group by 1, 2 with no data",
+    "select add_retention_policy('inventory.metrics', interval '90 days')",
+    "grant usage on schema inventory to dbcl_ro",
+    "grant select on all tables in schema inventory to dbcl_ro",
+]
+
+
+def _pg_run(target: Target, *statements: str) -> None:
+    for sql in statements:
+        _pg_exec(target, sql)
+
+
+def _timescale(target: Target) -> DiscoveryFixture:
+    metrics = ["inventory", "metrics"]
+    interval = "select set_chunk_time_interval('inventory.metrics', interval '{} days', 'at')"
+    return DiscoveryFixture(
+        seed=lambda: _pg_run(target, *TIMESCALE_SEED),
+        expected={
+            K("table", metrics): {},
+            K("column", [*metrics, "device"]): {"data_type": "integer", "nullable": False},
+            K("hypertable", metrics): {"dimensions": ANY, "compression_enabled": False},
+            K("continuous_aggregate", ["inventory", "daily"]): {
+                "hypertable_name": "metrics",
+                "query": ANY,
+            },
+            K("view", ["inventory", "daily"]): {"source_sha256": ANY},
+            K("policy_job", [*metrics, "policy_retention"]): {"config": {"drop_after": "90 days"}},
+        },
+        mutate=lambda: _pg_exec(target, interval.format(7)),
+        revert=lambda: _pg_exec(target, interval.format(1)),
+        mutation=(K("hypertable", metrics), "modified"),
+    )
+
+
+# --- YugabyteDB -------------------------------------------------------------------------
+YUGABYTE_SEED = [
+    "drop schema if exists inventory cascade",
+    "create schema inventory",
+    "create type inventory.status as enum ('new', 'paid')",
+    "create table inventory.products (id bigint generated always as identity primary key, "
+    "sku text not null unique, price numeric(12,2) not null check (price >= 0))",
+    "create table inventory.orders (region text, id bigint, "
+    "product_id bigint not null references inventory.products(id) on delete cascade, "
+    "status inventory.status not null default 'new', primary key ((region) hash, id desc)) "
+    "split into 3 tablets",
+    "create index orders_status_idx on inventory.orders (status) include (product_id)",
+    "create view inventory.paid as select id from inventory.orders where status = 'paid'",
+    "create function inventory.one() returns int language sql immutable as 'select 1'",
+]
+
+
+def _yugabyte(target: Target) -> DiscoveryFixture:
+    return DiscoveryFixture(
+        seed=lambda: _pg_run(target, *YUGABYTE_SEED),
+        expected={
+            K("enum", ["inventory", "status"]): {"labels": ["new", "paid"]},
+            K("table", ["inventory", "orders"]): {"hash_key_columns": 1, "colocated": False},
+            K("column", ["inventory", "products", "id"]): {"identity": "always"},
+            K("index", ["inventory", "orders", "orders_status_idx"]): {
+                "include": ["product_id"],
+                "method": "lsm",
+            },
+            K("primary_key", ["inventory", "orders", "orders_pkey"]): {"columns": ANY},
+            K("foreign_key", ["inventory", "orders", "orders_product_id_fkey"]): {
+                "on_delete": "cascade"
+            },
+            K("check_constraint", ["inventory", "products", "products_price_check"]): {
+                "definition": ANY
+            },
+            K("view", ["inventory", "paid"]): {"source_sha256": ANY},
+            K("function", ["inventory", "one()"]): {"volatility": "immutable"},
+        },
         mutate=lambda: _pg_exec(target, "alter table inventory.products add column note text"),
         revert=lambda: _pg_exec(target, "alter table inventory.products drop column note"),
         mutation=(K("column", ["inventory", "products", "note"]), "added"),
@@ -300,7 +393,7 @@ def _mysql_exec(target: Target, *statements: str) -> None:
     conn = pymysql.connect(
         host=HOST,
         port=target.admin[0]["port"],
-        user="root",
+        user=target.admin[0]["username"],
         password=ADMIN_PASSWORD,
         database="conformance",
         autocommit=True,
@@ -321,6 +414,32 @@ def _mysql(target: Target) -> DiscoveryFixture:
         revert=lambda: _mysql_exec(target, "alter table inv_products drop column note"),
         mutation=(K("column", ["conformance", "inv_products", "note"]), "added"),
         privileged=MYSQL_PRIVILEGED,
+    )
+
+
+# --- TiDB -------------------------------------------------------------------------------
+def _tidb(target: Target) -> DiscoveryFixture:
+    programs = ("procedure", "function", "trigger", "event")
+    seed = [s for s in MYSQL_SEED if s.split()[-2 if s.startswith("drop") else 1] not in programs]
+    seed = [s for s in seed if not s.startswith(tuple(f"drop {p}" for p in programs))]
+    seed += [
+        "drop sequence if exists inv_seq",
+        "create sequence inv_seq start with 1000 increment by 5",
+        "drop table if exists inv_heap",
+        "create table inv_heap (id int primary key nonclustered, "
+        "constraint chk_lax check (id > 0) not enforced)",
+    ]
+    expected = {k: dict(v) for k, v in MYSQL_EXPECTED.items()}
+    expected[K("table", ["conformance", "inv_products"])]["clustered_primary_key"] = True
+    expected[K("table", ["conformance", "inv_heap"])] = {"clustered_primary_key": False}
+    lax = K("check_constraint", ["conformance", "inv_heap", "chk_lax"])
+    expected[lax] = {"enforced": False}
+    expected[K("sequence", ["conformance", "inv_seq"])] = {"start": 1000, "increment": 5}
+    return replace(
+        _mysql(target),
+        seed=lambda: _mysql_exec(target, *seed),
+        expected=expected,
+        privileged={},
     )
 
 
@@ -779,6 +898,67 @@ def _redis(target: Target) -> DiscoveryFixture:
     )
 
 
+# --- CouchDB ----------------------------------------------------------------------------
+def _couch_put(path: str, body: dict[str, Any]) -> None:
+    with contextlib.suppress(OSError):  # HTTP 404: a new document
+        body = {**body, "_rev": couch("GET", path)["_rev"]}
+    couch("PUT", path, body)
+
+
+def _couchdb(_: Target) -> DiscoveryFixture:
+    def design(map_function: str) -> None:
+        _couch_put(
+            "/conformance/_design/orders",
+            {
+                "views": {
+                    "by_status": {"map": map_function, "reduce": "_count"},
+                    "lib": {"x": "exports.x = 1"},
+                },
+                "filters": {"paid": "function(doc) { return doc.status === 'paid'; }"},
+            },
+        )
+
+    plain = "function(doc) { emit(doc.status, null); }"
+
+    def seed() -> None:
+        design(plain)
+        couch(
+            "POST",
+            "/conformance/_index",
+            {"index": {"fields": ["type", "email"]}, "ddoc": "mango", "name": "type_email"},
+        )
+        _couch_put(
+            "/conformance/a-order",
+            {
+                "type": "order",
+                "secret": SECRET_VALUE,
+                "lines": [{"qty": 1}],
+                "by_user": {"a@example.test": 1},
+            },
+        )
+
+    db = "conformance"
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("collection", [db]): {"partitioned": False, "security.members.names": ["dbcl_ro"]},
+            K("design_document", [db, "orders"]): {"language": "javascript"},
+            K("view", [db, "orders", "by_status"]): {"source_sha256": ANY, "reduce": "_count"},
+            K("filter", [db, "orders", "paid"]): {"source_sha256": ANY},
+            K("validation_function", [db, "guard", "validate_doc_update"]): {},
+            K("index", [db, "mango", "type_email"]): {"type": "json", "definition": ANY},
+        },
+        inferred={
+            K("field", [db, "email"]): {"types": ["string"]},
+            K("field", [db, "lines[].qty"]): {"types": ["number"]},
+            K("field", [db, "by_user.*"]): {"types": ["number"]},
+        },
+        mutate=lambda: design("function(doc) { emit(doc.state, null); }"),
+        revert=lambda: design(plain),
+        mutation=(K("view", [db, "orders", "by_status"]), "modified"),
+    )
+
+
 # --- Neo4j ------------------------------------------------------------------------------
 NEO4J_SEED = [
     "MATCH (n:Person|City) DETACH DELETE n",
@@ -924,4 +1104,9 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "sqlite": _sqlite,
     "mongodb": _mongo,
     "redis": _redis,
+    "valkey": _redis,
+    "couchdb": _couchdb,
+    "tidb": _tidb,
+    "yugabytedb": _yugabyte,
+    "timescaledb": _timescale,
 }

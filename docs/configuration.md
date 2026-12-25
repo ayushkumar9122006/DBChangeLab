@@ -137,6 +137,8 @@ link to hand over. All of host, sender and public URL must be set.
 | Variable | Default | Description |
 |---|---|---|
 | `DBCL_REGISTRATION_ENABLED` | `true` (production compose: `false`) | Self-service sign-up. When closed, use `python -m app.admin create-user`. |
+| `DBCL_INVITATION_TTL_DAYS` | `7` | How long an invitation link works. |
+| `DBCL_INVITATION_REGISTRATION_ENABLED` | `true` | People with an invitation may register while sign-up is closed. |
 | `DBCL_METRICS_TOKEN` | unset | Bearer token for `GET /metrics`. Unset: the endpoint answers 404. |
 | `DBCL_QUOTA_ORGANIZATIONS_PER_USER` | `10` | Organizations one user may create. |
 | `DBCL_QUOTA_PROJECTS_PER_ORG` | `100` | |
@@ -165,6 +167,7 @@ branch). The smoke test scans one with `SMOKE_GITHUB_REPO` / `SMOKE_GITHUB_REF`.
 |---|---|---|
 | `DBCL_TEST_DATABASE_URL` | `postgresql+asyncpg://dbchangelab:dbchangelab@localhost:5432/dbchangelab_test` | Database **dropped and recreated** by the test suite. Its name must end in `_test`. |
 | `DBCL_TEST_REDIS_URL` | `redis://localhost:6379/15` | Redis database used (and flushed) by Redis integration tests. |
+| `DBCL_TEST_MARIADB_URL` | unset | MariaDB server for the same tests, for example `mysql://root:root@127.0.0.1:3307/rules`. Unset: those cases are skipped. |
 | `DBCL_TEST_MYSQL_URL` | unset | MySQL server for the migration rule tests, for example `mysql://root:root@127.0.0.1:3306/rules`. Unset: those cases are skipped. |
 
 ## Docker Compose (`.env`)

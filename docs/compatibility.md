@@ -17,7 +17,7 @@ and no database or repository is contacted.**
   - *after migration*: the snapshot plus every operation in the migration.
 
 The change is a repository migration or proposed SQL, read as in
-[migration analysis](migration-analysis.md). PostgreSQL, MySQL and SQLite only: document and
+[migration analysis](migration-analysis.md). PostgreSQL, MySQL, MariaDB and SQLite only: document and
 key-value databases do not share this schema migration model.
 
 ## Cells and verdicts

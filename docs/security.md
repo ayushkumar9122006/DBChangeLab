@@ -288,6 +288,11 @@ dependencies, and gitleaks secret scanning over the git history.
 - Password reset links work once and expire. Only a hash is stored, the token travels in the URL
   fragment, the answer does not reveal whether the account exists, and every session is signed
   out. A reset does not turn off two-factor authentication.
+- Invitations: the link holds a random secret of which only a hash is stored. It works once, for
+  the invited address only, and expires. Without a mail server the link is shown once to the
+  person who invites. Only owners can invite owners; creating, accepting and revoking are audited.
+- An organization can require two-factor authentication. Members without it get no access to its
+  data (`403 mfa_setup_required`) until they set it up. Whoever turns this on must use it.
 - Users can see and end their own sessions. Changing the password ends the others.
 - For someone locked out: `python -m app.admin reset-link` and `disable-mfa`.
 
@@ -302,10 +307,11 @@ vulnerability.
 
 ## Known gaps (release 0.1.0)
 
-- Two-factor authentication is optional; an organization cannot require it. No email
+- Two-factor authentication can be required per organization, not for a whole installation. No email
   verification, no single sign-on, and no account lockout beyond rate limiting.
 - Rate limits are fixed-window per process configuration; no global abuse detection.
-- Registration is open unless closed by configuration; there are no invitations.
+- Registration is open unless closed by configuration. Invited people can still register then,
+  unless `DBCL_INVITATION_REGISTRATION_ENABLED` is off.
 - No cloud KMS provider: the key-encryption key is a file on the host.
 - The production stack trusts its internal network: PostgreSQL and Redis there use passwords
   without TLS, and containers reach them over a network with no route outside the host.

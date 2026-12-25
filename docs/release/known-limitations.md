@@ -5,15 +5,21 @@ release.
 
 ## Databases
 
-- 14 engines work: see the [support matrix](../database-support-matrix.md). SQL Server, Oracle,
+- 19 engines work: see the [support matrix](../database-support-matrix.md). SQL Server, Oracle,
   DynamoDB, Snowflake, BigQuery and the other engines in the original
   plan are **not implemented**.
-- Change impact, compatibility and risk need PostgreSQL, MySQL or SQLite. Compatibility reports
+- Change impact, compatibility and risk need PostgreSQL, MySQL, MariaDB or SQLite. Compatibility reports
   were tested end to end on PostgreSQL only.
 - Experiments and failure rehearsals need PostgreSQL or SQLite, on development or test databases.
 - Neo4j, Cassandra and ScyllaDB offer connection, permission checks, discovery, snapshots and
   diffs only, and are not linked to application code. Neo4j Enterprise and clusters of any of
   the three were not tested.
+- TimescaleDB, YugabyteDB, TiDB, Valkey and CouchDB offer connection, permission checks,
+  discovery, snapshots and diffs; the first three also run data contracts, and TimescaleDB and
+  YugabyteDB explain queries. Each was tested as one node, not as a cluster. TimescaleDB
+  compression was not tested, and YugabyteDB's YCQL is not covered.
+- TiDB and CouchDB have no read-only session. The adapter sends no writes, but only the
+  account's rights stop them on the server; CouchDB needs a validation function for that.
 - Workload capture needs PostgreSQL or MySQL.
 - No SSH tunnels, cloud IAM, client certificates, MongoDB SRV or Redis Cluster/Sentinel.
 
@@ -39,8 +45,8 @@ release.
 
 ## Accounts and operation
 
-- Two-factor authentication cannot be required. No email verification, invitations or single
-  sign-on. Password reset by email was tested with a local mail server only.
+- No email verification or single sign-on. Two-factor authentication can be required per
+  organization, not for a whole installation. Password reset and invitations by email were tested with a local mail server only.
 - One host, short interruptions on upgrade, no high availability or point-in-time recovery.
 - No cloud platform has been tested. Alert rules exist, but nothing delivers alerts.
 - Stored data is never pruned, and there is no storage quota.

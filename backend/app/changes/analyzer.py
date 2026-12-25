@@ -301,8 +301,8 @@ def _operation_findings(a: Analysed, engine: str, schema: Schema | None) -> list
         add("not_null_without_default", Severity.MEDIUM if empty else Severity.HIGH,
             f"Adds NOT NULL column {name}.{op.column} without a default",
             f"{size} The statement fails on a table that has rows"
-            + (" (MySQL instead fills them with the type's implicit default)."
-               if engine == "mysql" else "."),
+            + (f" ({ONLINE_DDL[engine]} instead fills them with the type's implicit default)."
+               if engine in ONLINE_DDL else "."),
             recommendation="Add the column as nullable or with a default, backfill it, "
             "then make it NOT NULL.", confidence=size_confidence)  # fmt: skip
     if k is OpKind.SET_NOT_NULL:
@@ -385,6 +385,10 @@ def _type_findings(a: Analysed, old: str | None) -> list[Finding]:
     ]
 
 
+# Engines whose ALTER TABLE takes ALGORITHM and LOCK, and commits by itself.
+ONLINE_DDL = {"mysql": "MySQL", "mariadb": "MariaDB"}
+
+
 def _execution_findings(a: Analysed, engine: str, version: tuple[int, ...]) -> list[Finding]:
     """Locks, rewrites, and statements the engine would refuse."""
     op, how = a.op, a.behaviour
@@ -413,16 +417,17 @@ def _execution_findings(a: Analysed, engine: str, version: tuple[int, ...]) -> l
     if how is None:
         return out
     requested = (op.algorithm or "").upper()
-    order = {"INSTANT": 0, "INPLACE": 1, "COPY": 2}
+    order = {"INSTANT": 0, "NOCOPY": 1, "INPLACE": 2, "COPY": 3}
     if (
-        engine == "mysql"
+        engine in ONLINE_DDL
         and requested in order
         and how.algorithm
         and order[how.algorithm] > order[requested]
     ):
         add(
             "algorithm_not_available", Severity.HIGH, f"ALGORITHM={requested} is not available",
-            f"This change needs ALGORITHM={how.algorithm}; MySQL rejects the statement.",
+            f"This change needs ALGORITHM={how.algorithm}; {ONLINE_DDL[engine]} rejects the "
+            "statement.",
         )  # fmt: skip
     grows = how.work in ("scan", "rewrite", "index_build")
     if grows and (how.blocks_writes or how.blocks_reads):
@@ -443,12 +448,13 @@ def _execution_findings(a: Analysed, engine: str, version: tuple[int, ...]) -> l
             f"{how.lock}: the engine {work[how.work]} the table while {blocked} wait. {size} "
             "The duration is not estimated.", recommendation=advice,
             confidence=confidence)  # fmt: skip
-    elif how.blocks_reads or (engine == "mysql" and how.algorithm):
+    elif how.blocks_reads or (engine in ONLINE_DDL and how.algorithm):
         add("brief_exclusive_lock", Severity.INFO, f"Needs a brief exclusive lock on {name}",
             "The change is quick, but it waits for running transactions and new queries queue "
             "behind it.",
-            recommendation="Set a lock timeout (PostgreSQL lock_timeout, MySQL "
-            "lock_wait_timeout) and retry, and avoid long transactions while it runs.")  # fmt: skip
+            recommendation="Set a lock timeout (PostgreSQL lock_timeout, MySQL and "
+            "MariaDB lock_wait_timeout) and retry, and avoid long transactions while "
+            "it runs.")  # fmt: skip
     if how.work == "unknown":
         add("behaviour_unknown", Severity.MEDIUM, "Lock and rewrite behaviour is not known",
             how.note or "Not enough information.", confidence="low")  # fmt: skip
@@ -459,11 +465,11 @@ def _script_findings(analysed: list[Analysed], engine: str) -> list[Finding]:
     """Findings about the script as a whole."""
     out: list[Finding] = []
     changes = [a for a in analysed if a.op.kind in _DDL and a.status not in ("already_applied",)]
-    if engine == "mysql" and len(changes) > 1:
+    if engine in ONLINE_DDL and len(changes) > 1:
         out.append(Finding(
             "partial_failure", Severity.MEDIUM, "A failure leaves the migration half applied",
-            "MySQL commits each schema change on its own; there is no transaction to roll "
-            f"back {len(changes)} statements.",
+            f"{ONLINE_DDL[engine]} commits each schema change on its own; there is no "
+            f"transaction to roll back {len(changes)} statements.",
             "Make each step safe to run again, or split the migration.",
         ))  # fmt: skip
     if engine == "postgresql" and len(changes) > 1:

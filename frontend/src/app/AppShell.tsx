@@ -1,8 +1,9 @@
 import clsx from "clsx";
 import { useEffect } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
-import { ErrorBanner, Spinner } from "../components/ui";
+import { Button, ErrorBanner, Spinner } from "../components/ui";
 import { ApiError, errorMessage } from "../lib/api";
+import { AccountPage } from "../features/settings/AccountPage";
 import { useLogout, useMe } from "../features/auth/hooks";
 import { rememberOrg } from "../features/organizations/HomeRedirect";
 import {
@@ -91,6 +92,17 @@ export function AppShell() {
       <main className="min-w-0 flex-1 px-8 py-6">
         {org.isPending ? (
           <Spinner />
+        ) : org.error instanceof ApiError && org.error.code === "mfa_setup_required" ? (
+          <>
+            <ErrorBanner message={errorMessage(org.error)} />
+            <div className="mt-4">
+              <AccountPage />
+            </div>
+            {/* Not automatic: the recovery codes must stay on screen. */}
+            <Button className="mt-4" onClick={() => org.refetch()}>
+              Continue to the organization
+            </Button>
+          </>
         ) : org.isError ? (
           <ErrorBanner
             message={

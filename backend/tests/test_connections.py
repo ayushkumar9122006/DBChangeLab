@@ -55,6 +55,11 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
     assert set(adapters) == {
         "postgresql",
         "cockroachdb",
+        "couchdb",
+        "tidb",
+        "timescaledb",
+        "valkey",
+        "yugabytedb",
         "mysql",
         "mariadb",
         "sqlite",

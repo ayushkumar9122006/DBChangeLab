@@ -78,6 +78,7 @@ def discover_mysql(
     default_database: str | None,
     version: tuple[int, ...],
     mariadb: bool = False,
+    tidb: bool = False,
 ) -> dict[str, Any]:
     opts = builder.options
     wanted: list[str] | None = opts.namespaces
@@ -217,7 +218,7 @@ def discover_mysql(
         "ordinal_position as pos, column_type as type, is_nullable as nullable, "
         "column_default as dflt, extra, character_set_name as charset, "
         "collation_name as collation, generation_expression as gen, "
-        f"column_comment as comment, {'null' if mariadb else 'srs_id'} as srs_id "
+        f"column_comment as comment, {'null' if mariadb or tidb else 'srs_id'} as srs_id "
         f"from information_schema.columns where table_schema in ({marks}) "
         "order by 1, 2, pos",
         args,
@@ -247,7 +248,7 @@ def discover_mysql(
         )
 
     monitor.step(0.45, "Reading indexes")
-    expr_col = "expression" if version >= (8, 0, 13) and not mariadb else "null"
+    expr_col = "expression" if tidb or (version >= (8, 0, 13) and not mariadb) else "null"
     visible_col = "if(ignored = 'NO', 'YES', 'NO')" if mariadb else "is_visible"
     indexes: dict[tuple[str, str, str], dict[str, Any]] = {}
     for row in fetch(
@@ -272,7 +273,8 @@ def discover_mysql(
         )
         idx["parts"].append(
             {
-                "column": row["col"],
+                # TiDB names the column of an expression 'NULL'.
+                "column": None if row["expr"] else row["col"],
                 "expression": row["expr"],
                 "prefix_length": row["sub_part"],
                 "order": {"A": "asc", "D": "desc"}.get(row["direction"] or ""),
@@ -349,6 +351,13 @@ def discover_mysql(
                 "from information_schema.check_constraints "
                 f"where constraint_schema in ({marks}) order by 1, 2, 3"
             )
+        elif tidb:  # whether one is enforced is read by the adapter
+            checks = (
+                "select constraint_schema as db, table_name as tbl, constraint_name as name, "
+                "'YES' as enforced, check_clause as clause "
+                "from information_schema.tidb_check_constraints "
+                f"where constraint_schema in ({marks}) order by 1, 2, 3"
+            )
         else:
             checks = (
                 "select tc.table_schema as db, tc.table_name as tbl, "
@@ -370,6 +379,9 @@ def discover_mysql(
                 parent=parent,
                 definition={"clause": row["clause"], "enforced": row["enforced"] == "YES"},
             )
+
+    if tidb:  # has no stored programs, and so none that could be hidden
+        return builder.scope
 
     monitor.step(0.72, "Reading routines")
     routine_privs = {"EXECUTE", "ALTER ROUTINE", "CREATE ROUTINE"}

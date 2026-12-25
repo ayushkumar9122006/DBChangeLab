@@ -13,6 +13,9 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=128)
     display_name: DisplayName
+    invitation: str | None = Field(
+        None, min_length=40, max_length=200, description="Token of an invitation to this address."
+    )
 
     @field_validator("email")
     @classmethod

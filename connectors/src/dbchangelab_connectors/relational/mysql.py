@@ -231,6 +231,7 @@ def _map_error(exc: Exception) -> AdapterError:
 class MySQLSession(SqlSession):
     dialect = "mysql"
     config: MySQLConfig
+    init_command = "SET SESSION TRANSACTION READ ONLY"
 
     def __init__(
         self, adapter: Adapter, config: MySQLConfig, mode: AccessMode, context: AdapterContext
@@ -250,7 +251,7 @@ class MySQLSession(SqlSession):
             "write_timeout": self._timeout_s + 5,
             "autocommit": True,
             "charset": "utf8mb4",
-            "init_command": "SET SESSION TRANSACTION READ ONLY",
+            "init_command": self.init_command,
             "program_name": context.application_name,
             "local_infile": False,
         }

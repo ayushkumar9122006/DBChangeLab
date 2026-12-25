@@ -1,8 +1,9 @@
 """What an operation does while it runs, per engine: locks, table scans and rewrites.
 
-These rules describe PostgreSQL 13-17, MySQL 8.0/8.4 (InnoDB) and SQLite. The tests
-(``test_change_behaviour.py``) execute the statements against real servers and compare the
-locks, rewrites, online-DDL algorithms and failures with what is stated here.
+These rules describe PostgreSQL 13-17, MySQL 8.0/8.4 and MariaDB 10.11/11.4 (InnoDB),
+and SQLite. The tests (``test_change_behaviour.py``) execute the statements
+against real servers and compare the locks, rewrites, online-DDL algorithms and failures with
+what is stated here.
 """
 
 from __future__ import annotations
@@ -29,13 +30,13 @@ class Behaviour:
     lock: str | None  # engine's name for the lock held while working
     blocks_reads: bool
     blocks_writes: bool
-    algorithm: str | None = None  # MySQL online DDL: INSTANT, INPLACE or COPY
+    algorithm: str | None = None  # online DDL: INSTANT, NOCOPY (MariaDB), INPLACE or COPY
     note: str | None = None
 
 
 @dataclass(frozen=True)
 class Context:
-    engine: str  # postgresql, mysql, sqlite
+    engine: str  # postgresql, mysql, mariadb, sqlite
     version: tuple[int, ...]  # () when unknown
     old_type: SqlType | None = None
     old_nullable: bool | None = None
@@ -201,6 +202,71 @@ def _mysql(op: MigrationOperation, ctx: Context) -> Behaviour | None:
     return None
 
 
+# -- MariaDB --------------------------------------------------------------------------------
+def _maria_type_change(ctx: Context, new: SqlType | None, copy: Behaviour) -> Behaviour:
+    old = ctx.old_type
+    if old is None or new is None:
+        return Behaviour("unknown", None, False, True, note="The current type is not known.")
+    if (
+        old.base == new.base == "varchar"
+        and classify_change(old, new) is TypeChange.WIDENING
+        and old.args
+        and new.args
+    ):
+        before, after = (t.args[0] * ctx.charset_bytes for t in (old, new))
+        # Only values of 128 to 255 bytes are stored differently once longer ones are allowed.
+        if before <= 127 or before > 255 or after <= 255:
+            return _my("INSTANT", "metadata")
+    return copy
+
+
+def _mariadb(op: MigrationOperation, ctx: Context) -> Behaviour | None:
+    k = op.kind
+    # From 11.2 a copying ALTER lets writes continue; an unknown version is taken as older.
+    copy = _my("COPY", "rewrite", dml=ctx.version >= (11, 2))
+    rebuild = _my("INPLACE", "rewrite", note="The table is rebuilt; writes continue.")
+    if k is OpKind.ADD_COLUMN:
+        if op.generated == "auto_increment":
+            return _my("INPLACE", "rewrite", dml=False)
+        if op.generated == "stored" or op.default == "volatile":
+            return copy
+        if op.default == "expression":
+            return Behaviour(
+                "unknown", None, False, True, note="A volatile default expression copies the table."
+            )
+        if op.unique or op.constraint == "primary_key":
+            return _my("INPLACE", "index_build")
+        return _my("INSTANT", "metadata")
+    if k is OpKind.DROP_COLUMN:
+        return _my("INSTANT", "metadata", note="NOCOPY instead when the column is indexed.")
+    if k in (OpKind.RENAME_COLUMN, OpKind.RENAME_TABLE, OpKind.SET_DEFAULT, OpKind.DROP_DEFAULT):
+        return _my("INSTANT", "metadata")
+    if k in (OpKind.ALTER_COLUMN, OpKind.ALTER_COLUMN_TYPE):
+        new = parse_type(op.type)
+        if ctx.old_type is None or (new is not None and new != ctx.old_type):
+            return _maria_type_change(ctx, new, copy)
+        if op.nullable is not None and op.nullable != ctx.old_nullable:
+            return rebuild
+        return _my("INSTANT", "metadata")
+    if k in (OpKind.SET_NOT_NULL, OpKind.DROP_NOT_NULL, OpKind.REBUILD_TABLE):
+        return rebuild
+    if k is OpKind.CREATE_INDEX:
+        return _my("NOCOPY", "index_build")
+    if k is OpKind.DROP_INDEX:
+        return _my("NOCOPY", "metadata")
+    if k is OpKind.ADD_CONSTRAINT:
+        if op.constraint == "unique":
+            return _my("NOCOPY", "index_build")
+        return _my("INPLACE", "rewrite") if op.constraint == "primary_key" else copy
+    if k is OpKind.DROP_CONSTRAINT:
+        if op.constraint == "primary_key":
+            return copy
+        if op.constraint in ("foreign_key", "check"):
+            return _my("INSTANT", "metadata")
+        return _my("NOCOPY", "metadata")  # a unique key; anything else is cheaper still
+    return _mysql(op, ctx)  # dropping, truncating and changing rows are the same
+
+
 # -- SQLite ---------------------------------------------------------------------------------
 _SQLITE_UNSUPPORTED = {
     OpKind.ALTER_COLUMN, OpKind.ALTER_COLUMN_TYPE, OpKind.SET_DEFAULT, OpKind.DROP_DEFAULT,
@@ -258,7 +324,12 @@ def _sqlite(op: MigrationOperation, ctx: Context) -> Behaviour | None:
     return None
 
 
-SUPPORTED_ENGINES = {"postgresql": _postgresql, "mysql": _mysql, "sqlite": _sqlite}
+SUPPORTED_ENGINES = {
+    "postgresql": _postgresql,
+    "mysql": _mysql,
+    "mariadb": _mariadb,
+    "sqlite": _sqlite,
+}
 
 
 def behaviour(op: MigrationOperation, ctx: Context) -> Behaviour | None:

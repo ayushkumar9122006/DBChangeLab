@@ -32,9 +32,19 @@ RELATIONAL_ENGINES = {
 ENGINE_FAMILY = {
     **dict.fromkeys(RELATIONAL_ENGINES, "relational"),
     "mongodb": "document",
+    "couchdb": "document",
     "redis": "key_value",
 }
-ENGINE_ALIASES = {"mariadb": "mysql", "cockroachdb": "postgresql", "postgres": "postgresql"}
+# Applications reach these with the client of the engine they are compatible with.
+ENGINE_ALIASES = {
+    "mariadb": "mysql",
+    "tidb": "mysql",
+    "cockroachdb": "postgresql",
+    "postgres": "postgresql",
+    "timescaledb": "postgresql",
+    "yugabytedb": "postgresql",
+    "valkey": "redis",
+}
 # Engines whose unqualified names are looked up in a fixed default schema. For the others
 # the first path element is the database the connection is bound to.
 DEFAULT_SCHEMAS = {"postgresql": {"public"}, "sqlserver": {"dbo"}}

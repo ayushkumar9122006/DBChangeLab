@@ -17,7 +17,7 @@ import {
   type RepositoryMigrations,
 } from "./hooks";
 
-const ENGINES = ["postgresql", "mysql", "sqlite"];
+const ENGINES = ["postgresql", "mysql", "mariadb", "sqlite"];
 
 const RISK_STYLE: Record<string, string> = {
   critical: "border-rose-500 bg-rose-500/20 text-rose-200",

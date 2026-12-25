@@ -24,6 +24,16 @@ Last updated: after release 0.1.0 (2026-12-25). Only what is listed as **done** 
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
+## After release 0.1.0, second round
+
+[Report](reports/post-0.1.0-round-2-report.md). Waiting for approval.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Invitations by link or email; two-factor authentication required per organization | ✅ | ✅ | ✅ incl. browser |
+| TimescaleDB, YugabyteDB, TiDB, Valkey, CouchDB: connect, permissions, discovery, snapshots, diffs | ✅ | ✅ | ✅ conformance against real containers |
+| Change impact and compatibility for MariaDB | ✅ | ✅ | ✅ rules compared with MariaDB 10.11 and 11.4 |
+
 ## After release 0.1.0
 
 [Report](reports/post-0.1.0-report.md). Approved; not part of the 0.1.0 release.
@@ -113,7 +123,7 @@ See [migration-analysis.md](migration-analysis.md).
 |---|---|---|---|
 | Migration discovery and ordering into chains, with chain problems | ✅ | ✅ | ✅ unit + demo scan |
 | Static operations from SQL, Alembic and Django migrations (analyser 0.6.0) | ✅ | ✅ | ✅ unit + golden (JavaScript builders: not analysed) |
-| Schema impact against the latest snapshot (PostgreSQL, MySQL, SQLite) | ✅ | ✅ | ✅ end to end on PostgreSQL; MySQL and SQLite rules only |
+| Schema impact against the latest snapshot (PostgreSQL, MySQL, MariaDB, SQLite) | ✅ | ✅ | ✅ end to end on PostgreSQL; MySQL and SQLite rules only |
 | Lock, rewrite and refusal rules | ✅ | ✅ | ✅ verified on PostgreSQL 16, MySQL 8.0/8.4, SQLite |
 | Destructive and breaking change detection, risk level, recommendations | ✅ | ✅ | ✅ |
 | Application impact from the dependency graph, with code links | ✅ | ✅ | ✅ on the demo app |
@@ -251,6 +261,6 @@ webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone
 finder in the UI, cross-repository call resolution,
 analysis of JavaScript migration builders and of
 MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, disk and server failure injection,
-server-side PDF export and signing of passports, ML models beyond the duration ratio, email invitations,
+server-side PDF export and signing of passports, ML models beyond the duration ratio, email verification, single sign-on,
 email verification, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, high availability, point-in-time recovery, alert delivery.

@@ -48,6 +48,7 @@ PUBLIC_ENDPOINTS = frozenset(
         ("POST", "/api/v1/auth/register"),
         ("POST", "/api/v1/auth/login"),
         ("POST", "/api/v1/auth/password-reset"),
+        ("POST", "/api/v1/auth/invitations/preview"),
         ("POST", "/api/v1/auth/password-reset/confirm"),
     }
 )

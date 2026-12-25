@@ -27,6 +27,7 @@ export function org(role: string, permissions: string[] = allPermissions) {
     name: "Acme",
     slug: "acme",
     created_at: "2026-01-01T00:00:00Z",
+    require_mfa: false,
     role,
     permissions,
   };

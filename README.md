@@ -9,8 +9,9 @@ into one workflow, across many database engines (relational, document, key-value
 analytical, graph and time-series), without forcing them into a single relational model.
 
 > **Status: release 0.1.0.**
-> Fourteen real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB,
-> ClickHouse, MongoDB, Redis, Elasticsearch, OpenSearch, Neo4j, Cassandra, ScyllaDB) for connecting, testing,
+> Nineteen real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, YugabyteDB, TiDB,
+> SQLite, DuckDB, ClickHouse, TimescaleDB, MongoDB, CouchDB, Redis, Valkey, Elasticsearch,
+> OpenSearch, Neo4j, Cassandra, ScyllaDB) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
 > JavaScript, TypeScript, Java and Go code from GitHub can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.
@@ -30,12 +31,12 @@ analytical, graph and time-series), without forcing them into a single relationa
 
 - Accounts with secure server-side sessions (Argon2id, HttpOnly cookies, CSRF protection,
   rate-limited login, session revocation).
+- Two-factor login, which an organization can require, and invitations by link or email.
 - Organizations, membership and role-based access control (owner, admin, maintainer, analyst,
   viewer), and projects.
 - Tenant isolation, enforced in the service layer **and** by PostgreSQL row-level security.
 - An append-only audit log of security-relevant actions, viewable by organization admins.
-- Database connections for PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB, ClickHouse,
-  MongoDB, Redis, Elasticsearch, OpenSearch, Neo4j, Cassandra and ScyllaDB (not every feature works on every engine, see the
+- Database connections for all nineteen engines (not every feature works on every engine, see the
   [support matrix](docs/database-support-matrix.md)): a pluggable adapter
   SDK with engine-specific capabilities, read-only sessions enforced on the server where the
   engine allows it, TLS, SSRF protection, envelope-encrypted credentials and connection tests

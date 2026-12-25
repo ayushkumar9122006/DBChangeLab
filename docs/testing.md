@@ -46,7 +46,7 @@ cd backend && uv run pytest -q -m unit
 | `test_experiments.py` | Experiments on a real PostgreSQL clone and SQLite copy: refusals, permissions, cancellation, cleanup; rehearsals with data contracts |
 | `test_workload.py` | Recommendation and regression rules; capture, plan refusal, permissions and isolation on PostgreSQL |
 | `test_contracts.py` | Verdicts and comparison; contracts end to end on PostgreSQL through the worker: versions, evidence report, permissions, isolation |
-| `test_change_behaviour.py` | Lock, rewrite and refusal rules against real PostgreSQL, SQLite and (with `DBCL_TEST_MYSQL_URL`) MySQL |
+| `test_change_behaviour.py` | Lock, rewrite and refusal rules against real PostgreSQL, SQLite and (with `DBCL_TEST_MYSQL_URL` and `DBCL_TEST_MARIADB_URL`) MySQL and MariaDB |
 | `test_connections.py` | Connections: encrypted secrets, validation, real connection tests, RBAC, tenancy |
 | `test_source.py` | Repository registration against GitHub, end-to-end scans of `demo/` from a GitHub archive (served by a protocol-level fake that checks JWTs, token scoping and redirects), secret files absent from every table, query text stored only on opt-in, safe archive extraction, failures, retries (including rate limits), cancellation, GitHub App linking and private repositories, permissions, tenant isolation and RLS; plus a **live** scan of this repository through the real GitHub API (`DBCL_LIVE_GITHUB=1`, run in CI) |
 | `test_graph_unit.py` | Name splitting and key-pattern overlap, resolution rules per family (exact, normalized, ambiguous, overlap, not found), certainty rules, column blast radius and path rules |

@@ -21,7 +21,7 @@ pytestmark = pytest.mark.conformance
 def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) -> None:
     declared = adapter.declared_capabilities
     effective = ro_session.probe_capabilities()
-    if target.adapter_id == "postgresql":
+    if target.adapter_id in {"postgresql", "timescaledb", "yugabytedb"}:
         import psycopg
 
         public = target.admin[0]
@@ -29,9 +29,23 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
             host=HOST,
             port=public["port"],
             dbname="conformance",
-            user="postgres",
-            password=ADMIN_PASSWORD,
+            user=public["username"],
+            password=target.admin[1]["password"],
         ) as conn:
+            if target.adapter_id == "yugabytedb":
+                conn.execute("create table trait_probe (id int)")
+                conn.commit()
+                conn.execute("insert into trait_probe values (1)")
+                conn.rollback()
+                assert conn.execute("select count(*) from trait_probe").fetchone() == (0,)
+                conn.execute("create table trait_probe_2 (id int)")
+                conn.rollback()
+                found = conn.execute("select to_regclass('public.trait_probe_2')").fetchone()
+                assert found == ("trait_probe_2",)  # the DDL committed on its own
+                conn.execute("drop table trait_probe, trait_probe_2")
+                conn.commit()
+                assert declared.level("engine.transactional_ddl") is CapabilityLevel.PARTIAL
+                return
             with conn.cursor() as cur:
                 cur.execute("create table trait_probe (id int)")
                 cur.execute("insert into trait_probe values (1)")
@@ -39,14 +53,16 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
             with conn.cursor() as cur:
                 cur.execute("select to_regclass('public.trait_probe')")
                 assert cur.fetchone() == (None,)  # DDL and DML rolled back
-        assert declared.level("engine.transactional_ddl") is CapabilityLevel.SUPPORTED
-    elif target.adapter_id in {"mysql", "mariadb"}:
+        ddl = declared.level("engine.transactional_ddl")
+        partial = target.adapter_id == "timescaledb"
+        assert ddl is (CapabilityLevel.PARTIAL if partial else CapabilityLevel.SUPPORTED)
+    elif target.adapter_id in {"mysql", "mariadb", "tidb"}:
         import pymysql
 
         conn = pymysql.connect(
             host=HOST,
             port=target.admin[0]["port"],
-            user="root",
+            user=target.admin[0]["username"],
             password=ADMIN_PASSWORD,
             database="conformance",
         )
@@ -96,6 +112,7 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
     elif target.adapter_id in {"elasticsearch", "opensearch"} or target.adapter_id in {
         "cassandra",
         "scylladb",
+        "couchdb",
     }:
         assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
@@ -149,7 +166,7 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
         assert ro_session.server_info().details["topology"] == "standalone"
         assert effective.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
         assert declared.level("engine.transactions") is CapabilityLevel.PARTIAL
-    elif target.adapter_id == "redis":
+    elif target.adapter_id in {"redis", "valkey"}:
         assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
     else:  # pragma: no cover - new adapters must add their trait check

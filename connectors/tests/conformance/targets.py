@@ -6,6 +6,7 @@ tests/containers/compose.yml (bound to 127.0.0.1).
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import os
 import socket
@@ -111,6 +112,50 @@ def _mysql(tag: str, version: str, port: int) -> Target:
 def _mariadb(tag: str, version: str, port: int) -> Target:
     mysql = _mysql(tag, version, port)
     return replace(mysql, id=f"mariadb-{version}", adapter_id="mariadb")
+
+
+def _tidb() -> Target:
+    def setup() -> None:
+        import pymysql
+
+        conn = pymysql.connect(host=HOST, port=34085, user="root", autocommit=True)
+        with conn, conn.cursor() as cur:
+            for sql in (
+                "SET GLOBAL tidb_enable_check_constraint = 1",
+                "CREATE DATABASE IF NOT EXISTS conformance",
+                "CREATE TABLE IF NOT EXISTS conformance.customers (id INT PRIMARY KEY, "
+                "email VARCHAR(255) NOT NULL UNIQUE)",
+                "REPLACE INTO conformance.customers VALUES "  # noqa: S608
+                + ", ".join(f"({i}, 'user{i}@example.test')" for i in range(1, SEEDED_ROWS + 1)),
+                f"CREATE USER IF NOT EXISTS dbcl_ro IDENTIFIED BY '{RO_PASSWORD}'",
+                "GRANT SELECT ON conformance.* TO dbcl_ro",
+                f"CREATE USER IF NOT EXISTS dbcl_admin IDENTIFIED BY '{ADMIN_PASSWORD}'",
+                "GRANT ALL ON *.* TO dbcl_admin",
+            ):
+                cur.execute(sql)
+
+    mysql = _mysql("tidb", "8.5", 34085)
+    return replace(
+        mysql,
+        id="tidb-8.5",
+        adapter_id="tidb",
+        admin=({**mysql.admin[0], "username": "dbcl_admin"}, mysql.admin[1]),
+        server_read_only_for_admin=False,
+        setup=setup,
+    )
+
+
+def _pg_family(adapter_id: str, version: str, port: int, admin: tuple[str, str]) -> Target:
+    pg = _pg(16)
+    return replace(
+        pg,
+        id=f"{adapter_id}-{version}",
+        adapter_id=adapter_id,
+        version_prefix=f"{version}.",
+        ro=({**pg.ro[0], "port": port}, pg.ro[1]),
+        admin=({**pg.admin[0], "port": port, "username": admin[0]}, {"password": admin[1]}),
+        port=port,
+    )
 
 
 # --- CockroachDB ------------------------------------------------------------------------
@@ -383,7 +428,7 @@ def _mongo(version: int) -> Target:
 
 
 # --- Redis ------------------------------------------------------------------------------
-def _redis(version: str, port: int) -> Target:
+def _redis(version: str, port: int, adapter_id: str = "redis") -> Target:
     base = {"host": HOST, "port": port, "tls": False}
 
     def setup() -> None:
@@ -410,8 +455,8 @@ def _redis(version: str, port: int) -> Target:
             client.close()
 
     return Target(
-        id=f"redis-{version}",
-        adapter_id="redis",
+        id=f"{adapter_id}-{version}",
+        adapter_id=adapter_id,
         version_prefix=f"{version}.",
         ro=({**base, "username": "dbcl_ro", "operation_timeout_s": 2}, {"password": RO_PASSWORD}),
         admin=(dict(base), {"password": ADMIN_PASSWORD}),
@@ -427,6 +472,85 @@ def _redis(version: str, port: int) -> Target:
         raw_write=lambda s: s._raw("DEL", "conformance:customers"),  # type: ignore[attr-defined]
         server_read_only_for_admin=False,
         slow_operation=slow,
+        setup=setup,
+    )
+
+
+# --- CouchDB ----------------------------------------------------------------------------
+def couch(method: str, path: str, body: Any = None) -> Any:
+    """One request as the administrator."""
+    import json
+    import urllib.request
+
+    request = urllib.request.Request(
+        f"http://{HOST}:35984{path}",
+        method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Basic "
+            + base64.b64encode(f"admin:{ADMIN_PASSWORD}".encode()).decode(),
+        },
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+        return json.load(response)
+
+
+def _couchdb() -> Target:
+    base = {
+        "host": HOST,
+        "port": 35984,
+        "database": "conformance",
+        "tls_mode": "disable",
+        "operation_timeout_s": 2,
+    }
+    refuse = (
+        "function(doc, old, user) { if (user.roles.indexOf('_admin') === -1) "
+        "throw({forbidden: 'read only'}); }"
+    )
+
+    def setup() -> None:
+        for db in ("_users", "conformance"):
+            with contextlib.suppress(Exception):
+                couch("PUT", f"/{db}")
+        with contextlib.suppress(Exception):
+            couch(
+                "PUT",
+                "/_users/org.couchdb.user:dbcl_ro",
+                {"name": "dbcl_ro", "password": RO_PASSWORD, "roles": [], "type": "user"},
+            )
+        members = {"names": ["dbcl_ro"], "roles": []}
+        couch("PUT", "/conformance/_security", {"admins": {"names": [], "roles": ["_admin"]},
+                                                "members": members})  # fmt: skip
+        docs: list[dict[str, Any]] = [
+            {"_id": f"customer:{i:03}", "type": "customer", "email": f"user{i}@example.test"}
+            for i in range(1, SEEDED_ROWS + 1)
+        ]
+        docs.append({"_id": "_design/guard", "validate_doc_update": refuse})
+        couch("POST", "/conformance/_bulk_docs", {"docs": docs})
+
+    return Target(
+        id="couchdb-3.4",
+        adapter_id="couchdb",
+        version_prefix="3.4.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "port": 35985, "ca_certificate": ca()},
+        port=35984,
+        ro_can_write=None,  # a validation function refuses it, but is not evaluated
+        count_seeded=lambda s: len(
+            s.find({"type": "customer"}).rows  # type: ignore[attr-defined]
+        ),
+        guarded_write=lambda s: s._read(  # type: ignore[attr-defined]
+            "/_bulk_docs", body={"docs": [{"_id": "x"}]}
+        ),
+        raw_write=lambda s: s._send(  # type: ignore[attr-defined]
+            "PUT", "/conformance/x", {"type": "customer"}
+        ),
+        server_read_only_for_admin=False,
+        slow_operation=lambda s: s._read(  # type: ignore[attr-defined]
+            "/_changes", {"feed": "longpoll", "since": "now", "timeout": 20000}
+        ),
         setup=setup,
     )
 
@@ -525,9 +649,20 @@ ALL_TARGETS: list[Target] = [
     _redis("6.2", 63062),
     _redis("7.2", 63072),
     _redis("7.4", 63074),
+    _redis("8.1", 63081, "valkey"),
+    _couchdb(),
+    _tidb(),
+    _pg_family("yugabytedb", "2024.2", 55424, ("yugabyte", "yugabyte")),
+    _pg_family("yugabytedb", "2025.1", 55425, ("yugabyte", "yugabyte")),
+    _pg_family("timescaledb", "2.17", 55517, ("postgres", ADMIN_PASSWORD)),
     _SQLITE,
     _DUCKDB,
 ]
+
+
+def customers_table(target: Target) -> str:
+    schema = target.adapter_id in {"postgresql", "yugabytedb", "timescaledb"}
+    return "app.customers" if schema else "customers"
 
 
 def selected_targets() -> list[Target]:

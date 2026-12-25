@@ -33,6 +33,47 @@ export function useAddMember(orgId: string) {
   });
 }
 
+const invitationsKey = (orgId: string) => ["organizations", orgId, "invitations"] as const;
+
+export function useInvitations(orgId: string) {
+  return useQuery({
+    queryKey: invitationsKey(orgId),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/organizations/{org_id}/invitations", {
+          params: { path: { org_id: orgId } },
+        }),
+      ),
+  });
+}
+
+export function useInvite(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["MemberAdd"]) =>
+      unwrap(
+        api.POST("/api/v1/organizations/{org_id}/invitations", {
+          params: { path: { org_id: orgId } },
+          body,
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: invitationsKey(orgId) }),
+  });
+}
+
+export function useRevokeInvitation(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) =>
+      unwrap(
+        api.DELETE("/api/v1/organizations/{org_id}/invitations/{invitation_id}", {
+          params: { path: { org_id: orgId, invitation_id: invitationId } },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: invitationsKey(orgId) }),
+  });
+}
+
 export function useChangeRole(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
