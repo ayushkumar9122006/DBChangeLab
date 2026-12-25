@@ -69,4 +69,5 @@ integration tests.
 
 ## 10. CI
 
-Recorded after the push.
+GitHub Actions run 51763991871 on commit `356dfaf`: all 10 jobs passed on the first attempt.
+Backend: 237 passed, 2 skipped. Conformance: 350 passed, 84 skipped.
