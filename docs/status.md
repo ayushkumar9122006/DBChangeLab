@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 13 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: Phase 14 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -17,8 +17,8 @@ Last updated: Phase 13 (2026-12-25). Only what is listed as **done** exists and 
 | 10 | Experiments and benchmarks | Done (approved) |
 | 11 | Failure rehearsal and recovery | Done (approved) |
 | 12 | Deployment risk | Done (approved) |
-| 13 | Post-deployment verification | **Done, awaiting review** |
-| 14 | Change Passport | Not started |
+| 13 | Post-deployment verification | Done (approved) |
+| 14 | Change Passport | **Done, awaiting review** |
 | 15 | AI and ML | Not started |
 | 16 | Additional connectors | Not started |
 | 17 | Production hardening | Not started |
@@ -186,6 +186,17 @@ See [post-deployment-verification.md](post-deployment-verification.md).
 | Query regression, contracts, prediction against outcome | ✅ | ✅ | ✅ unit; queries on real statistics by hand only |
 | Error rates (reported by the user) | ✅ | ✅ | ✅ |
 | Scheduled monitoring, automatic measurement of errors | — | — | — |
+
+## Phase 14 capabilities
+
+See [change-passport.md](change-passport.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Sealed evidence with hash and missing sections | ✅ | ✅ | ✅ end to end on PostgreSQL |
+| JSON, Markdown, HTML export | ✅ | ✅ | ✅ |
+| PDF export | — (print the HTML) | — | — |
+| Signed passports | — | — | — |
 
 ## Not implemented yet (by design, later phases)
 

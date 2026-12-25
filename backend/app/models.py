@@ -20,6 +20,7 @@ MODEL_MODULES = (
     "app.experiments.models",
     "app.risk.models",
     "app.verification.models",
+    "app.passports.models",
 )
 
 

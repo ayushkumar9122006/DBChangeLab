@@ -244,7 +244,16 @@ dependencies, and gitleaks secret scanning over the git history.
 - Reports contain query texts with literals removed, and object names.
 - Approval is a record, not an enforcement: nothing stops an unapproved deployment.
 
-## Known gaps (Phase 13)
+## Change passports (Phase 14)
+
+- Creation and every export are audited; creation is rate-limited. Forced row-level security;
+  the application role has no UPDATE on stored passports.
+- The connection's secrets and password patterns are redacted before sealing; sampled rows are
+  never included. Secrets of another kind typed into SQL may remain.
+- HTML export escapes all content, has no scripts and is served as a download.
+- The hash is not a signature.
+
+## Known gaps (Phase 14)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

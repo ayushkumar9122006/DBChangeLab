@@ -36,8 +36,9 @@ describe("application shell", () => {
     expect(within(nav).getByRole("link", { name: "Failure Rehearsal" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Deployment Risk" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Post-Deployment Verification" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: /Change Passports/ })).toBeNull();
-    const planned = within(nav).getByText("Change Passports").closest("[aria-disabled]");
+    expect(within(nav).getByRole("link", { name: "Change Passports" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: /AI Assistant/ })).toBeNull();
+    const planned = within(nav).getByText("AI Assistant").closest("[aria-disabled]");
     expect(planned).toHaveAttribute("aria-disabled", "true");
   });
 

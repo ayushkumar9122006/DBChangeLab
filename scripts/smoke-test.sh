@@ -211,6 +211,18 @@ for _ in $(seq 1 60); do
 done
 verified="$(post "$PROJECT_URL/verifications/$verification/runs" "{\"deployed_at\":\"$deployed\"}")"
 [ "$(printf '%s' "$verified" | json '["outcome"]')" = "fail" ] || fail "verification: $verified"
+echo "change passport: the sealed document matches its hash in the export"
+passport="$(post "$PROJECT_URL/passports" \
+  "{\"analysis_id\":\"$(printf '%s' "$assessment" | json '["analysis_id"]')\"}" | json '["id"]')"
+curl -fsS -b "$JAR" "$PROJECT_URL/passports/$passport/export/json" | python3 -c '
+import hashlib, json, sys
+body = json.load(sys.stdin)
+data = json.dumps(body["document"], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+assert hashlib.sha256(data.encode()).hexdigest() == body["sha256"], "passport hash"
+' || fail "passport export"
+for format in md html; do
+  curl -fsS -b "$JAR" "$PROJECT_URL/passports/$passport/export/$format" >/dev/null || fail "passport $format"
+done
 if [ -n "${SMOKE_GITHUB_REPO:-}" ]; then
   echo "change impact: analyse a migration found by the real scan (this repository's demo)"
   migrations="$(curl -fsS -b "$JAR" "$PROJECT_URL/migrations")"

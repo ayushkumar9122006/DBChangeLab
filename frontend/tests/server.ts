@@ -18,7 +18,7 @@ const allPermissions = [
   "connection.read", "connection.test", "connection.manage", "connection.manage_production",
   "schema.snapshot", "schema.delete",
   "source.read", "source.scan", "repository.manage", "github.manage",
-  "graph.read", "graph.build", "change.read", "change.analyze", "verification.read", "verification.manage", "contract.read", "contract.write", "contract.run", "workload.read", "workload.capture", "experiment.read", "experiment.run", "change.read", "change.analyze",
+  "graph.read", "graph.build", "change.read", "change.analyze", "verification.read", "verification.manage", "passport.read", "passport.create", "contract.read", "contract.write", "contract.run", "workload.read", "workload.capture", "experiment.read", "experiment.run", "change.read", "change.analyze",
 ];
 
 export function org(role: string, permissions: string[] = allPermissions) {
