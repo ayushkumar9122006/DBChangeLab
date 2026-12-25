@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 15s
+rule_files: [alerts.yml]
+scrape_configs:
+  - job_name: dbchangelab-api
+    metrics_path: /metrics
+    authorization:
+      credentials_file: /run/secrets/metrics_token
+    dns_sd_configs:  # one target per api replica
+      - names: [api]
+        type: A
+        port: 8000

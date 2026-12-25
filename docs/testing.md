@@ -128,3 +128,10 @@ also scans this repository at the pushed commit through the real GitHub API.
   `backend/scripts/bench_graph.py` (CI only checks that it runs; see
   [dependency-graph.md](dependency-graph.md#performance)); automated performance tests are planned with workload intelligence and
   benchmarks (Phases 9–10).
+
+## Production drill
+
+`python3 scripts/production_drill.py --build` starts the production stack under its own
+Compose project on ports 8443 and 8081, checks the hardening, scales workers, scrapes
+metrics, measures latency (reported, never judged), backs up, deletes the volumes, restores,
+and removes everything. Set `DRILL_COMPOSE_OVERRIDE` to add a local override file.

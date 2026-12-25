@@ -1,0 +1,6 @@
+# Generated secrets, certificates, backups and local settings never belong in git.
+secrets*/
+backups/
+.env
+*.env
+!*.env.example

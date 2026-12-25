@@ -275,15 +275,27 @@ dependencies, and gitleaks secret scanning over the git history.
   shown as plain text, and citations are checked; a wrong sentence is still possible.
 - The key is server configuration, never returned by the API.
 
-## Known gaps (Phase 16)
+## Production hardening (Phase 17)
+
+See [deployment.md](deployment.md). The production stack terminates TLS with HSTS, publishes
+only the web ports, runs application containers as non-root with a read-only filesystem and no
+capabilities, keeps secrets in files, and closes registration. The web server overwrites
+`X-Forwarded-For`, so a client cannot choose the address used for rate limits. `/metrics` needs
+a token and is not proxied. CI scans the built images and fails on a fixable high or critical
+vulnerability.
+
+## Known gaps (Phase 17)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.
 - No session listing UI (sessions can be revoked all at once).
 - Rate limits are fixed-window per process configuration; no global abuse detection.
-- Registration is open; there is no invitation-only mode yet.
-- KEK rotation keeps old keys for unwrapping but does not re-wrap existing data keys yet; no
-  cloud KMS provider yet.
+- Registration is open unless closed by configuration; there are no invitations.
+- No cloud KMS provider: the key-encryption key is a file on the host.
+- The production stack trusts its internal network: PostgreSQL and Redis there use passwords
+  without TLS, and containers reach them over a network with no route outside the host.
+- Secret files on the host are readable by anyone who can run Docker.
+- No penetration test or external review has been done.
 - No client-certificate (mTLS) authentication for external databases yet.
 - DNS rebinding is not mitigated by the host policy (see above).
 - [Failure rehearsals](failure-rehearsal.md) use the same write path and rules. The only

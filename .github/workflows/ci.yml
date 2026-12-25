@@ -239,6 +239,23 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  production:
+    name: Production deployment drill and image scan
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, connectors]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy, check hardening, measure, back up, destroy, restore
+        run: python3 scripts/production_drill.py --build
+      - name: Scan the images for fixable high and critical vulnerabilities
+        run: |
+          for image in backend web; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$RUNNER_TEMP/trivy:/root/.cache" aquasec/trivy:0.58.1 image \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+              "dbchangelab/$image:latest"
+          done
+
   security:
     name: Dependency and secret scanning
     runs-on: ubuntu-latest

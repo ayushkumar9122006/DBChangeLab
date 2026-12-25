@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 16 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: Phase 17 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -20,8 +20,8 @@ Last updated: Phase 16 (2026-12-25). Only what is listed as **done** exists and 
 | 13 | Post-deployment verification | Done (approved) |
 | 14 | Change Passport | Done (approved) |
 | 15 | AI and ML | Done (approved) |
-| 16 | Additional connectors | **Done, awaiting review** (group 2 without SQL Server; see below) |
-| 17 | Production hardening | Not started |
+| 16 | Additional connectors | Done (approved; group 2 without SQL Server, see below) |
+| 17 | Production hardening | **Done, awaiting review** |
 | 18 | Final validation and release | Not started |
 
 ## Phase 1 capabilities
@@ -209,6 +209,21 @@ See [assistant.md](assistant.md).
 | Duration baseline with evaluation and provenance | ✅ | — | ✅ unit; no real samples yet |
 | Other ML models | — | — | — |
 
+## Phase 17 capabilities
+
+See [deployment.md](deployment.md) and [operations.md](operations.md).
+
+| Capability | Tests |
+|---|---|
+| Production Compose stack: TLS, secrets as files, non-root read-only containers, resource limits | ✅ drill |
+| Worker scaling, requeue of lost jobs | ✅ drill and unit |
+| Per-organization quotas, closed registration, operator commands, key re-wrap | ✅ |
+| Token-protected metrics, example alert rules (no alert delivery) | ✅ scrape; rules not fired |
+| Backup, restore, recovery drill | ✅ drill with tiny data |
+| Image vulnerability scan in CI | CI job |
+| Load measurement (no target) | ✅ drill |
+| Cloud deployment | Guidance only; not deployed |
+
 ## Phase 16 connectors
 
 MariaDB, CockroachDB, DuckDB, ClickHouse, Elasticsearch and OpenSearch connect, check
@@ -222,12 +237,11 @@ DynamoDB, Snowflake, BigQuery and the other listed databases are not implemented
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs,
 snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client
-certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, automated
-KEK re-wrapping, Java/Kotlin/Go/C#/Ruby/PHP source analysis, GitHub
+certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, cloud KMS, Java/Kotlin/Go/C#/Ruby/PHP source analysis, GitHub
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
 analysis of JavaScript migration builders and of
 MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, disk and server failure injection,
 server-side PDF export and signing of passports, ML models beyond the duration ratio, email invitations,
 password reset, GitHub/OIDC sign-in, object storage,
-Kubernetes/Helm manifests, cloud deployment guides.
+Kubernetes/Helm manifests, high availability, point-in-time recovery, alert delivery.

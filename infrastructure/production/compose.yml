@@ -1,0 +1,180 @@
+# Production (and staging) stack for one Linux host. See docs/deployment.md.
+#
+#   ./init-secrets.sh
+#   docker compose -f infrastructure/production/compose.yml up -d --build --wait
+#
+# Staging: the same file with its own project name, SECRETS_DIR and ports.
+
+name: ${COMPOSE_PROJECT_NAME:-dbchangelab-prod}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging: *logging
+
+x-backend: &backend
+  image: dbchangelab/backend:${DBCL_IMAGE_TAG:-latest}
+  environment: &backend-env
+    DBCL_ENVIRONMENT: ${DBCL_ENVIRONMENT:-production}
+    DBCL_DATABASE_URL_FILE: /run/secrets/database_url
+    DBCL_REDIS_URL_FILE: /run/secrets/redis_url
+    DBCL_SECRETS_KEK_FILE: /run/secrets/secrets_kek
+    DBCL_SECRETS_KEK_ID: ${DBCL_SECRETS_KEK_ID:-local-1}
+    DBCL_METRICS_TOKEN_FILE: /run/secrets/metrics_token
+    DBCL_REGISTRATION_ENABLED: ${DBCL_REGISTRATION_ENABLED:-false}
+    DBCL_LOG_LEVEL: ${DBCL_LOG_LEVEL:-INFO}
+    DBCL_OTEL_EXPORTER_OTLP_ENDPOINT: ${DBCL_OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  secrets: [database_url, redis_url, secrets_kek, metrics_token]
+  networks: [edge, data]
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_superuser_password
+    secrets: [db_superuser_password, db_owner_password]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/10-owner.sh:ro
+    healthcheck:
+      # TCP, so the temporary server used during initialisation does not count.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -d dbchangelab"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    shm_size: 256mb
+    security_opt: ["no-new-privileges:true"]
+    deploy: { resources: { limits: { cpus: "2.0", memory: 1G } } }
+    networks: [data]
+    restart: unless-stopped
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    user: redis
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --requirepass "$$(cat /run/secrets/redis_password)"
+    secrets: [redis_password]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/redis_password)\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    <<: *hardening
+    deploy: { resources: { limits: { cpus: "0.5", memory: 256M } } }
+    networks: [data]
+
+  migrate:
+    <<: [*backend, *hardening]
+    build: { context: ../.., dockerfile: infrastructure/docker/backend.Dockerfile }
+    command: ["alembic", "upgrade", "head"]
+    tmpfs: [/tmp]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: [*backend, *hardening]
+    environment:
+      <<: *backend-env
+      DBCL_API_WORKERS: ${DBCL_API_WORKERS:-2}
+      PROMETHEUS_MULTIPROC_DIR: /run/metrics
+    tmpfs: [/tmp, "/run/metrics:mode=1777"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    stop_grace_period: 20s
+    deploy:
+      replicas: ${API_REPLICAS:-1}
+      resources: { limits: { cpus: "1.0", memory: 768M, pids: 200 } }
+
+  worker:
+    <<: [*backend, *hardening]
+    command: ["celery", "-A", "app.jobs.celery_app", "worker", "-Q", "default",
+              "--loglevel=INFO", "--concurrency=${WORKER_CONCURRENCY:-2}"]
+    volumes: [/tmp]  # repository archives are unpacked here: disk, not memory
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.jobs.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 20s
+    stop_grace_period: 120s
+    deploy:
+      replicas: ${WORKER_REPLICAS:-1}
+      resources: { limits: { cpus: "2.0", memory: 1G, pids: 200 } }
+
+  scheduler:
+    <<: [*backend, *hardening]
+    command: ["python", "-m", "app.admin", "reap", "--every", "300"]
+    tmpfs: [/tmp]
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: "0.5", memory: 256M, pids: 50 } } }
+
+  web:
+    <<: *hardening
+    build: { context: ../.., dockerfile: infrastructure/docker/web.Dockerfile }
+    image: dbchangelab/web:${DBCL_IMAGE_TAG:-latest}
+    volumes: [./nginx.conf:/etc/nginx/conf.d/default.conf:ro]
+    secrets: [tls_cert, tls_key]
+    tmpfs: [/tmp, /var/cache/nginx]
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:8443"
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      retries: 3
+    depends_on:
+      api: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: "1.0", memory: 128M } } }
+    networks: [edge]
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.1.0
+    <<: *hardening
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    secrets: [metrics_token]
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    deploy: { resources: { limits: { cpus: "0.5", memory: 512M } } }
+    networks: [edge]
+
+networks:
+  edge: {}
+  data:
+    internal: true  # PostgreSQL and Redis have no route outside the host
+
+volumes:
+  postgres-data:
+  redis-data:
+  prometheus-data:
+
+secrets:
+  db_superuser_password: { file: "${SECRETS_DIR:-./secrets}/db_superuser_password" }
+  db_owner_password: { file: "${SECRETS_DIR:-./secrets}/db_owner_password" }
+  database_url: { file: "${SECRETS_DIR:-./secrets}/database_url" }
+  redis_password: { file: "${SECRETS_DIR:-./secrets}/redis_password" }
+  redis_url: { file: "${SECRETS_DIR:-./secrets}/redis_url" }
+  secrets_kek: { file: "${SECRETS_DIR:-./secrets}/secrets_kek" }
+  metrics_token: { file: "${SECRETS_DIR:-./secrets}/metrics_token" }
+  tls_cert: { file: "${SECRETS_DIR:-./secrets}/tls_cert.pem" }
+  tls_key: { file: "${SECRETS_DIR:-./secrets}/tls_key.pem" }

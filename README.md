@@ -8,7 +8,7 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 16 (additional connectors) complete, awaiting review.**
+> **Status: Phase 17 (production hardening) complete, awaiting review.**
 > Eleven real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB,
 > ClickHouse, MongoDB, Redis, Elasticsearch, OpenSearch) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
@@ -109,6 +109,12 @@ scripts/smoke-test.sh
 Behind a TLS-intercepting corporate proxy, image builds need that proxy's CA bundle; see
 [docs/development.md](docs/development.md#building-images-behind-a-corporate-proxy).
 
+## Production
+
+[`infrastructure/production`](infrastructure/production) is a separate Compose stack with TLS,
+secrets in files, backups and monitoring. See [deployment](docs/deployment.md) and
+[operations](docs/operations.md).
+
 ## Repository layout
 
 | Path | Contents |
@@ -126,6 +132,7 @@ Deployment manifests arrive in later phases; they are not created as empty place
 
 ## Documentation
 
+- [Deployment](docs/deployment.md) and [operations](docs/operations.md)
 - [Phase 0 architecture report](docs/architecture/phase-0-architecture-report.md)
 - [Architecture decision records](docs/architecture/adr/)
 - [Implementation status](docs/status.md)

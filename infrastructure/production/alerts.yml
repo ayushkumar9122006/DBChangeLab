@@ -1,0 +1,18 @@
+# Starting points; no alert receiver is configured. Tune the thresholds to your load.
+groups:
+  - name: dbchangelab
+    rules:
+      - alert: ApiDown
+        expr: up{job="dbchangelab-api"} == 0
+        for: 2m
+      - alert: BrokerDown
+        expr: dbcl_broker_up == 0
+        for: 2m
+      - alert: JobBacklog
+        expr: max(dbcl_queue_depth) > 50
+        for: 15m
+      - alert: ServerErrors
+        expr: >-
+          sum(rate(dbcl_http_requests_total{status=~"5.."}[5m]))
+          > 0.05 * sum(rate(dbcl_http_requests_total[5m]))
+        for: 10m

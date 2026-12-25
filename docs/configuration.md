@@ -118,11 +118,28 @@ Behind a TLS-intercepting egress proxy, give the API and worker containers the p
 | `DBCL_CONTRACT_RUN_TIMEOUT_S` | `600` | Time limit of a data-contract run. |
 | `DBCL_CONTRACT_RUN_RATE_PER_HOUR` | `60` | Data-contract runs per organization per hour. |
 
+### Operations and quotas
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_REGISTRATION_ENABLED` | `true` (production compose: `false`) | Self-service sign-up. When closed, use `python -m app.admin create-user`. |
+| `DBCL_METRICS_TOKEN` | unset | Bearer token for `GET /metrics`. Unset: the endpoint answers 404. |
+| `DBCL_QUOTA_ORGANIZATIONS_PER_USER` | `10` | Organizations one user may create. |
+| `DBCL_QUOTA_PROJECTS_PER_ORG` | `100` | |
+| `DBCL_QUOTA_CONNECTIONS_PER_ORG` | `100` | |
+| `DBCL_QUOTA_REPOSITORIES_PER_ORG` | `100` | |
+| `DBCL_QUOTA_ACTIVE_JOBS_PER_ORG` | `20` | Jobs queued or running at once. |
+
+A refused request is HTTP 409 with code `quota_exceeded`.
+
 ### Production guards
 
 With `DBCL_ENVIRONMENT=production` the backend refuses to start if `DBCL_COOKIE_SECURE=false`,
 `DBCL_DATABASE_APP_ROLE` is empty, `DBCL_RATE_LIMIT_BACKEND=memory`, or `DBCL_SECRETS_KEK` is
 the development key.
+
+It also refuses a missing `DBCL_SECRETS_KEK` and the database passwords shipped in this
+repository. See [deployment.md](deployment.md).
 
 ## Tests
 
