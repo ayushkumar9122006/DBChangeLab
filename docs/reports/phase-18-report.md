@@ -41,4 +41,5 @@ This was the last planned phase. Merging, tagging and publishing are the owner's
 
 ## CI
 
-Recorded after the push.
+Commit `bda93c4`, [run 51785417330](https://github.com/ayushkumar9122006/DBChangeLab/actions/runs/51785417330):
+all 11 jobs passed, including conformance, the production drill and the image scan.
