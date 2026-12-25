@@ -138,7 +138,7 @@ _CAPS = CapabilityProfile.build(
         "Databases, tables (with partitioning), views, columns, indexes (including primary "
         "and unique keys), foreign keys, CHECK constraints, procedures, functions, triggers "
         "and events. information_schema only shows objects the account has privileges on; "
-        "missing privileges are reported with each snapshot. MariaDB is not supported yet.",
+        "missing privileges are reported with each snapshot. MariaDB has its own connector.",
         conditions=[
             Condition(
                 kind="privilege",
@@ -315,9 +315,8 @@ class MySQLSession(SqlSession):
         return self._run_read(sql, None, 1).rows[0]
 
     def server_info(self) -> ServerInfo:
-        version, comment, read_only = self._one(
-            "SELECT VERSION(), @@version_comment, @@session.transaction_read_only"
-        )
+        version, comment = self._one("SELECT VERSION(), @@version_comment")
+        read_only = self._session_read_only()
         cipher = self._run_read("SHOW SESSION STATUS LIKE 'Ssl_cipher'", None, 1).rows
         flavour = self._flavour
         try:
@@ -338,6 +337,9 @@ class MySQLSession(SqlSession):
                 "ssl_cipher": cipher[0][1] if cipher else None,
             },
         )
+
+    def _session_read_only(self) -> bool:
+        return bool(self._one("SELECT @@session.transaction_read_only")[0])
 
     def ping(self) -> None:
         self._run_read("SELECT 1", None, 1)
@@ -431,7 +433,7 @@ class MySQLSession(SqlSession):
         if info.flavour == "mariadb":
             for key in ("metadata.discovery", "schema.snapshot", "schema.fingerprint"):
                 profile = profile.with_override(
-                    cap(key, U, "MariaDB metadata discovery is not implemented yet.")
+                    cap(key, U, "This server is MariaDB: use the MariaDB connector.")
                 )
             profile = profile.with_override(
                 cap(
@@ -465,7 +467,7 @@ class MySQLSession(SqlSession):
     def _discover(self, builder: SnapshotBuilder, monitor: DiscoveryMonitor) -> dict[str, Any]:
         info = self.server_info()
         if info.flavour == "mariadb":
-            raise UnsupportedOperation("MariaDB metadata discovery is not implemented yet")
+            raise UnsupportedOperation("This server is MariaDB: use the MariaDB connector.")
         with self._catalog() as fetch:
             return discover_mysql(
                 fetch,

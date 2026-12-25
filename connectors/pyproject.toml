@@ -26,6 +26,7 @@ mysql = "dbchangelab_connectors.relational.mysql:MySQLAdapter"
 sqlite = "dbchangelab_connectors.relational.sqlite:SQLiteAdapter"
 mongodb = "dbchangelab_connectors.document.mongodb:MongoDBAdapter"
 redis = "dbchangelab_connectors.key_value.redis:RedisAdapter"
+mariadb = "dbchangelab_connectors.relational.mariadb:MariaDBAdapter"
 
 [dependency-groups]
 dev = [

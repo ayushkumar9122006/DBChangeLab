@@ -60,10 +60,12 @@ def test_adapters_validate_and_cover_catalog(adapter_cls: type[Adapter]) -> None
             assert f"phase {definition.planned_phase}" in status.limitations[0]
 
 
-def test_entry_points_discover_all_five() -> None:
+def test_entry_points_discover_every_adapter() -> None:
     registry = AdapterRegistry.discover()
     ids = {r.id: r.status for r in registry.all()}
-    assert ids == {k: "available" for k in ("mongodb", "mysql", "postgresql", "redis", "sqlite")}
+    assert ids == {
+        k: "available" for k in ("mariadb", "mongodb", "mysql", "postgresql", "redis", "sqlite")
+    }
 
 
 def test_registry_isolates_broken_adapters() -> None:

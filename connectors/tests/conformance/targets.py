@@ -11,7 +11,7 @@ import sqlite3
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -102,6 +102,11 @@ def _mysql(tag: str, version: str, port: int) -> Target:
         raw_write=lambda s: s._run_read("create table t_conformance (id int)", None, 1),
         slow_operation=lambda s: s.query(heavy),
     )
+
+
+def _mariadb(tag: str, version: str, port: int) -> Target:
+    mysql = _mysql(tag, version, port)
+    return replace(mysql, id=f"mariadb-{version}", adapter_id="mariadb")
 
 
 # --- MongoDB ----------------------------------------------------------------------------
@@ -243,6 +248,8 @@ ALL_TARGETS: list[Target] = [
     *(_pg(v) for v in (13, 14, 15, 16, 17)),
     _mysql("80", "8.0", 33080),
     _mysql("84", "8.4", 33084),
+    _mariadb("1011", "10.11", 33110),
+    _mariadb("114", "11.4", 33114),
     *(_mongo(v) for v in (6, 7, 8)),
     _redis("6.2", 63062),
     _redis("7.2", 63072),

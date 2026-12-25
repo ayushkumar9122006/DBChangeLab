@@ -46,6 +46,10 @@ def _source(text: str | None, keep: bool) -> tuple[dict[str, Any], dict[str, Any
     return {"source_sha256": digest}, {"source": clipped, **extra}
 
 
+def _lower(value: str | None) -> str | None:
+    return value.lower() if value is not None else None
+
+
 def _privileges(fetch: Fetch, databases: list[str]) -> tuple[set[str], set[str]]:
     """(global privileges, privileges granted on every discovered database)."""
     global_privs = {
@@ -73,6 +77,7 @@ def discover_mysql(
     *,
     default_database: str | None,
     version: tuple[int, ...],
+    mariadb: bool = False,
 ) -> dict[str, Any]:
     opts = builder.options
     wanted: list[str] | None = opts.namespaces
@@ -141,7 +146,7 @@ def discover_mysql(
         key = (row["db"], row["name"])
         if row["type"] == "VIEW":
             continue  # views are read below with their definitions
-        kind = "system_view" if row["type"] == "SYSTEM VIEW" else "table"
+        kind = {"SYSTEM VIEW": "system_view", "SEQUENCE": "sequence"}.get(row["type"], "table")
         definition: dict[str, Any] = {
             "engine": row["engine"],
             "row_format": row["row_format"],
@@ -150,6 +155,8 @@ def discover_mysql(
                 o for o in (row["options"] or "").split() if not o.startswith("partitioned")
             ),
         }
+        if row["type"] == "SYSTEM VERSIONED":
+            definition["system_versioned"] = True
         parts = partitions.get(key)
         if parts:
             first = parts[0]
@@ -210,7 +217,7 @@ def discover_mysql(
         "ordinal_position as pos, column_type as type, is_nullable as nullable, "
         "column_default as dflt, extra, character_set_name as charset, "
         "collation_name as collation, generation_expression as gen, "
-        "column_comment as comment, srs_id "
+        f"column_comment as comment, {'null' if mariadb else 'srs_id'} as srs_id "
         f"from information_schema.columns where table_schema in ({marks}) "
         "order by 1, 2, pos",
         args,
@@ -218,6 +225,9 @@ def discover_mysql(
         parent = tables.get((row["db"], row["tbl"]))
         if parent is None:
             continue
+        default = row["dflt"]
+        if mariadb and default == "NULL":
+            default = None  # MariaDB spells "no default" as the text NULL
         builder.add(
             "column",
             [row["db"], row["tbl"], row["name"]],
@@ -226,7 +236,7 @@ def discover_mysql(
                 "position": row["pos"],
                 "data_type": row["type"],
                 "nullable": row["nullable"] == "YES",
-                "default": row["dflt"],
+                "default": default,
                 "extra": row["extra"] or None,
                 "character_set": row["charset"],
                 "collation": row["collation"],
@@ -237,12 +247,13 @@ def discover_mysql(
         )
 
     monitor.step(0.45, "Reading indexes")
-    expr_col = "expression" if version >= (8, 0, 13) else "null"
+    expr_col = "expression" if version >= (8, 0, 13) and not mariadb else "null"
+    visible_col = "if(ignored = 'NO', 'YES', 'NO')" if mariadb else "is_visible"
     indexes: dict[tuple[str, str, str], dict[str, Any]] = {}
     for row in fetch(
         "select table_schema as db, table_name as tbl, index_name as name, "
         "non_unique, seq_in_index as seq, column_name as col, sub_part, "
-        f"collation as direction, index_type, is_visible as visible, {expr_col} as expr, "
+        f"collation as direction, index_type, {visible_col} as visible, {expr_col} as expr, "
         "index_comment as comment "
         f"from information_schema.statistics where table_schema in ({marks}) "
         "order by 1, 2, 3, seq",
@@ -288,12 +299,28 @@ def discover_mysql(
         args,
     ):
         fk_cols.setdefault((row["db"], row["name"]), []).append(row)
-    for row in fetch(
+    rules = fetch(
         "select constraint_schema as db, constraint_name as name, table_name as tbl, "
         "update_rule, delete_rule, match_option from information_schema.referential_constraints "
         f"where constraint_schema in ({marks}) order by 1, 3, 2",
         args,
-    ):
+    )
+    if mariadb:
+        # A SELECT-only account sees the key columns but not the rules: keep those keys.
+        seen = {(r["db"], r["name"]) for r in rules}
+        hidden = [
+            {"db": db, "name": name, "tbl": cols[0]["tbl"], "update_rule": None,
+             "delete_rule": None, "match_option": None}
+            for (db, name), cols in fk_cols.items()
+            if (db, name) not in seen
+        ]  # fmt: skip
+        if hidden:
+            builder.limitation(
+                "The ON DELETE and ON UPDATE rules of some foreign keys are hidden from this "
+                "account; changes to them cannot be detected."
+            )
+        rules = [*rules, *hidden]
+    for row in rules:
         parent = tables.get((row["db"], row["tbl"]))
         cols = fk_cols.get((row["db"], row["name"]), [])
         if parent is None:
@@ -309,23 +336,31 @@ def discover_mysql(
                     "table": cols[0]["ref_tbl"] if cols else None,
                     "columns": [c["ref_col"] for c in cols],
                 },
-                "on_update": row["update_rule"].lower(),
-                "on_delete": row["delete_rule"].lower(),
-                "match": row["match_option"].lower(),
+                "on_update": _lower(row["update_rule"]),
+                "on_delete": _lower(row["delete_rule"]),
+                "match": _lower(row["match_option"]),
             },
         )
     if version >= (8, 0, 16):
-        for row in fetch(
-            "select tc.table_schema as db, tc.table_name as tbl, "
-            "tc.constraint_name as name, tc.enforced, cc.check_clause as clause "
-            "from information_schema.table_constraints tc "
-            "join information_schema.check_constraints cc "
-            "on cc.constraint_schema = tc.constraint_schema "
-            "and cc.constraint_name = tc.constraint_name "
-            f"where tc.constraint_type = 'CHECK' and tc.table_schema in ({marks}) "
-            "order by 1, 2, 3",
-            args,
-        ):
+        if mariadb:  # constraint names repeat across tables, and all are enforced
+            checks = (
+                "select constraint_schema as db, table_name as tbl, constraint_name as name, "
+                "'YES' as enforced, check_clause as clause "
+                "from information_schema.check_constraints "
+                f"where constraint_schema in ({marks}) order by 1, 2, 3"
+            )
+        else:
+            checks = (
+                "select tc.table_schema as db, tc.table_name as tbl, "
+                "tc.constraint_name as name, tc.enforced, cc.check_clause as clause "
+                "from information_schema.table_constraints tc "
+                "join information_schema.check_constraints cc "
+                "on cc.constraint_schema = tc.constraint_schema "
+                "and cc.constraint_name = tc.constraint_name "
+                f"where tc.constraint_type = 'CHECK' and tc.table_schema in ({marks}) "
+                "order by 1, 2, 3"
+            )
+        for row in fetch(checks, args):
             parent = tables.get((row["db"], row["tbl"]))
             if parent is None:
                 continue
@@ -458,7 +493,7 @@ def discover_mysql(
             },
         )
     builder.limitation(
-        "MySQL's data dictionary is not read in one consistent snapshot; DDL running "
+        "The data dictionary is not read in one consistent snapshot; DDL running "
         "during discovery can produce a mixed snapshot."
     )
     monitor.step(0.98, "Finalising snapshot")

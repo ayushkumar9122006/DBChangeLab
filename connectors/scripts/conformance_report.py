@@ -24,7 +24,8 @@ from dbchangelab_connectors.sdk.registry import AdapterRegistry
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 FAMILY = {"relational": "Relational", "document": "Document", "key_value": "Key-value"}
-PLANNED = """| MariaDB, Microsoft SQL Server, CockroachDB | Relational | Planned | 16 (group 2) |
+PLANNED = """| Microsoft SQL Server | Relational | Planned (testing it means accepting Microsoft's licence; needs approval) | 16 (group 2) |
+| CockroachDB | Relational | Planned | 16 (group 2) |
 | Elasticsearch, OpenSearch | Search | Planned | 16 (group 2) |
 | ClickHouse, DuckDB | Analytical | Planned | 16 (group 2) |
 | Oracle Database | Relational | Planned | 16 (group 3) |

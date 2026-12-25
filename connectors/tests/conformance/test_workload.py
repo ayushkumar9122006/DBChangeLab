@@ -7,7 +7,8 @@ from typing import Any
 
 import pytest
 
-from dbchangelab_connectors.sdk.adapter import Session
+from dbchangelab_connectors.sdk.adapter import Adapter, Session
+from dbchangelab_connectors.sdk.capabilities import CapabilityLevel
 from tests.conformance.targets import Target
 
 pytestmark = pytest.mark.conformance
@@ -29,7 +30,9 @@ def test_explain_does_not_execute(target: Target, ro_session: Session) -> None:
 
 
 @pytest.mark.proves("workload.capture", "index.analysis")
-def test_statistics_and_indexes(target: Target, ro_session: Session) -> None:
+def test_statistics_and_indexes(target: Target, adapter: Adapter, ro_session: Session) -> None:
+    if adapter.declared_capabilities.level("workload.capture") is CapabilityLevel.UNSUPPORTED:
+        pytest.skip("this adapter does not capture workload")
     collect = _sql(ro_session, "collect_workload")
     table = "app.customers" if target.adapter_id == "postgresql" else "customers"
     for i in range(3):

@@ -32,6 +32,20 @@ x-mysql: &mysql
     retries: 80
   tmpfs: [/var/lib/mysql]
 
+x-mariadb: &mariadb
+  environment:
+    MARIADB_ROOT_PASSWORD: admin-test-password  # gitleaks:allow
+    MARIADB_DATABASE: conformance
+  command: ["--ssl-ca=/certs/ca.pem", "--ssl-cert=/certs/server.pem", "--ssl-key=/certs/server.key"]
+  volumes:
+    - ./init/mariadb:/docker-entrypoint-initdb.d:ro
+    - ./.certs:/certs:ro
+  healthcheck:
+    test: ["CMD-SHELL", "mariadb -uroot -padmin-test-password -h127.0.0.1 -e 'select 1 from conformance.customers limit 1'"]
+    interval: 3s
+    retries: 80
+  tmpfs: [/var/lib/mysql]
+
 x-mongo: &mongo
   environment:
     MONGO_INITDB_ROOT_USERNAME: admin
@@ -84,6 +98,14 @@ services:
     image: mysql:8.4
     <<: *mysql
     ports: ["127.0.0.1:33084:3306"]
+  mariadb1011:
+    image: mariadb:10.11
+    <<: *mariadb
+    ports: ["127.0.0.1:33110:3306"]
+  mariadb114:
+    image: mariadb:11.4
+    <<: *mariadb
+    ports: ["127.0.0.1:33114:3306"]
   mongo6:
     image: mongo:6.0
     <<: *mongo

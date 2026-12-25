@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from dbchangelab_connectors.sdk.metadata import object_key as K
@@ -260,6 +260,47 @@ def _mysql(target: Target) -> DiscoveryFixture:
     )
 
 
+# --- MariaDB ----------------------------------------------------------------------------
+# No expression indexes; adds a sequence and a system-versioned table.
+MARIADB_SEED = [
+    "drop sequence if exists inv_numbers",
+    "drop table if exists inv_history",
+    *(s.replace("      key idx_expr ((lower(sku))),\n", "") for s in MYSQL_SEED),
+    "create sequence inv_numbers start with 10",
+    "create table inv_history (id int primary key) with system versioning",
+]
+
+MARIADB_EXPECTED: dict[str, dict[str, Any]] = {
+    **{k: v for k, v in MYSQL_EXPECTED.items() if "idx_expr" not in k},
+    K("column", ["conformance", "inv_products", "id"]): {
+        "data_type": "bigint(20)",
+        "extra": "auto_increment",
+        "nullable": False,
+        "default": None,
+    },
+    K("column", ["conformance", "inv_orders", "status"]): {
+        "data_type": "enum('new','paid')",
+        "default": "'new'",
+    },
+    # The read-only account sees the key but not its rules.
+    K("foreign_key", ["conformance", "inv_orders", "fk_product"]): {
+        "on_delete": None,
+        "references.table": "inv_products",
+        "columns": ["product_id"],
+    },
+    K("sequence", ["conformance", "inv_numbers"]): {},
+    K("table", ["conformance", "inv_history"]): {"system_versioned": True},
+}
+
+
+def _mariadb(target: Target) -> DiscoveryFixture:
+    return replace(
+        _mysql(target),
+        seed=lambda: _mysql_exec(target, *MARIADB_SEED),
+        expected=MARIADB_EXPECTED,
+    )
+
+
 # --- SQLite -----------------------------------------------------------------------------
 SQLITE_SEED = """
 drop trigger if exists inv_orders_ai;
@@ -491,6 +532,7 @@ def _redis(target: Target) -> DiscoveryFixture:
 FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "postgresql": _pg,
     "mysql": _mysql,
+    "mariadb": _mariadb,
     "sqlite": _sqlite,
     "mongodb": _mongo,
     "redis": _redis,

@@ -93,6 +93,17 @@ def test_privileged_objects_are_visible_with_privileges(
     assert not missing, f"not discovered even with the admin account: {missing}"
 
 
+@pytest.mark.proves("metadata.discovery")
+def test_hidden_foreign_key_rules_are_visible_with_privileges(
+    target: Target, fixture: DiscoveryFixture, admin_session: Session
+) -> None:
+    if target.adapter_id != "mariadb":
+        pytest.skip("MariaDB hides these rules from read-only accounts")
+    objects = {o.key: o for o in admin_session.discover().objects}
+    key = next(k for k in objects if k.startswith("foreign_key:") and "fk_product" in k)
+    assert objects[key].definition["on_delete"] == "cascade"
+
+
 @pytest.mark.proves("metadata.sampling")
 def test_sampled_structure_is_inferred_and_holds_no_values(
     target: Target, fixture: DiscoveryFixture, snapshot: Snapshot

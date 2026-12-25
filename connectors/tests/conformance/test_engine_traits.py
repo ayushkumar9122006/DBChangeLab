@@ -40,7 +40,7 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
                 cur.execute("select to_regclass('public.trait_probe')")
                 assert cur.fetchone() == (None,)  # DDL and DML rolled back
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.SUPPORTED
-    elif target.adapter_id == "mysql":
+    elif target.adapter_id in {"mysql", "mariadb"}:
         import pymysql
 
         conn = pymysql.connect(
