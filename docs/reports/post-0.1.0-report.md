@@ -37,7 +37,7 @@ acceptance or third party. It is not a finished plan: see "Not implemented".
 | Backend | 245 passed, 19 skipped (they need a MySQL server) |
 | Frontend | 63 passed |
 | Analysis | 65 passed |
-| Connector unit | 197 passed |
+| Connector unit | 198 passed |
 | Conformance (real databases) | 706 passed, 344 skipped, see below |
 | Production drill | 26 checks passed |
 | Smoke test on the Compose stack | passed |
@@ -49,6 +49,11 @@ that do not apply to an engine.
 The first CI run failed two Neo4j checks: when a host name has several addresses, a wrong
 certificate was reported as "could not reach the server". The connection was refused either way.
 The connector was fixed and a regression test added.
+
+A later run failed two time-limited checks (CockroachDB, MySQL) on a commit whose parallel run
+passed: 23 servers on one CI machine were too many. CI now uses two machines, and a unit test checks
+that every connector and server is in one of the groups. CI no longer generates the support matrix from its
+evidence; it is generated from a full local run and committed, as before.
 
 ## Real integrations verified
 
