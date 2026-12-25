@@ -46,7 +46,7 @@ Container-only variables (backend image):
 | `DBCL_SECRETS_KEK_ID` | `local-1` | Identifier recorded with each wrapped data key. Change it when rotating. |
 | `DBCL_SECRETS_PREVIOUS_KEKS` | unset | Retired keys still needed to unwrap existing data keys: `id:base64,id:base64`. |
 | `DBCL_CONNECTION_BLOCKED_NETWORKS` | link-local, metadata, `0.0.0.0/8` | JSON list of CIDR ranges connections may never reach. |
-| `DBCL_SQLITE_ALLOWED_DIRS` | `[]` | JSON list of directories SQLite connections may read. Empty disables SQLite. |
+| `DBCL_SQLITE_ALLOWED_DIRS` | `[]` | JSON list of directories SQLite and DuckDB connections may read. Empty disables both. |
 | `DBCL_CONNECTION_TEST_TIMEOUT_S` | `60` | Overall deadline for one connection test. |
 | `DBCL_CONNECTION_OPERATION_TIMEOUT_S` | `30` | Upper bound for any adapter operation timeout. |
 | `DBCL_CONNECTION_TEST_CONCURRENCY` | `8` | Concurrent outbound connection tests per API process. |

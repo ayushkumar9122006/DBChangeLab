@@ -268,7 +268,7 @@ def _any(parts: Sequence[exp.Expr]) -> exp.Expr:
     return exp.paren(exp.or_(*parts))
 
 
-def _violation(rule: Any) -> exp.Expr:
+def _violation(rule: Any, dialect: str = "") -> exp.Expr:
     """The condition a violating row meets (row-level rules)."""
     if isinstance(rule, NotNull):
         return _any([_is_null(_column(c, "t")) for c in rule.columns])
@@ -289,6 +289,18 @@ def _violation(rule: Any) -> exp.Expr:
         return exp.and_(_condition(rule.when, "t"), missing)
     if isinstance(rule, Reference):
         present = [exp.Not(this=_is_null(_column(c, "t"))) for c in rule.columns]
+        if dialect == "clickhouse":
+            # ClickHouse 24.8 rejects correlated subqueries. Referenced NULLs are filtered
+            # out, so NOT IN means the same as NOT EXISTS here.
+            keys = exp.select(*[_column(c, "r") for c in rule.ref_columns]).from_(
+                _table(rule.ref_table, "r")
+            )
+            keys = keys.where(
+                _all([exp.Not(this=_is_null(_column(c, "r"))) for c in rule.ref_columns])
+            )
+            left = [_column(c, "t") for c in rule.columns]
+            row = left[0] if len(left) == 1 else exp.Tuple(expressions=left)
+            return exp.and_(*present, exp.Not(this=exp.In(this=row, query=keys.subquery())))
         match = [
             exp.EQ(this=_column(ref, "r"), expression=_column(col, "t"))
             for col, ref in zip(rule.columns, rule.ref_columns, strict=True)
@@ -374,7 +386,7 @@ def evaluate_rule(
             violations = int(run(query).rows[0][0] or 0)
             sample_query = groups.limit(limit)
         else:
-            broken = [_violation(rule)]
+            broken = [_violation(rule, dialect)]
             query = select(_count(), extra=broken)
             statement = query.sql(dialect=dialect)
             violations = int(run(query).rows[0][0])

@@ -19,7 +19,16 @@ from enum import StrEnum
 from functools import cache
 from typing import Any
 
-RELATIONAL_ENGINES = {"postgresql", "cockroachdb", "mysql", "mariadb", "sqlite", "sqlserver"}
+RELATIONAL_ENGINES = {
+    "postgresql",
+    "cockroachdb",
+    "mysql",
+    "mariadb",
+    "sqlite",
+    "duckdb",
+    "clickhouse",
+    "sqlserver",
+}
 ENGINE_FAMILY = {
     **dict.fromkeys(RELATIONAL_ENGINES, "relational"),
     "mongodb": "document",

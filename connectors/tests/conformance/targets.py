@@ -135,6 +135,31 @@ def _cockroach(version: str, port: int) -> Target:
     )
 
 
+# --- ClickHouse -------------------------------------------------------------------------
+def _clickhouse(tag: str, port: int) -> Target:
+    base = {
+        "host": HOST,
+        "port": port,
+        "database": "conformance",
+        "tls_mode": "require",
+        "statement_timeout_s": 1,
+    }
+    insert = "insert into customers (id, email) values (99, 'x@example.test')"
+    return Target(
+        id=f"clickhouse-{tag}",
+        adapter_id="clickhouse",
+        version_prefix=f"{tag}.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "default"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=port,
+        count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+        guarded_write=lambda s: s.query(insert),
+        raw_write=lambda s: s._run_read(insert, None, 1),
+        slow_operation=lambda s: s.query("select sleep(3)"),
+    )
+
+
 # --- MongoDB ----------------------------------------------------------------------------
 def _mongo(version: int) -> Target:
     port = 27000 + version * 10
@@ -312,6 +337,8 @@ ALL_TARGETS: list[Target] = [
     _mariadb("114", "11.4", 33114),
     _cockroach("24.3", 26243),
     _cockroach("25.2", 26252),
+    _clickhouse("24.8", 38248),
+    _clickhouse("25.8", 38258),
     *(_mongo(v) for v in (6, 7, 8)),
     _redis("6.2", 63062),
     _redis("7.2", 63072),

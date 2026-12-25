@@ -66,6 +66,7 @@ def test_entry_points_discover_every_adapter() -> None:
     assert ids == {
         k: "available"
         for k in (
+            "clickhouse",
             "cockroachdb",
             "duckdb",
             "mariadb",

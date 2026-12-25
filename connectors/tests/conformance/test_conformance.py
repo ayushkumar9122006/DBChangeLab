@@ -193,3 +193,18 @@ def test_errors_are_adapter_errors_only(
         cfg = adapter.parse_config({**public, "host": "does-not-exist.invalid"}, secrets)
     with pytest.raises(AdapterError):
         adapter.open(cfg, context=context)
+
+
+@pytest.mark.proves("connection.read_only_session")
+def test_clickhouse_account_with_a_read_only_profile(
+    target: Target, adapter: Adapter, context: AdapterContext
+) -> None:
+    """Such an account may not send any setting, including readonly itself."""
+    if target.adapter_id != "clickhouse":
+        pytest.skip("ClickHouse settings profiles")
+    public, secrets = target.ro
+    config = adapter.parse_config({**public, "username": "dbcl_profile"}, secrets)
+    with adapter.open(config, context=context) as session:
+        assert target.count_seeded(session) == SEEDED_ROWS
+        assert session.check_permissions().can_write is False
+        assert session.probe_capabilities().level("connection.timeouts") is CapabilityLevel.PARTIAL

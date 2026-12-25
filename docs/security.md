@@ -97,6 +97,10 @@ dependencies, and gitleaks secret scanning over the git history.
   `fe80::/10`, AWS IPv6 metadata, `0.0.0.0/8`). Private ranges stay allowed because internal
   databases are the normal case; operators can block more. Known limitation: the driver resolves
   the name again, so DNS rebinding between the check and the connection is not prevented.
+- **DuckDB:** uses the same allowed directories. The file is opened read-only, file and network
+  access from SQL (`COPY`, `ATTACH`, `read_csv`, extensions) is switched off and the engine
+  configuration is locked. Opening a file runs DuckDB's parser on it inside DBChangeLab, so only
+  allow directories whose contents you trust.
 - **SQLite:** disabled unless `DBCL_SQLITE_ALLOWED_DIRS` is set; paths are resolved (symlinks
   included) and must stay inside an allowed directory; `ATTACH` and extension loading are denied.
 - **Authorization:** viewers read connections; analysts can also test; maintainers manage

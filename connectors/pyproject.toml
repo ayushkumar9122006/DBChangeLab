@@ -17,12 +17,13 @@ mysql = ["PyMySQL>=1.1"]
 mongodb = ["pymongo>=4.8"]
 redis = ["redis>=5.0"]
 duckdb = ["duckdb>=1.4"]
+clickhouse = ["clickhouse-connect>=0.8"]
 group1 = [
     "dbchangelab-connectors[postgresql,mysql,mongodb,redis]",
 ]
 
 group2 = [
-    "dbchangelab-connectors[postgresql,mysql,duckdb]",
+    "dbchangelab-connectors[postgresql,mysql,duckdb,clickhouse]",
 ]
 
 [project.entry-points."dbchangelab.adapters"]
@@ -31,6 +32,7 @@ mysql = "dbchangelab_connectors.relational.mysql:MySQLAdapter"
 sqlite = "dbchangelab_connectors.relational.sqlite:SQLiteAdapter"
 mongodb = "dbchangelab_connectors.document.mongodb:MongoDBAdapter"
 redis = "dbchangelab_connectors.key_value.redis:RedisAdapter"
+clickhouse = "dbchangelab_connectors.analytical.clickhouse:ClickHouseAdapter"
 cockroachdb = "dbchangelab_connectors.relational.cockroachdb:CockroachDBAdapter"
 duckdb = "dbchangelab_connectors.relational.duckdb:DuckDBAdapter"
 mariadb = "dbchangelab_connectors.relational.mariadb:MariaDBAdapter"

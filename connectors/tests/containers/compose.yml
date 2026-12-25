@@ -60,6 +60,21 @@ x-cockroach: &cockroach
     interval: 3s
     retries: 60
 
+x-clickhouse: &clickhouse
+  environment:
+    CLICKHOUSE_DB: conformance
+    CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    CLICKHOUSE_PASSWORD: admin-test-password  # gitleaks:allow
+  volumes:
+    - ./init/clickhouse/tls.xml:/etc/clickhouse-server/config.d/tls.xml:ro
+    - ./init/clickhouse/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    - ./.certs:/certs:ro
+  healthcheck:
+    test: ["CMD-SHELL", "clickhouse-client --password admin-test-password -q 'select id from conformance.customers limit 1'"]
+    interval: 3s
+    retries: 60
+  tmpfs: [/var/lib/clickhouse]
+
 x-mongo: &mongo
   environment:
     MONGO_INITDB_ROOT_USERNAME: admin
@@ -128,6 +143,14 @@ services:
     image: cockroachdb/cockroach:latest-v25.2
     <<: *cockroach
     ports: ["127.0.0.1:26252:26257"]
+  clickhouse248:
+    image: clickhouse/clickhouse-server:24.8
+    <<: *clickhouse
+    ports: ["127.0.0.1:38248:8443"]
+  clickhouse258:
+    image: clickhouse/clickhouse-server:25.8
+    <<: *clickhouse
+    ports: ["127.0.0.1:38258:8443"]
   mongo6:
     image: mongo:6.0
     <<: *mongo

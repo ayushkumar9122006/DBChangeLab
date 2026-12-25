@@ -23,10 +23,14 @@ from dbchangelab_connectors.sdk.registry import AdapterRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
-FAMILY = {"relational": "Relational", "document": "Document", "key_value": "Key-value"}
+FAMILY = {
+    "relational": "Relational",
+    "document": "Document",
+    "key_value": "Key-value",
+    "analytical": "Analytical",
+}
 PLANNED = """| Microsoft SQL Server | Relational | Planned (testing it means accepting Microsoft's licence; needs approval) | 16 (group 2) |
 | Elasticsearch, OpenSearch | Search | Planned | 16 (group 2) |
-| ClickHouse | Analytical | Planned | 16 (group 2) |
 | Oracle Database | Relational | Planned | 16 (group 3) |
 | Apache Cassandra, ScyllaDB | Wide-column | Planned | 16 (group 3) |
 | Neo4j | Graph | Planned | 16 (group 3) |

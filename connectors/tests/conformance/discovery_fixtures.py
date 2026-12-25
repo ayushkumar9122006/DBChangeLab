@@ -324,6 +324,71 @@ def _mysql(target: Target) -> DiscoveryFixture:
     )
 
 
+# --- ClickHouse -------------------------------------------------------------------------
+CLICKHOUSE_SEED = [
+    "drop database if exists inventory",
+    "create database inventory",
+    "grant select on inventory.* to dbcl_ro",
+    """create table inventory.products (
+      id UInt64, sku LowCardinality(String), price Decimal(12,2) default 0,
+      note Nullable(String) codec(ZSTD),
+      constraint positive check price >= 0,
+      index sku_idx sku type bloom_filter granularity 4)
+      engine = MergeTree partition by id % 8 order by (sku, id)""",
+    "create view inventory.cheap as select id from inventory.products where price < 1",
+    "create materialized view inventory.totals engine = SummingMergeTree order by sku "
+    "as select sku, count() as n from inventory.products group by sku",
+    "create table inventory.log (line String) engine = Log",
+]
+
+CLICKHOUSE_EXPECTED: dict[str, dict[str, Any]] = {
+    K("database", ["inventory"]): {},
+    K("table", ["inventory", "products"]): {
+        "engine": "MergeTree",
+        "sorting_key": "sku, id",
+        "partition_key": "id % 8",
+    },
+    K("table", ["inventory", "log"]): {"engine": "Log"},
+    K("column", ["inventory", "products", "price"]): {
+        "data_type": "Decimal(12, 2)",
+        "default_kind": "DEFAULT",
+    },
+    K("column", ["inventory", "products", "note"]): {"nullable": True, "codec": ANY},
+    K("index", ["inventory", "products", "sku_idx"]): {"type": "bloom_filter", "granularity": 4},
+    K("view", ["inventory", "cheap"]): {"body": ANY},
+    K("materialized_view", ["inventory", "totals"]): {"body": ANY},
+}
+
+
+def _clickhouse_exec(target: Target, *statements: str) -> None:
+    import clickhouse_connect
+
+    client = clickhouse_connect.get_client(
+        host=HOST,
+        port=target.admin[0]["port"],
+        username="default",
+        password=ADMIN_PASSWORD,
+        interface="https",
+        verify=False,
+    )
+    try:
+        for sql in statements:
+            client.command(sql)
+    finally:
+        client.close()
+
+
+def _clickhouse(target: Target) -> DiscoveryFixture:
+    alter = "alter table inventory.products"
+    return DiscoveryFixture(
+        seed=lambda: _clickhouse_exec(target, *CLICKHOUSE_SEED),
+        expected=CLICKHOUSE_EXPECTED,
+        mutate=lambda: _clickhouse_exec(target, f"{alter} add column extra String"),
+        revert=lambda: _clickhouse_exec(target, f"{alter} drop column extra"),
+        mutation=(K("column", ["inventory", "products", "extra"]), "added"),
+    )
+
+
 # --- DuckDB -----------------------------------------------------------------------------
 DUCKDB_SEED = [
     "drop schema if exists inventory cascade",
@@ -648,6 +713,7 @@ def _redis(target: Target) -> DiscoveryFixture:
 FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "postgresql": _pg,
     "mysql": _mysql,
+    "clickhouse": _clickhouse,
     "duckdb": _duckdb,
     "cockroachdb": _cockroach,
     "mariadb": _mariadb,
