@@ -18,15 +18,15 @@ import {
 const ENGINES = ["postgresql", "sqlite"];
 const ENVIRONMENTS = ["development", "test"];
 const ms = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(2)} ms`);
-const BAD = ["change_failed", "queries_broke", "broke", "failed", "refused", "migration_fails", "left_partial", "not_recovered", "recovery_failed", "violated", "partially_applied"];
-const WARN = ["slower", "inconclusive", "error_before", "cancelled", "not_reproduced"];
+const BAD = ["change_failed", "queries_broke", "broke", "failed", "refused", "migration_fails", "left_partial", "not_recovered", "recovery_failed", "violated", "partially_applied", "block", "critical", "high"];
+const WARN = ["slower", "inconclusive", "error_before", "cancelled", "not_reproduced", "warning", "medium", "unknown"];
 
 export function Tag({ value }: { value: string }) {
   const tone = BAD.includes(value)
     ? "border-rose-500/60 text-rose-300"
     : WARN.includes(value)
       ? "border-amber-500/60 text-amber-300"
-      : ["faster", "recovered", "rolled_back", "passed"].includes(value)
+      : ["faster", "recovered", "rolled_back", "passed", "pass"].includes(value)
         ? "border-emerald-500/40 text-emerald-300"
         : "border-slate-700 text-slate-300";
   return (

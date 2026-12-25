@@ -8,7 +8,7 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 11 (failure rehearsal and recovery) complete, awaiting review.**
+> **Status: Phase 12 (deployment risk) complete, awaiting review.**
 > Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
 > JavaScript and TypeScript code from GitHub can be analysed for database usage, and the
@@ -17,7 +17,8 @@ analytical, graph and time-series), without forcing them into a single relationa
 > application versions, data contracts can be run against the three SQL engines, and workload statistics, plans and
 > index advice are available for them.
 > Changes can be tried on disposable copies of PostgreSQL and SQLite test databases. Lost connections and lock
-> timeouts can be rehearsed there too. Deployment risk and the later features are not
+> timeouts can be rehearsed there too. An analysed change gets a
+> verdict from that evidence. Post-deployment verification and the later features are not
 > implemented yet.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
@@ -70,6 +71,8 @@ analytical, graph and time-series), without forcing them into a single relationa
   plans before and after, and a report. See [docs/experiments.md](docs/experiments.md).
 - Failure rehearsal: interrupt a change or block it with a lock on copies, try the recovery and
   check schema, data and contracts. See [docs/failure-rehearsal.md](docs/failure-rehearsal.md).
+- Deployment risk: PASS, WARNING, BLOCK or INCONCLUSIVE for an analysed change, with duration
+  ranges, locking and confidence. See [docs/deployment-risk.md](docs/deployment-risk.md).
 - A React web app for all of the above. Sections that are not built yet are shown as *planned*,
   with the roadmap phase that delivers them.
 - Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 500 automated tests
@@ -127,6 +130,7 @@ Deployment manifests arrive in later phases; they are not created as empty place
 - [Workload intelligence](docs/workload-intelligence.md)
 - [Experiments and benchmarks](docs/experiments.md)
 - [Failure rehearsal and recovery](docs/failure-rehearsal.md)
+- [Deployment risk](docs/deployment-risk.md)
 - [Phase reports](docs/reports/)
 - [Contributing](CONTRIBUTING.md)
 

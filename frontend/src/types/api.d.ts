@@ -1112,6 +1112,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/risk-assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assessments */
+        get: operations["list_assessments_api_v1_organizations__org_id__projects__project_id__risk_assessments_get"];
+        put?: never;
+        /**
+         * Create Assessment
+         * @description Assess an analysed change from the evidence already stored. Nothing is executed.
+         */
+        post: operations["create_assessment_api_v1_organizations__org_id__projects__project_id__risk_assessments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/risk-assessments/{assessment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assessment */
+        get: operations["get_assessment_api_v1_organizations__org_id__projects__project_id__risk_assessments__assessment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/risk-assessments/{assessment_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_organizations__org_id__projects__project_id__risk_assessments__assessment_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/scans/{scan_id}": {
         parameters: {
             query?: never;
@@ -1583,6 +1638,117 @@ export interface components {
              * @description Uses whose table is not known (dynamic names, unmapped models)
              */
             unresolved_models: number;
+        };
+        /** AssessmentOut */
+        AssessmentOut: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            /** Assumptions */
+            assumptions: string[];
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /** Confidence Reasons */
+            confidence_reasons: string[];
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration S */
+            duration_s: [
+                number,
+                number
+            ] | null;
+            /** Evidence */
+            evidence: components["schemas"]["UsedEvidenceOut"][];
+            /** Extra Disk Bytes */
+            extra_disk_bytes: [
+                number,
+                number
+            ] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Max Write Blocking S */
+            max_write_blocking_s: number | null;
+            /** Measured Size Change Bytes */
+            measured_size_change_bytes: number | null;
+            /** Missing Evidence */
+            missing_evidence: string[];
+            /** Not Estimated */
+            not_estimated: string[];
+            /** Operations */
+            operations: components["schemas"]["RiskOperationOut"][];
+            /** Reasons */
+            reasons: components["schemas"]["ReasonOut"][];
+            /** Recommendations */
+            recommendations: string[];
+            /** Required Evidence */
+            required_evidence: string[];
+            /** Risk */
+            risk: string;
+            /** Strategy */
+            strategy: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "pass" | "warning" | "block" | "inconclusive";
+            /** Workload */
+            workload: components["schemas"]["ExposureOut"][];
+            /** Write Blocking S */
+            write_blocking_s: [
+                number,
+                number
+            ] | null;
+        };
+        /** AssessmentSummaryOut */
+        AssessmentSummaryOut: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Risk */
+            risk: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "pass" | "warning" | "block" | "inconclusive";
         };
         /** AttributeChangeOut */
         AttributeChangeOut: {
@@ -2390,6 +2556,22 @@ export interface components {
             /** Sql */
             sql: string;
         };
+        /** ExposureOut */
+        ExposureOut: {
+            /** Blocked Calls Per S */
+            blocked_calls_per_s: number | null;
+            /** Blocked Queries */
+            blocked_queries: number;
+            /** Queries */
+            queries: number;
+            /** Statements Waiting */
+            statements_waiting: [
+                number,
+                number
+            ] | null;
+            /** Table */
+            table: string;
+        };
         /** FactOut */
         FactOut: {
             /** Certainty */
@@ -3091,6 +3273,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[AssessmentSummaryOut] */
+        Page_AssessmentSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["AssessmentSummaryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[AuditEventOut] */
         Page_AuditEventOut_: {
             /** Items */
@@ -3441,6 +3630,18 @@ export interface components {
             node: components["schemas"]["NodeOut"];
             /** Path */
             path: components["schemas"]["StepOut"][];
+        };
+        /** ReasonOut */
+        ReasonOut: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "block" | "inconclusive" | "warning";
         };
         /** RecommendationOut */
         RecommendationOut: {
@@ -3883,6 +4084,58 @@ export interface components {
             version: number;
             /** Violations */
             violations: number | null;
+        };
+        /** RiskOperationOut */
+        RiskOperationOut: {
+            /** Basis */
+            basis: string;
+            /** Blocks Reads */
+            blocks_reads: boolean;
+            /** Blocks Writes */
+            blocks_writes: boolean;
+            /** Description */
+            description: string;
+            /** Duration S */
+            duration_s: [
+                number,
+                number
+            ] | null;
+            /** Extra Disk Bytes */
+            extra_disk_bytes: [
+                number,
+                number
+            ] | null;
+            /** Index */
+            index: number;
+            /** Lock */
+            lock: string | null;
+            /** Table */
+            table: string | null;
+            /** Table Bytes */
+            table_bytes: number | null;
+            /** Work */
+            work: string;
+        };
+        /** RiskRequest */
+        RiskRequest: {
+            /**
+             * Analysis Id
+             * Format: uuid
+             */
+            analysis_id: string;
+            /** Max Write Blocking S */
+            max_write_blocking_s?: number | null;
+            /**
+             * Required Evidence
+             * @description Without any of these the verdict cannot be pass.
+             * @default [
+             *       "application_impact",
+             *       "workload",
+             *       "compatibility",
+             *       "contracts"
+             *     ]
+             */
+            required_evidence: ("application_impact" | "workload" | "compatibility" | "contracts" | "experiment" | "rehearsal")[];
         };
         /**
          * Role
@@ -4488,6 +4741,15 @@ export interface components {
             secrets?: {
                 [key: string]: string;
             };
+        };
+        /** UsedEvidenceOut */
+        UsedEvidenceOut: {
+            /** Created At */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
         };
         /** UserOut */
         UserOut: {
@@ -7218,6 +7480,142 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assessments_api_v1_organizations__org_id__projects__project_id__risk_assessments_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AssessmentSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_assessment_api_v1_organizations__org_id__projects__project_id__risk_assessments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assessment_api_v1_organizations__org_id__projects__project_id__risk_assessments__assessment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                assessment_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_organizations__org_id__projects__project_id__risk_assessments__assessment_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                assessment_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

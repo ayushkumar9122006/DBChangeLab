@@ -39,6 +39,7 @@ cd backend && uv run pytest -q -m unit
 | `test_changes.py` | Change analysis end to end on the demo app: discovery, schema and application impact, inconclusive results, permissions, isolation |
 | `test_compatibility_engine.py` | Matrix, scenario and expand-and-contract rules |
 | `test_compatibility.py` | Reports end to end on the demo app: versions, permissions, isolation, deletion with scans |
+| `test_risk.py` | Verdict rules and estimates; an assessment from stored evidence, matching only identical statements |
 | `test_experiments.py` | Experiments on a real PostgreSQL clone and SQLite copy: refusals, permissions, cancellation, cleanup; rehearsals with data contracts |
 | `test_workload.py` | Recommendation and regression rules; capture, plan refusal, permissions and isolation on PostgreSQL |
 | `test_contracts.py` | Verdicts and comparison; contracts end to end on PostgreSQL through the worker: versions, evidence report, permissions, isolation |

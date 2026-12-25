@@ -228,7 +228,14 @@ dependencies, and gitleaks secret scanning over the git history.
 - Authorisation and every run are audited. Experiments have forced row-level security and a
   same-project insert trigger.
 
-## Known gaps (Phase 10)
+## Deployment risk (Phase 12)
+
+- Reads stored evidence only. Assessments need `change.analyze`, reading needs `change.read`,
+  and each is audited. Forced row-level security; a trigger checks project and analysis.
+- Change analyses of SQL text now keep one hash per statement, not the text.
+- A verdict is advice. Nothing is enforced on any database or pipeline.
+
+## Known gaps (Phase 12)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

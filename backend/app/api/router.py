@@ -11,6 +11,7 @@ from app.graph.router import router as graph_router
 from app.jobs.router import router as jobs_router
 from app.organizations.router import router as organizations_router
 from app.projects.router import router as projects_router
+from app.risk.router import router as risk_router
 from app.snapshots.router import router as snapshots_router
 from app.source.router import router as source_router
 from app.workload.router import router as workload_router
@@ -28,6 +29,7 @@ api_v1.include_router(compatibility_router)
 api_v1.include_router(contracts_router)
 api_v1.include_router(workload_router)
 api_v1.include_router(experiments_router)
+api_v1.include_router(risk_router)
 api_v1.include_router(jobs_router)
 api_v1.include_router(audit_router)
 

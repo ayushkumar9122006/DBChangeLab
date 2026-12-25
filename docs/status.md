@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 11 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: Phase 12 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -15,8 +15,8 @@ Last updated: Phase 11 (2026-12-25). Only what is listed as **done** exists and 
 | 8 | Data contracts | Done (approved) |
 | 9 | Workload intelligence | Done (approved) |
 | 10 | Experiments and benchmarks | Done (approved) |
-| 11 | Failure rehearsal and recovery | **Done, awaiting review** |
-| 12 | Deployment risk | Not started |
+| 11 | Failure rehearsal and recovery | Done (approved) |
+| 12 | Deployment risk | **Done, awaiting review** |
 | 13 | Post-deployment verification | Not started |
 | 14 | Change Passport | Not started |
 | 15 | AI and ML | Not started |
@@ -165,6 +165,16 @@ See [failure-rehearsal.md](failure-rehearsal.md).
 | Recovery by rerun or given statements | ✅ | ✅ | ✅ |
 | Schema, data and contract consistency checks, report | ✅ | ✅ | ✅ end to end on PostgreSQL |
 | Disk, resource, server and replication failures | — | — | — |
+
+## Phase 12 capabilities
+
+See [deployment-risk.md](deployment-risk.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Duration ranges, locking, extra disk, workload exposure | ✅ | ✅ | ✅ unit; index build end to end |
+| Verdict, risk, confidence, recommendations, report | ✅ | ✅ | ✅ |
+| CPU, memory, connection and replication estimates | — | — | — |
 
 ## Not implemented yet (by design, later phases)
 

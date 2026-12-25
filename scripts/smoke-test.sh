@@ -189,6 +189,11 @@ analysis="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: appli
   -d "{\"connection_id\":\"$CONN_ID\",\"sql\":\"ALTER TABLE smoke_missing DROP COLUMN x\"}" \
   "$PROJECT_URL/change-analyses")"
 [ "$(printf '%s' "$analysis" | json '["findings"][0]["code"]')" = "conflict" ] || fail "analysis: $analysis"
+echo "deployment risk: a verdict without the required evidence is never a pass"
+assessment="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+  -d "{\"analysis_id\":\"$(printf '%s' "$analysis" | json '["id"]')\",\"required_evidence\":[\"compatibility\"]}" \
+  "$PROJECT_URL/risk-assessments")"
+[ "$(printf '%s' "$assessment" | json '["verdict"]')" != "pass" ] || fail "assessment: $assessment"
 if [ -n "${SMOKE_GITHUB_REPO:-}" ]; then
   echo "change impact: analyse a migration found by the real scan (this repository's demo)"
   migrations="$(curl -fsS -b "$JAR" "$PROJECT_URL/migrations")"

@@ -25,6 +25,7 @@ from app.changes.impact import application_impact
 from app.changes.models import ChangeAnalysis
 from app.changes.schema import Schema
 from app.changes.schemas import AnalysisRequest, ChainOut, MigrationOut, RepositoryMigrationsOut
+from app.changes.statements import statement_hashes
 from app.connections.models import DatabaseConnection
 from app.core.errors import InvalidInput, NotFound
 from app.graph import service as graphs
@@ -228,6 +229,8 @@ async def run_analysis(
             "findings": [asdict(f) for f in findings],
             "impact": impacts,
             "limitations": LIMITATIONS,
+            # Lets later evidence be matched to exactly these statements; the text is not kept.
+            "statement_hashes": statement_hashes(request.sql, engine) if request.sql else None,
         },
         created_by=created_by,
     )  # fmt: skip

@@ -126,7 +126,7 @@ name = "Domain modules do not depend on the API composition layer"
 type = "forbidden"
 source_modules = [
     "app.auth", "app.organizations", "app.projects", "app.audit", "app.core", "app.vault",
-    "app.connections", "app.source", "app.changes", "app.compatibility", "app.contracts", "app.workload", "app.experiments",
+    "app.connections", "app.source", "app.changes", "app.compatibility", "app.contracts", "app.workload", "app.experiments", "app.risk",
 ]
 forbidden_modules = ["app.api", "app.main"]
 
