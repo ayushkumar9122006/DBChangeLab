@@ -8,20 +8,21 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 15 (assistant and ML baseline) complete, awaiting review.**
-> Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing,
+> **Status: Phase 16 (additional connectors) complete, awaiting review.**
+> Eleven real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB,
+> ClickHouse, MongoDB, Redis, Elasticsearch, OpenSearch) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
 > JavaScript and TypeScript code from GitHub can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.
 > Migrations can be analysed statically for their impact and for compatibility across
-> application versions, data contracts can be run against the three SQL engines, and workload statistics, plans and
-> index advice are available for them.
+> application versions, data contracts can be run against the SQL engines, and workload statistics, plans and
+> index advice are available for PostgreSQL, MySQL and SQLite.
 > Changes can be tried on disposable copies of PostgreSQL and SQLite test databases. Lost connections and lock
 > timeouts can be rehearsed there too. An analysed change gets a
 > verdict from that evidence. After deployment the result is
 > compared with the baseline and the prediction. The evidence can be exported as a change
 > passport. An assistant explains a change
-> from that evidence. Further connectors are not implemented yet.
+> from that evidence. Other databases are not implemented.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
 

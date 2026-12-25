@@ -101,6 +101,14 @@ dependencies, and gitleaks secret scanning over the git history.
   access from SQL (`COPY`, `ATTACH`, `read_csv`, extensions) is switched off and the engine
   configuration is locked. Opening a file runs DuckDB's parser on it inside DBChangeLab, so only
   allow directories whose contents you trust.
+- **MariaDB and CockroachDB:** read-only session enforced by the server, plus the statement guard.
+  CockroachDB lets every user create objects in `public` until `CREATE` is revoked; the
+  permission probe reports this.
+- **ClickHouse:** every statement runs with `readonly=1`, which also refuses table functions
+  that reach files or other servers. Privileges granted through roles are not expanded.
+- **Elasticsearch and OpenSearch:** no read-only mode exists. Only search and count are exposed,
+  server-side scripts are refused and index names cannot alter the request path. Use a read-only
+  account; OpenSearch role permissions are not expanded by the probe.
 - **SQLite:** disabled unless `DBCL_SQLITE_ALLOWED_DIRS` is set; paths are resolved (symlinks
   included) and must stay inside an allowed directory; `ATTACH` and extension loading are denied.
 - **Authorization:** viewers read connections; analysts can also test; maintainers manage
@@ -267,7 +275,7 @@ dependencies, and gitleaks secret scanning over the git history.
   shown as plain text, and citations are checked; a wrong sentence is still possible.
 - The key is server configuration, never returned by the API.
 
-## Known gaps (Phase 15)
+## Known gaps (Phase 16)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

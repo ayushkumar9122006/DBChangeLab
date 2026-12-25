@@ -98,15 +98,19 @@ def _errors() -> Iterator[None]:
 
 
 def _drop(admin: Any, name: str) -> bool:
-    from psycopg import sql
+    from psycopg import errors, sql
 
     if not SANDBOX_NAME.match(name):
         return False
     # FORCE only disconnects sessions on the disposable database itself (PostgreSQL 13+).
+    drop = sql.SQL("DROP DATABASE IF EXISTS {}").format(sql.Identifier(name))
     with _errors():
-        admin.execute(
-            sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name))
-        )
+        try:
+            admin.execute(drop + sql.SQL(" WITH (FORCE)"))
+        except errors.InsufficientPrivilege:
+            # On PostgreSQL 13, FORCE is refused while an autovacuum worker is in the copy.
+            # A plain DROP DATABASE cancels such workers itself.
+            admin.execute(drop)
     return True
 
 

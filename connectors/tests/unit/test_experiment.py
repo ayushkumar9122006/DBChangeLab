@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -134,3 +135,25 @@ def test_cancel_still_removes_the_copy(tmp_path: Path) -> None:
     with pytest.raises(ExperimentCancelled):
         _run(path, spec("DROP INDEX t_a"), cancel)
     assert _leftover_directories() == already
+
+
+def test_drop_falls_back_when_force_is_refused() -> None:
+    """PostgreSQL 13 refuses FORCE while an autovacuum worker is inside the copy."""
+    from psycopg import errors
+
+    from dbchangelab_connectors.relational.postgresql_experiment import _drop
+
+    statements: list[str] = []
+
+    class Admin:
+        def execute(self, statement: Any) -> None:
+            statements.append(statement.as_string(None))
+            if "FORCE" in statements[-1]:
+                raise errors.InsufficientPrivilege("must be a member of pg_signal_backend")
+
+    name = "dbcl_exp_" + "a" * 32
+    assert _drop(Admin(), name)
+    assert statements == [
+        f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)',
+        f'DROP DATABASE IF EXISTS "{name}"',
+    ]

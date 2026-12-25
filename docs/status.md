@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 15 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: Phase 16 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -19,8 +19,8 @@ Last updated: Phase 15 (2026-12-25). Only what is listed as **done** exists and 
 | 12 | Deployment risk | Done (approved) |
 | 13 | Post-deployment verification | Done (approved) |
 | 14 | Change Passport | Done (approved) |
-| 15 | AI and ML | **Done, awaiting review** |
-| 16 | Additional connectors | Not started |
+| 15 | AI and ML | Done (approved) |
+| 16 | Additional connectors | **Done, awaiting review** (group 2 without SQL Server; see below) |
 | 17 | Production hardening | Not started |
 | 18 | Final validation and release | Not started |
 
@@ -209,12 +209,21 @@ See [assistant.md](assistant.md).
 | Duration baseline with evaluation and provenance | ✅ | — | ✅ unit; no real samples yet |
 | Other ML models | — | — | — |
 
+## Phase 16 connectors
+
+MariaDB, CockroachDB, DuckDB, ClickHouse, Elasticsearch and OpenSearch connect, check
+permissions, discover metadata, fingerprint and diff. The SQL ones run data contracts. The
+[support matrix](database-support-matrix.md) lists verified versions and capability levels.
+They do **not** have workload capture (none of them), query plans (only MariaDB), change-impact
+analysis, compatibility or experiments. SQL Server, Oracle, Cassandra, ScyllaDB, Neo4j,
+DynamoDB, Snowflake, BigQuery and the other listed databases are not implemented.
+
 ## Not implemented yet (by design, later phases)
 
-Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
+Scheduled (periodic) snapshots and drift alerts, rename detection in diffs,
 snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client
 certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, automated
-KEK re-wrapping, MariaDB verification, Java/Kotlin/Go/C#/Ruby/PHP source analysis, GitHub
+KEK re-wrapping, Java/Kotlin/Go/C#/Ruby/PHP source analysis, GitHub
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
 analysis of JavaScript migration builders and of
