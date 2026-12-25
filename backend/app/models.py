@@ -19,6 +19,7 @@ MODEL_MODULES = (
     "app.workload.models",
     "app.experiments.models",
     "app.risk.models",
+    "app.verification.models",
 )
 
 

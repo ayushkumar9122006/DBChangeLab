@@ -18,7 +18,7 @@ import {
 const ENGINES = ["postgresql", "sqlite"];
 const ENVIRONMENTS = ["development", "test"];
 const ms = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(2)} ms`);
-const BAD = ["change_failed", "queries_broke", "broke", "failed", "refused", "migration_fails", "left_partial", "not_recovered", "recovery_failed", "violated", "partially_applied", "block", "critical", "high"];
+const BAD = ["change_failed", "queries_broke", "broke", "failed", "refused", "migration_fails", "left_partial", "not_recovered", "recovery_failed", "violated", "partially_applied", "block", "critical", "high", "fail"];
 const WARN = ["slower", "inconclusive", "error_before", "cancelled", "not_reproduced", "warning", "medium", "unknown"];
 
 export function Tag({ value }: { value: string }) {

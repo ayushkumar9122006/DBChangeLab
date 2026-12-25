@@ -26,7 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Experiments & Benchmarks", path: "experiments" },
   { label: "Failure Rehearsal", path: "rehearsals" },
   { label: "Deployment Risk", path: "risk" },
-  { label: "Post-Deployment Verification", plannedPhase: 13 },
+  { label: "Post-Deployment Verification", path: "verification" },
   { label: "Change Passports", plannedPhase: 14 },
   { label: "GitHub Integration", path: "github" },
   { label: "AI Assistant", plannedPhase: 15 },

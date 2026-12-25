@@ -14,6 +14,7 @@ from app.projects.router import router as projects_router
 from app.risk.router import router as risk_router
 from app.snapshots.router import router as snapshots_router
 from app.source.router import router as source_router
+from app.verification.router import router as verification_router
 from app.workload.router import router as workload_router
 
 api_v1 = APIRouter(prefix="/api/v1")
@@ -30,6 +31,7 @@ api_v1.include_router(contracts_router)
 api_v1.include_router(workload_router)
 api_v1.include_router(experiments_router)
 api_v1.include_router(risk_router)
+api_v1.include_router(verification_router)
 api_v1.include_router(jobs_router)
 api_v1.include_router(audit_router)
 

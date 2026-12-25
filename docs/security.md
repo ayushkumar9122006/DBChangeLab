@@ -235,7 +235,16 @@ dependencies, and gitleaks secret scanning over the git history.
 - Change analyses of SQL text now keep one hash per statement, not the text.
 - A verdict is advice. Nothing is enforced on any database or pipeline.
 
-## Known gaps (Phase 12)
+## Post-deployment verification (Phase 13)
+
+- Reads stored captures only; no rollback and no writes to any database.
+- Approving and checking need `verification.manage` (maintainer and above) and are audited;
+  overriding a blocked assessment is recorded. Forced row-level security; a trigger checks
+  project and assessment.
+- Reports contain query texts with literals removed, and object names.
+- Approval is a record, not an enforcement: nothing stops an unapproved deployment.
+
+## Known gaps (Phase 13)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.

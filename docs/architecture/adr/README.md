@@ -36,3 +36,4 @@ New decisions get the next number; superseded records are kept and marked.
 | [0029](0029-experiment-isolation.md) | Experiment isolation |
 | [0030](0030-failure-rehearsal.md) | Failure rehearsal |
 | [0031](0031-deployment-risk.md) | Deployment risk assessment |
+| [0032](0032-post-deployment-verification.md) | Post-deployment verification |

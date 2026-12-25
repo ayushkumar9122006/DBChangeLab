@@ -194,6 +194,23 @@ assessment="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: app
   -d "{\"analysis_id\":\"$(printf '%s' "$analysis" | json '["id"]')\",\"required_evidence\":[\"compatibility\"]}" \
   "$PROJECT_URL/risk-assessments")"
 [ "$(printf '%s' "$assessment" | json '["verdict"]')" != "pass" ] || fail "assessment: $assessment"
+echo "verification: a change that was never deployed is reported as missing"
+post() {
+  curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' -d "$2" "$1"
+}
+verification="$(post "$PROJECT_URL/verifications" \
+  "{\"assessment_id\":\"$(printf '%s' "$assessment" | json '["id"]')\",\"approved\":true,\"override_block\":true}" | json '["id"]')"
+sleep 1
+deployed="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+sleep 1
+JOB_ID="$(post "$PROJECT_URL/connections/$CONN_ID/snapshots" '{}' | json '["id"]')"
+for _ in $(seq 1 60); do
+  status="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/jobs/$JOB_ID" | json '["status"]')"
+  case "$status" in succeeded|failed|cancelled) break ;; esac
+  sleep 1
+done
+verified="$(post "$PROJECT_URL/verifications/$verification/runs" "{\"deployed_at\":\"$deployed\"}")"
+[ "$(printf '%s' "$verified" | json '["outcome"]')" = "fail" ] || fail "verification: $verified"
 if [ -n "${SMOKE_GITHUB_REPO:-}" ]; then
   echo "change impact: analyse a migration found by the real scan (this repository's demo)"
   migrations="$(curl -fsS -b "$JAR" "$PROJECT_URL/migrations")"

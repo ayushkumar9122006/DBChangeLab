@@ -65,6 +65,10 @@ class Permission(StrEnum):
     WORKLOAD_CAPTURE = "workload.capture"
     # Read experiments, their measurements and reports.
     EXPERIMENT_READ = "experiment.read"
+    # Read post-deployment verifications.
+    VERIFICATION_READ = "verification.read"
+    # Approve an assessed change and verify its deployment.
+    VERIFICATION_MANAGE = "verification.manage"
     # Authorise and run experiments on disposable copies of development or test databases.
     EXPERIMENT_RUN = "experiment.run"
 
@@ -81,6 +85,7 @@ _VIEWER = frozenset(
         Permission.CONTRACT_READ,
         Permission.WORKLOAD_READ,
         Permission.EXPERIMENT_READ,
+        Permission.VERIFICATION_READ,
     }
 )
 _ANALYST = _VIEWER | {
@@ -95,6 +100,7 @@ _ANALYST = _VIEWER | {
 }
 _MAINTAINER = _ANALYST | {
     Permission.EXPERIMENT_RUN,
+    Permission.VERIFICATION_MANAGE,
     Permission.PROJECT_CREATE,
     Permission.PROJECT_UPDATE,
     Permission.CONNECTION_MANAGE,

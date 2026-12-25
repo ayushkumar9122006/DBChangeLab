@@ -1349,6 +1349,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Verifications */
+        get: operations["list_verifications_api_v1_organizations__org_id__projects__project_id__verifications_get"];
+        put?: never;
+        /**
+         * Create Verification
+         * @description Approve an assessed change and pin the current captures as its baseline.
+         */
+        post: operations["create_verification_api_v1_organizations__org_id__projects__project_id__verifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/verifications/{verification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Verification */
+        get: operations["get_verification_api_v1_organizations__org_id__projects__project_id__verifications__verification_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/verifications/{verification_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_organizations__org_id__projects__project_id__verifications__verification_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/verifications/{verification_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify
+         * @description Compare the captures taken after the deployment with the baseline. Nothing is changed
+         *     or rolled back on any database.
+         */
+        post: operations["verify_api_v1_organizations__org_id__projects__project_id__verifications__verification_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/workload-captures": {
         parameters: {
             query?: never;
@@ -1796,6 +1872,12 @@ export interface components {
             /** Resource Type */
             resource_type: string | null;
         };
+        /** BaselineOut */
+        BaselineOut: {
+            contracts: components["schemas"]["CaptureRef"] | null;
+            snapshot: components["schemas"]["CaptureRef"];
+            workload: components["schemas"]["CaptureRef"] | null;
+        };
         /** BehaviourOut */
         BehaviourOut: {
             /** Algorithm */
@@ -1904,6 +1986,19 @@ export interface components {
             stats_since: string | null;
             /** Tables */
             tables: components["schemas"]["TableStat"][];
+        };
+        /** CaptureRef */
+        CaptureRef: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** CaptureRequest */
         CaptureRequest: {
@@ -2290,6 +2385,35 @@ export interface components {
             /** Table */
             table: string;
         };
+        /** ContractsOut */
+        ContractsOut: {
+            /** Already Violated */
+            already_violated: string[];
+            /** Checked */
+            checked: number;
+            /** Newly Violated */
+            newly_violated: string[];
+            /** No Longer Run */
+            no_longer_run: number;
+            /** Not Checked */
+            not_checked: string[];
+        };
+        /** DeployedQueryOut */
+        DeployedQueryOut: {
+            /** After Ms */
+            after_ms: number;
+            /** Before Ms */
+            before_ms: number;
+            /** Calls */
+            calls: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "regressed" | "improved" | "similar";
+            /** Text */
+            text: string;
+        };
         /** DiffOut */
         DiffOut: {
             base: components["schemas"]["SnapshotRef"];
@@ -2384,6 +2508,15 @@ export interface components {
          * @enum {string}
          */
         EnvironmentClass: "development" | "test" | "staging" | "production";
+        /** ErrorRateOut */
+        ErrorRateOut: {
+            /** After Pct */
+            after_pct: number;
+            /** Before Pct */
+            before_pct: number;
+            /** Increased */
+            increased: boolean;
+        };
         /**
          * EvidenceOut
          * @description One piece of evidence behind an edge. ``type`` is source_fact (a database access
@@ -3254,6 +3387,16 @@ export interface components {
             /** Table */
             table: string | null;
         };
+        /** OperationStateOut */
+        OperationStateOut: {
+            /** Operation */
+            operation: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "applied" | "not_applied" | "unconfirmed";
+        };
         /** OrganizationCreate */
         OrganizationCreate: {
             /** Name */
@@ -3371,6 +3514,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[VerificationSummaryOut] */
+        Page_VerificationSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["VerificationSummaryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** PathOut */
         PathOut: {
             /** Certainty */
@@ -3386,7 +3536,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run" | "workload.read" | "workload.capture" | "experiment.read" | "experiment.run";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run" | "workload.read" | "workload.capture" | "experiment.read" | "verification.read" | "verification.manage" | "experiment.run";
         /** Phase */
         Phase: {
             /**
@@ -3437,6 +3587,17 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** PredictionOut */
+        PredictionOut: {
+            /** Actual Duration S */
+            actual_duration_s: number | null;
+            /** Duration Result */
+            duration_result: ("below" | "within" | "above") | null;
+            /** Duration S */
+            duration_s: number[] | null;
+            /** Verdict */
+            verdict: string;
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -3484,6 +3645,19 @@ export interface components {
             description?: string | null;
             /** Name */
             name?: string | null;
+        };
+        /** QueriesOut */
+        QueriesOut: {
+            /** Compared */
+            compared: components["schemas"]["DeployedQueryOut"][];
+            /** New Queries */
+            new_queries: number;
+            /** Regressed */
+            regressed: number;
+            /** Statistics Reset */
+            statistics_reset: boolean;
+            /** Too Few Calls */
+            too_few_calls: number;
         };
         /** QueryChangeOut */
         QueryChangeOut: {
@@ -4780,6 +4954,145 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VerificationOut */
+        VerificationOut: {
+            /**
+             * Assessment Id
+             * Format: uuid
+             */
+            assessment_id: string;
+            baseline: components["schemas"]["BaselineOut"];
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Outcome */
+            outcome: ("pass" | "warning" | "fail" | "inconclusive") | null;
+            /** Runs */
+            runs: components["schemas"]["VerificationRunOut"][];
+        };
+        /** VerificationReasonOut */
+        VerificationReasonOut: {
+            /** Detail */
+            detail: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "fail" | "inconclusive" | "warning";
+        };
+        /** VerificationRequest */
+        VerificationRequest: {
+            /**
+             * Approved
+             * @description You approve deploying this change.
+             */
+            approved: boolean;
+            /**
+             * Assessment Id
+             * Format: uuid
+             */
+            assessment_id: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Override Block
+             * @description Needed when the assessment says block.
+             * @default false
+             */
+            override_block: boolean;
+        };
+        /** VerificationRunOut */
+        VerificationRunOut: {
+            contracts: components["schemas"]["ContractsOut"] | null;
+            /**
+             * Deployed At
+             * Format: date-time
+             */
+            deployed_at: string;
+            error_rate: components["schemas"]["ErrorRateOut"] | null;
+            /** Evidence */
+            evidence: {
+                [key: string]: components["schemas"]["CaptureRef"];
+            };
+            /** Not Checked */
+            not_checked: string[];
+            /** Operations */
+            operations: components["schemas"]["OperationStateOut"][];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "warning" | "fail" | "inconclusive";
+            prediction: components["schemas"]["PredictionOut"];
+            queries: components["schemas"]["QueriesOut"] | null;
+            /** Reasons */
+            reasons: components["schemas"]["VerificationReasonOut"][];
+            /** Unexpected Changes */
+            unexpected_changes: string[];
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
+        };
+        /** VerificationSummaryOut */
+        VerificationSummaryOut: {
+            /**
+             * Assessment Id
+             * Format: uuid
+             */
+            assessment_id: string;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Outcome */
+            outcome: ("pass" | "warning" | "fail" | "inconclusive") | null;
+        };
+        /** VerifyRequest */
+        VerifyRequest: {
+            /** Actual Duration S */
+            actual_duration_s?: number | null;
+            /**
+             * Deployed At
+             * Format: date-time
+             */
+            deployed_at: string;
+            /** Error Rate After Pct */
+            error_rate_after_pct?: number | null;
+            /** Error Rate Before Pct */
+            error_rate_before_pct?: number | null;
         };
         /** VersionIn */
         VersionIn: {
@@ -8012,6 +8325,179 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObjectPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_verifications_api_v1_organizations__org_id__projects__project_id__verifications_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_VerificationSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_verification_api_v1_organizations__org_id__projects__project_id__verifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_verification_api_v1_organizations__org_id__projects__project_id__verifications__verification_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                verification_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_organizations__org_id__projects__project_id__verifications__verification_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                verification_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_api_v1_organizations__org_id__projects__project_id__verifications__verification_id__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                verification_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
                 };
             };
             /** @description Validation Error */

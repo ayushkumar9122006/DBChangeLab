@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 12 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: Phase 13 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -16,8 +16,8 @@ Last updated: Phase 12 (2026-12-25). Only what is listed as **done** exists and 
 | 9 | Workload intelligence | Done (approved) |
 | 10 | Experiments and benchmarks | Done (approved) |
 | 11 | Failure rehearsal and recovery | Done (approved) |
-| 12 | Deployment risk | **Done, awaiting review** |
-| 13 | Post-deployment verification | Not started |
+| 12 | Deployment risk | Done (approved) |
+| 13 | Post-deployment verification | **Done, awaiting review** |
 | 14 | Change Passport | Not started |
 | 15 | AI and ML | Not started |
 | 16 | Additional connectors | Not started |
@@ -175,6 +175,17 @@ See [deployment-risk.md](deployment-risk.md).
 | Duration ranges, locking, extra disk, workload exposure | ✅ | ✅ | ✅ unit; index build end to end |
 | Verdict, risk, confidence, recommendations, report | ✅ | ✅ | ✅ |
 | CPU, memory, connection and replication estimates | — | — | — |
+
+## Phase 13 capabilities
+
+See [post-deployment-verification.md](post-deployment-verification.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Approval, baseline, schema and unexpected-change checks | ✅ | ✅ | ✅ end to end on PostgreSQL |
+| Query regression, contracts, prediction against outcome | ✅ | ✅ | ✅ unit; queries on real statistics by hand only |
+| Error rates (reported by the user) | ✅ | ✅ | ✅ |
+| Scheduled monitoring, automatic measurement of errors | — | — | — |
 
 ## Not implemented yet (by design, later phases)
 

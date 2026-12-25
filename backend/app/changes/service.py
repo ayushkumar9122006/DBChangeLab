@@ -230,6 +230,7 @@ async def run_analysis(
             "impact": impacts,
             "limitations": LIMITATIONS,
             # Lets later evidence be matched to exactly these statements; the text is not kept.
+            "source_operations": [o.model_dump(mode="json") for o in migration.operations],
             "statement_hashes": statement_hashes(request.sql, engine) if request.sql else None,
         },
         created_by=created_by,

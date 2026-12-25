@@ -8,7 +8,7 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: Phase 12 (deployment risk) complete, awaiting review.**
+> **Status: Phase 13 (post-deployment verification) complete, awaiting review.**
 > Five real connectors exist (PostgreSQL, MySQL, SQLite, MongoDB, Redis) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
 > JavaScript and TypeScript code from GitHub can be analysed for database usage, and the
@@ -18,7 +18,8 @@ analytical, graph and time-series), without forcing them into a single relationa
 > index advice are available for them.
 > Changes can be tried on disposable copies of PostgreSQL and SQLite test databases. Lost connections and lock
 > timeouts can be rehearsed there too. An analysed change gets a
-> verdict from that evidence. Post-deployment verification and the later features are not
+> verdict from that evidence. After deployment the result is
+> compared with the baseline and the prediction. Change passports and the later features are not
 > implemented yet.
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
@@ -73,6 +74,9 @@ analytical, graph and time-series), without forcing them into a single relationa
   check schema, data and contracts. See [docs/failure-rehearsal.md](docs/failure-rehearsal.md).
 - Deployment risk: PASS, WARNING, BLOCK or INCONCLUSIVE for an analysed change, with duration
   ranges, locking and confidence. See [docs/deployment-risk.md](docs/deployment-risk.md).
+- Post-deployment verification: whether the change arrived, what else changed, query latency,
+  contracts and prediction against outcome. See
+  [docs/post-deployment-verification.md](docs/post-deployment-verification.md).
 - A React web app for all of the above. Sections that are not built yet are shown as *planned*,
   with the roadmap phase that delivers them.
 - Docker Compose stack (API, worker, web, PostgreSQL, Redis), CI, and over 500 automated tests
@@ -131,6 +135,7 @@ Deployment manifests arrive in later phases; they are not created as empty place
 - [Experiments and benchmarks](docs/experiments.md)
 - [Failure rehearsal and recovery](docs/failure-rehearsal.md)
 - [Deployment risk](docs/deployment-risk.md)
+- [Post-deployment verification](docs/post-deployment-verification.md)
 - [Phase reports](docs/reports/)
 - [Contributing](CONTRIBUTING.md)
 
