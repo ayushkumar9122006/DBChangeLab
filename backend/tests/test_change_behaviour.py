@@ -25,6 +25,7 @@ import pytest
 from dbchangelab_analysis.migrations import MigrationOperation, parse_sql_script
 from sqlalchemy.engine import make_url
 
+from app.changes.analyzer import analyse
 from app.changes.behaviour import Behaviour, Context, behaviour, parse_version, sqlite_rejects
 from app.changes.types import parse_type
 from tests.conftest import TEST_DB_URL
@@ -343,3 +344,12 @@ def test_sqlite_refusals(sql: str) -> None:
         db.close()
     version = parse_version(sqlite3.sqlite_version)
     assert refused is (sqlite_rejects(one_op(sql), version) is not None), sql
+
+
+def test_an_algorithm_mariadb_cannot_use_is_reported() -> None:
+    def codes(engine: str, algorithm: str) -> list[str]:
+        ops = parse_sql_script(f"ALTER TABLE t ADD INDEX i (ref), ALGORITHM={algorithm}").operations
+        return [f.code for f in analyse(ops, engine, (11, 4), None)[1]]
+
+    assert "algorithm_not_available" in codes("mariadb", "INSTANT")
+    assert "algorithm_not_available" not in codes("mariadb", "NOCOPY")
