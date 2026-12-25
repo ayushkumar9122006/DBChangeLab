@@ -82,3 +82,7 @@ account while an autovacuum worker is in the disposable copy, so the copy was le
 later tests saw it. The cleanup now falls back to a plain `DROP DATABASE`, which cancels such
 workers. The fallback is covered by a unit test with a stand-in; the race itself was not
 reproduced on demand.
+
+Run 51774846497 (commit 3ca7a6f, with that fix): all ten jobs passed. The smoke test passed on
+its second attempt; the first got HTTP 503 from the live GitHub scan (the known anonymous rate
+limit).
