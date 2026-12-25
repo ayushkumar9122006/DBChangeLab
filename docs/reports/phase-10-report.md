@@ -71,4 +71,6 @@ lock timeouts and lost connections, recovery steps and data consistency checks.
 
 ## 10. CI
 
-Recorded after the push.
+GitHub Actions run 51730287831 on commit `92e2b75`: **all 10 jobs passed**, including the Compose
+smoke test with the refused experiment and the real GitHub scan. Backend: 213 passed,
+1 skipped. Connector conformance across all engines: 335 passed, 57 skipped.
