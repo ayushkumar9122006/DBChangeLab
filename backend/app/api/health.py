@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from redis.asyncio import Redis
 from sqlalchemy import text
 
 from app.core.config import Settings
 from app.core.db import Database
+from app.core.errors import AuthenticationRequired, NotFound
+from app.observability.metrics import render
 
 router = APIRouter(tags=["health"])
 
@@ -18,6 +21,21 @@ router = APIRouter(tags=["health"])
 @router.get("/healthz", include_in_schema=False)
 async def healthz() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@router.get("/metrics", include_in_schema=False)
+async def metrics(request: Request) -> Response:
+    """Prometheus metrics. Not proxied by the web server; needs DBCL_METRICS_TOKEN."""
+    settings: Settings = request.app.state.settings
+    if settings.metrics_token is None:
+        raise NotFound()
+    expected = f"Bearer {settings.metrics_token.get_secret_value()}"
+    if not hmac.compare_digest(
+        request.headers.get("authorization", "").encode(), expected.encode()
+    ):
+        raise AuthenticationRequired()
+    body, content_type = await render(settings)
+    return Response(body, media_type=content_type)
 
 
 @router.get("/readyz", include_in_schema=False)

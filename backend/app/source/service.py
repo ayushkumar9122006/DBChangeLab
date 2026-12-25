@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.errors import Conflict, NotFound
 from app.core.ids import uuid7
+from app.core.quotas import enforce_quota
 from app.source.models import (
     GithubInstallation,
     SourceCall,
@@ -122,6 +123,10 @@ async def get_repository(
 
 
 async def add_repository(db: AsyncSession, repo: SourceRepository) -> SourceRepository:
+    await enforce_quota(
+        db, "quota_repositories_per_org", repo.org_id, SourceRepository.id,
+        SourceRepository.org_id == repo.org_id,
+    )  # fmt: skip
     try:
         async with db.begin_nested():
             db.add(repo)

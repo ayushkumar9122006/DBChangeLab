@@ -11,6 +11,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.observability.logging import get_logger
+from app.observability.metrics import observe_request
 
 log = get_logger("dbchangelab.access")
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9._\-]{1,64}$")
@@ -58,7 +59,10 @@ class RequestContextMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            if path not in ("/healthz", "/readyz"):
+            if path not in ("/healthz", "/readyz", "/metrics"):
+                # The route template, never the raw path: ids would explode the label set.
+                route = getattr(scope.get("route"), "path", "unmatched")
+                observe_request(scope["method"], route, status, time.perf_counter() - start)
                 log.info(
                     "http_request",
                     method=scope["method"],

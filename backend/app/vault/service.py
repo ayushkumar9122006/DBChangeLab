@@ -69,6 +69,24 @@ class Vault:
         await db.flush()
         return key.id, dek
 
+    async def rewrap(self, db: AsyncSession, org_id: uuid.UUID) -> int:
+        """Re-wrap this organization's data keys with the current KEK (after rotation).
+        The secrets themselves are unchanged."""
+        provider = self._require()
+        rows = await db.scalars(
+            select(OrgDataKey)
+            .where(OrgDataKey.org_id == org_id, OrgDataKey.kek_id != provider.current_key_id)
+            .with_for_update()
+        )
+        changed = 0
+        for row in rows:
+            aad = _dek_aad(org_id, row.id)
+            dek = provider.unwrap(row.kek_id, row.wrapped_key, aad)
+            row.wrapped_key = provider.wrap(dek, aad)
+            row.kek_id = provider.current_key_id
+            changed += 1
+        return changed
+
     async def _key(self, db: AsyncSession, org_id: uuid.UUID, key_id: uuid.UUID) -> bytes:
         provider = self._require()
         row = (

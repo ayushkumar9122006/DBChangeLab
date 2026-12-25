@@ -8,7 +8,7 @@ from app.auth.deps import CurrentPrincipal
 from app.auth.schemas import LoginRequest, RegisterRequest, UserOut
 from app.core.config import Settings
 from app.core.deps import DatabaseDep, DbSession, RateLimiterDep, RequestMetaDep, SettingsDep
-from app.core.errors import InvalidCredentials
+from app.core.errors import InvalidCredentials, PermissionDenied
 from app.core.security import hash_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -63,6 +63,8 @@ async def register(
     meta: RequestMetaDep,
 ) -> UserOut:
     await limiter.hit(f"register:ip:{meta.ip_address}", settings.register_rate_limit_per_hour, 3600)
+    if not settings.registration_enabled:
+        raise PermissionDenied("Registration is closed; ask an administrator for an account.")
     user = await service.register_user(
         db, email=body.email, password=body.password, display_name=body.display_name
     )

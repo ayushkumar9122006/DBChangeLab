@@ -18,6 +18,7 @@ from app.connections.models import ConnectionSecret, DatabaseConnection, Environ
 from app.connections.runner import ConnectorRuntime
 from app.connections.schemas import CapabilityOut, ConnectionTestOut
 from app.core.errors import Conflict, InvalidInput, NotFound
+from app.core.quotas import enforce_quota
 from app.vault.crypto import DecryptionError
 from app.vault.service import SealedSecret, Vault
 
@@ -134,6 +135,10 @@ async def create_connection(
     public, clean_secrets = build_config(adapter, config, dict(secrets)).split()
     if clean_secrets:
         vault.require_configured()
+    await enforce_quota(
+        db, "quota_connections_per_org", org_id, DatabaseConnection.id,
+        DatabaseConnection.org_id == org_id,
+    )  # fmt: skip
     conn = DatabaseConnection(
         org_id=org_id,
         project_id=project_id,

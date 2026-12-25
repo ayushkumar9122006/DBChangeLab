@@ -11,6 +11,7 @@ from app.auth.permissions import ROLE_PERMISSIONS, Role
 from app.core.db import set_tenant_context
 from app.core.errors import BadRequest, Conflict, NotFound, PermissionDenied
 from app.core.ids import uuid7
+from app.core.quotas import enforce_quota
 from app.core.text import slug_with_suffix, slugify
 from app.organizations.models import Membership, Organization
 from app.organizations.schemas import MemberOut, MyOrganizationOut, OrganizationOut
@@ -42,6 +43,10 @@ async def create_organization(
     org_id = uuid7()
     # The new organization becomes the tenant context so RLS permits the inserts.
     await set_tenant_context(db, user_id=owner.id, org_id=org_id)
+    await enforce_quota(
+        db, "quota_organizations_per_user", owner.id, Organization.id,
+        Organization.created_by == owner.id,
+    )  # fmt: skip
     explicit = slug is not None
     candidate = slug or slugify(name)
     for _attempt in range(5):

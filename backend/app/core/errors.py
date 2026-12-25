@@ -44,6 +44,10 @@ class Conflict(AppError):
     status, code, title = 409, "conflict", "Conflict"
 
 
+class QuotaExceeded(AppError):
+    status, code, title = 409, "quota_exceeded", "Quota exceeded"
+
+
 class UnsupportedMediaType(AppError):
     status, code, title = 415, "unsupported_media_type", "Unsupported media type"
 

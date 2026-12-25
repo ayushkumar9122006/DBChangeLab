@@ -11,6 +11,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import unquote, urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,8 @@ Environment = Literal["development", "test", "staging", "production"]
 # Well-known development key-encryption key shipped in docker-compose.yml so the local
 # stack works out of the box. Refused in production. base64("dbchangelab-insecure-dev-kek-32b")
 INSECURE_DEV_KEK = "ZGJjaGFuZ2VsYWItaW5zZWN1cmUtZGV2LWtlay0zMmI="  # gitleaks:allow
+# Database passwords shipped in this repository; refused in production.
+DEFAULT_DB_PASSWORDS = {"dbchangelab", "change-me-for-anything-but-local-dev"}
 DEFAULT_BLOCKED_NETWORKS = ["169.254.0.0/16", "fe80::/10", "fd00:ec2::254/128", "0.0.0.0/8"]
 
 
@@ -66,6 +69,20 @@ class Settings(BaseSettings):
 
     # Observability
     otel_exporter_otlp_endpoint: str | None = None
+    metrics_token: SecretStr | None = Field(
+        None, description="Bearer token for GET /metrics. Unset disables the endpoint."
+    )
+
+    registration_enabled: bool = Field(
+        True, description="Allow self-service sign-up. See python -m app.admin create-user."
+    )
+
+    # Resource quotas
+    quota_organizations_per_user: int = Field(10, ge=1)
+    quota_projects_per_org: int = Field(100, ge=1)
+    quota_connections_per_org: int = Field(100, ge=1)
+    quota_repositories_per_org: int = Field(100, ge=1)
+    quota_active_jobs_per_org: int = Field(20, ge=1, description="Queued or running at once.")
 
     # Secret storage (envelope encryption of external database credentials).
     # KEK: base64-encoded 32 random bytes. Without it, connection secrets cannot be stored.
@@ -199,6 +216,11 @@ class Settings(BaseSettings):
                 raise ValueError("DBCL_RATE_LIMIT_BACKEND must be 'redis' in production")
             if self.secrets_kek and self.secrets_kek.get_secret_value() == INSECURE_DEV_KEK:
                 raise ValueError("the development DBCL_SECRETS_KEK must not be used in production")
+            if not self.secrets_kek:
+                raise ValueError("DBCL_SECRETS_KEK must be set in production")
+            url = urlsplit(self.database_url.get_secret_value())
+            if unquote(url.password or "") in DEFAULT_DB_PASSWORDS:
+                raise ValueError("the default database password must not be used in production")
         return self
 
     @property

@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFound
+from app.core.quotas import enforce_quota
 from app.jobs.models import ACTIVE_STATUSES, FINAL_STATUSES, BackgroundJob, JobStatus
 
 
@@ -35,6 +36,11 @@ async def create_job(
     existing = await active_job(db, kind, resource_id)
     if existing is not None:
         return existing, False
+    if created_by is not None:  # follow-up work queued by the platform is not limited
+        await enforce_quota(
+            db, "quota_active_jobs_per_org", org_id, BackgroundJob.id,
+            BackgroundJob.org_id == org_id, BackgroundJob.status.in_(ACTIVE_STATUSES),
+        )  # fmt: skip
     job = BackgroundJob(
         org_id=org_id,
         project_id=project_id,

@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, NotFound
+from app.core.quotas import enforce_quota
 from app.core.text import slug_with_suffix, slugify
 from app.projects.models import Project
 
@@ -40,6 +41,7 @@ async def create_project(
     description: str,
     created_by: uuid.UUID,
 ) -> Project:
+    await enforce_quota(db, "quota_projects_per_org", org_id, Project.id, Project.org_id == org_id)
     explicit = slug is not None
     candidate = slug or slugify(name)
     for _attempt in range(5):

@@ -6,11 +6,13 @@ from functools import cache
 
 from app.connections.runner import ConnectorRuntime
 from app.core.config import get_settings
-from app.core.db import Database
+from app.core.db import Database, set_tenant_context
 from app.jobs.celery_app import celery_app
+from app.jobs.models import FINAL_STATUSES, BackgroundJob
 from app.jobs.runner import execute_job
 from app.models import load_all_models
 from app.observability.logging import get_logger
+from app.observability.metrics import record_job
 from app.snapshots.executor import JobOutcome
 from app.vault.service import Vault, vault_from_settings
 
@@ -36,6 +38,11 @@ async def _run(job_id: uuid.UUID, org_id: uuid.UUID) -> JobOutcome:
     database = Database(runtime.settings)  # engines are bound to this event loop
     try:
         outcome = await execute_job(database, vault, runtime, job_id, org_id)
+        async with database.sessionmaker() as db, db.begin():
+            await set_tenant_context(db, org_id=org_id)
+            job = await db.get(BackgroundJob, job_id)
+            if job is not None and job.status in FINAL_STATUSES:
+                await record_job(runtime.settings, job.kind, job.status)
     finally:
         await database.dispose()
     return outcome

@@ -53,7 +53,9 @@ class Database:
                 cursor.execute(f'SET ROLE "{role}"')
                 cursor.close()
 
-        self.sessionmaker = async_sessionmaker(self.engine, expire_on_commit=False)
+        self.sessionmaker = async_sessionmaker(
+            self.engine, expire_on_commit=False, info={"settings": settings}
+        )
 
     async def dispose(self) -> None:
         await self.engine.dispose()
