@@ -78,4 +78,6 @@ comparison and cleanup. It needs a disposable database to run against; no paid i
 
 ## 10. CI
 
-Recorded after the push.
+GitHub Actions run 51727607497 on commit `c683491`: **all 10 jobs passed**, including the Compose
+smoke test with a workload capture, a plan and the real GitHub scan. Backend: 212 passed,
+1 skipped. Connector conformance across all engines: 325 passed, 39 skipped.
