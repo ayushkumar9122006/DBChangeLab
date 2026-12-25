@@ -64,4 +64,6 @@ a key; nothing has been provisioned.
 
 ## 10. CI
 
-Recorded after the push.
+GitHub Actions run 51756053915 on commit `3ab027a`: all 10 jobs passed on the first attempt,
+including the smoke test with a passport. Backend: 232 passed, 1 skipped. Conformance: 350
+passed, 84 skipped.
