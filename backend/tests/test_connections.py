@@ -61,7 +61,7 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
     levels = {c["key"]: c for c in pg["capabilities"]}
     assert levels["schema.diff"]["level"] == "supported"
     assert levels["schema.diff"]["planned_phase"] is None
-    assert levels["workload.capture"]["planned_phase"] is not None
+    assert levels["experiment.isolation"]["planned_phase"] is not None
     assert pg["verified_versions"] and levels["connection.basic"]["verified_on"]
     assert levels["workload.capture"]["verified_on"] == []
     assert adapters["mongodb"]["family"] == "document"

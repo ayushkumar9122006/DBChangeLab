@@ -52,9 +52,9 @@ Implemented so far: connectivity (connect, TLS, timeouts, read-only enforcement,
 | Schema diff | supported ✓ | supported ✓ | supported ✓ | supported ✓ | supported ✓ |
 | Migration analysis | unsupported | partial | partial | unsupported | partial |
 | Data contracts | unsupported | supported ✓ | supported ✓ | unsupported | supported ✓ |
-| Workload capture (phase 9) | unsupported | unsupported | unsupported | unsupported | unsupported |
-| Query plans (phase 9) | unsupported | unsupported | unsupported | unsupported | unsupported |
-| Index analysis (phase 9) | unsupported | unsupported | unsupported | unsupported | unsupported |
+| Workload capture | unsupported | partial ✓ | partial ✓ | unsupported | unsupported |
+| Query plans | unsupported | supported ✓ | supported ✓ | unsupported | supported ✓ |
+| Index analysis | unsupported | supported ✓ | supported ✓ | unsupported | partial ✓ |
 | Isolated experiments (phase 10) | unsupported | unsupported | unsupported | unsupported | unsupported |
 | Failure rehearsal (phase 11) | unsupported | unsupported | unsupported | unsupported | unsupported |
 | Transactions | partial ✓ | supported ✓ | supported ✓ | unsupported ✓ | supported ✓ |

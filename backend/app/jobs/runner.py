@@ -17,6 +17,7 @@ from app.observability.logging import get_logger
 from app.snapshots.executor import JobOutcome, run_snapshot_job
 from app.source.executor import run_source_scan_job
 from app.vault.service import Vault
+from app.workload.executor import run_workload_job
 
 Executor = Callable[
     [Database, Vault, ConnectorRuntime, uuid.UUID, uuid.UUID], Awaitable[JobOutcome]
@@ -50,6 +51,7 @@ EXECUTORS: dict[str, Executor] = {
     JobKind.SOURCE_SCAN.value: _source_scan,
     JobKind.GRAPH_BUILD.value: _graph_build,
     JobKind.CONTRACT_RUN.value: run_contract_job,
+    JobKind.WORKLOAD_CAPTURE.value: run_workload_job,
 }
 # Jobs whose success changes a project's dependency graph inputs.
 GRAPH_INPUT_KINDS = {JobKind.SCHEMA_SNAPSHOT.value, JobKind.SOURCE_SCAN.value}

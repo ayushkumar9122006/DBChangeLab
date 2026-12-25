@@ -8,7 +8,9 @@ from typing import Any
 
 from dbchangelab_connectors.sdk.adapter import QueryResult, Session
 from dbchangelab_connectors.sdk.contracts import CheckResult, evaluate_rule
+from dbchangelab_connectors.sdk.errors import UnsupportedOperation
 from dbchangelab_connectors.sdk.sql_guard import assert_read_only_sql
+from dbchangelab_connectors.sdk.workload import PlanReport, WorkloadData
 
 DEFAULT_MAX_ROWS = 1000
 HARD_MAX_ROWS = 10000
@@ -40,6 +42,14 @@ class SqlSession(Session):
         identify: Sequence[str] = (),
     ) -> CheckResult:
         return evaluate_rule(self, table, rule, sample_limit=sample_limit, identify=identify)
+
+    def collect_workload(self) -> WorkloadData:
+        """Statistics the engine already keeps; reads only."""
+        raise UnsupportedOperation("This engine does not provide workload statistics.")
+
+    def explain(self, sql: str) -> PlanReport:
+        """The plan of one SELECT, without executing it."""
+        raise UnsupportedOperation("This engine does not explain queries.")
 
     @abstractmethod
     def _run_read(self, sql: str, params: Any, max_rows: int) -> QueryResult:

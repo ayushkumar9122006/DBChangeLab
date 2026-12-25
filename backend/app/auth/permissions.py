@@ -59,6 +59,10 @@ class Permission(StrEnum):
     CONTRACT_WRITE = "contract.write"
     # Run contracts read-only against a connection (production needs an admin).
     CONTRACT_RUN = "contract.run"
+    # Read workload captures (normalised statements and statistics) and their analysis.
+    WORKLOAD_READ = "workload.read"
+    # Capture workload statistics and explain queries (production needs an admin).
+    WORKLOAD_CAPTURE = "workload.capture"
 
 
 _VIEWER = frozenset(
@@ -71,6 +75,7 @@ _VIEWER = frozenset(
         Permission.GRAPH_READ,
         Permission.CHANGE_READ,
         Permission.CONTRACT_READ,
+        Permission.WORKLOAD_READ,
     }
 )
 _ANALYST = _VIEWER | {
@@ -81,6 +86,7 @@ _ANALYST = _VIEWER | {
     Permission.CHANGE_ANALYZE,
     Permission.CONTRACT_WRITE,
     Permission.CONTRACT_RUN,
+    Permission.WORKLOAD_CAPTURE,
 }
 _MAINTAINER = _ANALYST | {
     Permission.PROJECT_CREATE,

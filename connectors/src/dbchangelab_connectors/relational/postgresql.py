@@ -15,6 +15,7 @@ from typing import Any
 
 from pydantic import Field, field_validator
 
+from dbchangelab_connectors.relational import postgresql_workload
 from dbchangelab_connectors.relational.base import SqlSession, to_result
 from dbchangelab_connectors.relational.postgresql_discovery import (
     CANONICALIZATION,
@@ -53,6 +54,12 @@ from dbchangelab_connectors.sdk.types import (
     PermissionReport,
     ServerInfo,
     parse_version,
+)
+from dbchangelab_connectors.sdk.workload import (
+    PlanReport,
+    WorkloadData,
+    check_explainable,
+    postgres_plan,
 )
 
 
@@ -98,6 +105,9 @@ class PostgresConfig(ConnectionConfig):
 
 _CAPS = CapabilityProfile.build(
     cap("contracts.execute", S),
+    cap("workload.capture", P, "Query statistics need the pg_stat_statements extension."),
+    cap("plan.explain", S, "SELECT only; never ANALYZE."),
+    cap("index.analysis", S),
     cap(
         "change.parse",
         P,
@@ -232,6 +242,14 @@ class PostgresSession(SqlSession):
         except psycopg.Error as exc:
             self._files.cleanup()
             raise _map_error(exc) from None
+
+    def collect_workload(self) -> WorkloadData:
+        return postgresql_workload.collect(self)
+
+    def explain(self, sql: str) -> PlanReport:
+        statement = check_explainable(sql, "postgres")
+        result = self._run_read(f"EXPLAIN (FORMAT JSON) {statement}", None, 1)
+        return postgres_plan(result.rows[0][0])
 
     def _run_read(self, sql: str, params: Any, max_rows: int) -> QueryResult:
         import psycopg

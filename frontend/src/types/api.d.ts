@@ -525,6 +525,26 @@ export interface paths {
         patch: operations["update_connection_api_v1_organizations__org_id__projects__project_id__connections__connection_id__patch"];
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain
+         * @description Plan one SELECT without executing it. Neither the statement nor the plan is stored.
+         */
+        post: operations["explain_api_v1_organizations__org_id__projects__project_id__connections__connection_id__explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}/snapshots": {
         parameters: {
             query?: never;
@@ -1164,6 +1184,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/workload-captures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Captures */
+        get: operations["list_captures_api_v1_organizations__org_id__projects__project_id__workload_captures_get"];
+        put?: never;
+        /**
+         * Start Capture
+         * @description Start a background job that reads the engine's statistics.
+         */
+        post: operations["start_capture_api_v1_organizations__org_id__projects__project_id__workload_captures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/workload-captures/{capture_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Capture */
+        get: operations["get_capture_api_v1_organizations__org_id__projects__project_id__workload_captures__capture_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/workload-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare Captures */
+        get: operations["compare_captures_api_v1_organizations__org_id__projects__project_id__workload_comparison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1515,6 +1590,85 @@ export interface components {
              * @description Engine versions on which conformance tests confirmed the declared level (adapter catalogue only; empty means not proven by the suite).
              */
             verified_on?: string[];
+        };
+        /** CaptureOut */
+        CaptureOut: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Indexes */
+            indexes: components["schemas"]["IndexStat"][];
+            /** Label */
+            label: string;
+            /** Limitations */
+            limitations: string[];
+            /** Queries */
+            queries: components["schemas"]["QueryStat"][];
+            /** Query Count */
+            query_count: number;
+            /** Recommendations */
+            recommendations: components["schemas"]["RecommendationOut"][];
+            /** Server Version */
+            server_version: string;
+            /** Stats Since */
+            stats_since: string | null;
+            /** Tables */
+            tables: components["schemas"]["TableStat"][];
+        };
+        /** CaptureRequest */
+        CaptureRequest: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+        };
+        /** CaptureSummaryOut */
+        CaptureSummaryOut: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Query Count */
+            query_count: number;
+            /** Server Version */
+            server_version: string;
+            /** Stats Since */
+            stats_since: string | null;
         };
         /** CellOut */
         CellOut: {
@@ -1952,6 +2106,11 @@ export interface components {
              */
             url?: string | null;
         };
+        /** ExplainRequest */
+        ExplainRequest: {
+            /** Sql */
+            sql: string;
+        };
         /** FactOut */
         FactOut: {
             /** Certainty */
@@ -2174,6 +2333,39 @@ export interface components {
             operation: number;
             /** Total */
             total: number;
+        };
+        /** IndexStat */
+        IndexStat: {
+            /** Columns */
+            columns: string[];
+            /**
+             * Method
+             * @default btree
+             */
+            method: string;
+            /** Name */
+            name: string;
+            /**
+             * Partial
+             * @default false
+             */
+            partial: boolean;
+            /**
+             * Primary
+             * @default false
+             */
+            primary: boolean;
+            /** Scans */
+            scans?: number | null;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Table */
+            table: string;
+            /**
+             * Unique
+             * @default false
+             */
+            unique: boolean;
         };
         /** InstallStartOut */
         InstallStartOut: {
@@ -2627,6 +2819,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[CaptureSummaryOut] */
+        Page_CaptureSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["CaptureSummaryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[ComponentOut] */
         Page_ComponentOut_: {
             /** Items */
@@ -2712,7 +2911,35 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run";
+        Permission: "org.read" | "org.update" | "members.read" | "members.manage" | "project.read" | "project.create" | "project.update" | "project.delete" | "audit.read" | "connection.read" | "connection.test" | "connection.manage" | "connection.manage_production" | "schema.snapshot" | "schema.delete" | "source.read" | "source.scan" | "repository.manage" | "github.manage" | "graph.read" | "graph.build" | "change.read" | "change.analyze" | "contract.read" | "contract.write" | "contract.run" | "workload.read" | "workload.capture";
+        /** PlanNode */
+        PlanNode: {
+            /** Cost */
+            cost?: number | null;
+            /** Depth */
+            depth: number;
+            /** Index */
+            index?: string | null;
+            /** Operation */
+            operation: string;
+            /** Relation */
+            relation?: string | null;
+            /** Rows */
+            rows?: number | null;
+        };
+        /** PlanReport */
+        PlanReport: {
+            /**
+             * Analyzed
+             * @default false
+             * @constant
+             */
+            analyzed: false;
+            /** Nodes */
+            nodes: components["schemas"]["PlanNode"][];
+            /** Warnings */
+            warnings: string[];
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -2761,6 +2988,24 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** QueryChangeOut */
+        QueryChangeOut: {
+            /** Base Mean Ms */
+            base_mean_ms: number | null;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "regressed" | "new" | "improved" | "not_seen" | "unchanged" | "too_few_calls";
+            /** Fingerprint */
+            fingerprint: string;
+            /** Head Calls */
+            head_calls: number;
+            /** Head Mean Ms */
+            head_mean_ms: number | null;
+            /** Text */
+            text: string;
+        };
         /**
          * QueryOut
          * @description A code location whose database access touches an affected object.
@@ -2791,6 +3036,46 @@ export interface components {
             target_id: number;
             /** Url */
             url: string | null;
+        };
+        /** QueryStat */
+        QueryStat: {
+            /** Cache Hit Blocks */
+            cache_hit_blocks?: number | null;
+            /** Calls */
+            calls: number;
+            /** Fingerprint */
+            fingerprint: string;
+            /** Kind */
+            kind: string;
+            /** Max Ms */
+            max_ms?: number | null;
+            /** Mean Ms */
+            mean_ms: number;
+            /** Min Ms */
+            min_ms?: number | null;
+            /** No Index Used */
+            no_index_used?: number | null;
+            /** P95 Ms */
+            p95_ms?: number | null;
+            /** P99 Ms */
+            p99_ms?: number | null;
+            /** Read Blocks */
+            read_blocks?: number | null;
+            /** Rows Examined */
+            rows_examined?: number | null;
+            /**
+             * Rows Returned
+             * @default 0
+             */
+            rows_returned: number;
+            /** Stddev Ms */
+            stddev_ms?: number | null;
+            /** Temp Disk */
+            temp_disk?: number | null;
+            /** Text */
+            text: string;
+            /** Total Ms */
+            total_ms: number;
         };
         /** Range */
         Range: {
@@ -2827,6 +3112,33 @@ export interface components {
             node: components["schemas"]["NodeOut"];
             /** Path */
             path: components["schemas"]["StepOut"][];
+        };
+        /** RecommendationOut */
+        RecommendationOut: {
+            /** Benefit */
+            benefit: string;
+            /** Change */
+            change: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /** Downside */
+            downside: string;
+            /** Evidence */
+            evidence: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "missing_index" | "redundant_index" | "function_on_column" | "unused_index";
+            /** Problem */
+            problem: string;
+            /** Table */
+            table: string;
+            /** Verification */
+            verification: string;
         };
         /** Reference */
         Reference: {
@@ -3587,6 +3899,17 @@ export interface components {
             /** Truncated */
             truncated: boolean;
         };
+        /** TableStat */
+        TableStat: {
+            /** Full Scan Rows */
+            full_scan_rows?: number | null;
+            /** Full Scans */
+            full_scans?: number | null;
+            /** Rows */
+            rows?: number | null;
+            /** Table */
+            table: string;
+        };
         /** TargetOut */
         TargetOut: {
             /** Engine */
@@ -3741,6 +4064,16 @@ export interface components {
             severity: "critical" | "high" | "medium" | "low";
             /** Version */
             version: number;
+        };
+        /** WorkloadComparisonOut */
+        WorkloadComparisonOut: {
+            /**
+             * Interval
+             * @description True: the later figures cover only what ran between the two captures.
+             */
+            interval: boolean;
+            /** Items */
+            items: components["schemas"]["QueryChangeOut"][];
         };
     };
     responses: never;
@@ -5043,6 +5376,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_api_v1_organizations__org_id__projects__project_id__connections__connection_id__explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                connection_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanReport"];
                 };
             };
             /** @description Validation Error */
@@ -6481,6 +6851,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObjectPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_captures_api_v1_organizations__org_id__projects__project_id__workload_captures_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque cursor from next_cursor */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CaptureSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_capture_api_v1_organizations__org_id__projects__project_id__workload_captures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_capture_api_v1_organizations__org_id__projects__project_id__workload_captures__capture_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                capture_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_captures_api_v1_organizations__org_id__projects__project_id__workload_comparison_get: {
+        parameters: {
+            query: {
+                base: string;
+                head: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkloadComparisonOut"];
                 };
             };
             /** @description Validation Error */

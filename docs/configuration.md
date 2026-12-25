@@ -110,6 +110,7 @@ Behind a TLS-intercepting egress proxy, give the API and worker containers the p
 | Variable | Default | Meaning |
 |---|---|---|
 | `DBCL_CHANGE_ANALYSIS_RATE_PER_HOUR` | `120` | Change analyses per project per hour. |
+| `DBCL_WORKLOAD_RATE_PER_HOUR` | `60` | Captures, and separately plans, per organization per hour. |
 | `DBCL_CONTRACT_RUN_TIMEOUT_S` | `600` | Time limit of a data-contract run. |
 | `DBCL_CONTRACT_RUN_RATE_PER_HOUR` | `60` | Data-contract runs per organization per hour. |
 

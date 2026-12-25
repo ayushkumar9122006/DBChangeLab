@@ -105,6 +105,20 @@ done
 [ "$status" = "succeeded" ] || fail "contract run: $job"
 [ "$(printf '%s' "$job" | json '["result"]["verdict"]')" = "pass" ] || fail "contract verdict: $job"
 
+echo "workload: capture real statistics through the worker and explain a query"
+JOB_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+  -d "{\"connection_id\":\"$CONN_ID\"}" "$PROJECT_API/workload-captures" | json '["id"]')"
+for _ in $(seq 1 60); do
+  job="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/jobs/$JOB_ID")"
+  status="$(printf '%s' "$job" | json '["status"]')"
+  case "$status" in succeeded|failed|cancelled) break ;; esac
+  sleep 1
+done
+[ "$status" = "succeeded" ] || fail "workload capture: $job"
+plan="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: application/json' \
+  -d '{"sql":"SELECT datname FROM pg_catalog.pg_database"}' "$PROJECT_API/connections/$CONN_ID/explain")"
+[ "$(printf '%s' "$plan" | json '["analyzed"]')" = "False" ] || fail "explain: $plan"
+
 echo "source analysis: GitHub status"
 github="$(curl -fsS -b "$JAR" "$BASE/api/v1/organizations/$ORG_ID/github")"
 [ "$(printf '%s' "$github" | json '["public_repositories"]')" = "True" ] || fail "github: $github"

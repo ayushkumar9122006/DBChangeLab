@@ -8,3 +8,5 @@ INSERT INTO app.customers (id, email) SELECT g, 'user' || g || '@example.test' F
 GRANT CONNECT ON DATABASE conformance TO dbcl_ro;
 GRANT USAGE ON SCHEMA app TO dbcl_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA app TO dbcl_ro;
+CREATE EXTENSION pg_stat_statements;
+GRANT pg_read_all_stats TO dbcl_ro;

@@ -1043,6 +1043,183 @@
         "title": "CapabilityOut",
         "type": "object"
       },
+      "CaptureOut": {
+        "properties": {
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "indexes": {
+            "items": {
+              "$ref": "#/components/schemas/IndexStat"
+            },
+            "title": "Indexes",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/QueryStat"
+            },
+            "title": "Queries",
+            "type": "array"
+          },
+          "query_count": {
+            "title": "Query Count",
+            "type": "integer"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationOut"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          },
+          "server_version": {
+            "title": "Server Version",
+            "type": "string"
+          },
+          "stats_since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stats Since"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableStat"
+            },
+            "title": "Tables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "label",
+          "engine",
+          "server_version",
+          "stats_since",
+          "query_count",
+          "created_at",
+          "queries",
+          "tables",
+          "indexes",
+          "limitations",
+          "recommendations"
+        ],
+        "title": "CaptureOut",
+        "type": "object"
+      },
+      "CaptureRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 128,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id"
+        ],
+        "title": "CaptureRequest",
+        "type": "object"
+      },
+      "CaptureSummaryOut": {
+        "properties": {
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "query_count": {
+            "title": "Query Count",
+            "type": "integer"
+          },
+          "server_version": {
+            "title": "Server Version",
+            "type": "string"
+          },
+          "stats_since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stats Since"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "label",
+          "engine",
+          "server_version",
+          "stats_since",
+          "query_count",
+          "created_at"
+        ],
+        "title": "CaptureSummaryOut",
+        "type": "object"
+      },
       "CellOut": {
         "properties": {
           "issues": {
@@ -2200,6 +2377,22 @@
         "title": "EvidenceOut",
         "type": "object"
       },
+      "ExplainRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "sql": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Sql",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sql"
+        ],
+        "title": "ExplainRequest",
+        "type": "object"
+      },
       "FactOut": {
         "properties": {
           "certainty": {
@@ -2794,6 +2987,74 @@
           "items"
         ],
         "title": "ImpactOut",
+        "type": "object"
+      },
+      "IndexStat": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "method": {
+            "default": "btree",
+            "title": "Method",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "partial": {
+            "default": false,
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "primary": {
+            "default": false,
+            "title": "Primary",
+            "type": "boolean"
+          },
+          "scans": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scans"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          },
+          "unique": {
+            "default": false,
+            "title": "Unique",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "table",
+          "name",
+          "columns"
+        ],
+        "title": "IndexStat",
         "type": "object"
       },
       "InstallStartOut": {
@@ -4042,6 +4303,34 @@
         "title": "Page[AuditEventOut]",
         "type": "object"
       },
+      "Page_CaptureSummaryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CaptureSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[CaptureSummaryOut]",
+        "type": "object"
+      },
       "Page_ComponentOut_": {
         "properties": {
           "items": {
@@ -4395,10 +4684,104 @@
           "change.analyze",
           "contract.read",
           "contract.write",
-          "contract.run"
+          "contract.run",
+          "workload.read",
+          "workload.capture"
         ],
         "title": "Permission",
         "type": "string"
+      },
+      "PlanNode": {
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "relation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relation"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          }
+        },
+        "required": [
+          "depth",
+          "operation"
+        ],
+        "title": "PlanNode",
+        "type": "object"
+      },
+      "PlanReport": {
+        "properties": {
+          "analyzed": {
+            "const": false,
+            "default": false,
+            "title": "Analyzed",
+            "type": "boolean"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/PlanNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes",
+          "warnings"
+        ],
+        "title": "PlanReport",
+        "type": "object"
       },
       "ProjectCreate": {
         "properties": {
@@ -4512,6 +4895,66 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "QueryChangeOut": {
+        "properties": {
+          "base_mean_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Mean Ms"
+          },
+          "change": {
+            "enum": [
+              "regressed",
+              "new",
+              "improved",
+              "not_seen",
+              "unchanged",
+              "too_few_calls"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "head_calls": {
+            "title": "Head Calls",
+            "type": "integer"
+          },
+          "head_mean_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Mean Ms"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fingerprint",
+          "text",
+          "change",
+          "base_mean_ms",
+          "head_mean_ms",
+          "head_calls"
+        ],
+        "title": "QueryChangeOut",
+        "type": "object"
+      },
       "QueryOut": {
         "description": "A code location whose database access touches an affected object.",
         "properties": {
@@ -4593,6 +5036,159 @@
           "reason"
         ],
         "title": "QueryOut",
+        "type": "object"
+      },
+      "QueryStat": {
+        "properties": {
+          "cache_hit_blocks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Hit Blocks"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Ms"
+          },
+          "mean_ms": {
+            "title": "Mean Ms",
+            "type": "number"
+          },
+          "min_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Ms"
+          },
+          "no_index_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Index Used"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "p99_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P99 Ms"
+          },
+          "read_blocks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read Blocks"
+          },
+          "rows_examined": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Examined"
+          },
+          "rows_returned": {
+            "default": 0,
+            "title": "Rows Returned",
+            "type": "integer"
+          },
+          "stddev_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stddev Ms"
+          },
+          "temp_disk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Disk"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "total_ms": {
+            "title": "Total Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fingerprint",
+          "text",
+          "kind",
+          "calls",
+          "total_ms",
+          "mean_ms"
+        ],
+        "title": "QueryStat",
         "type": "object"
       },
       "Range": {
@@ -4709,6 +5305,73 @@
           "path"
         ],
         "title": "ReachedOut",
+        "type": "object"
+      },
+      "RecommendationOut": {
+        "properties": {
+          "benefit": {
+            "title": "Benefit",
+            "type": "string"
+          },
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "downside": {
+            "title": "Downside",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "missing_index",
+              "redundant_index",
+              "function_on_column",
+              "unused_index"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          },
+          "verification": {
+            "title": "Verification",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "table",
+          "confidence",
+          "problem",
+          "evidence",
+          "change",
+          "benefit",
+          "downside",
+          "verification"
+        ],
+        "title": "RecommendationOut",
         "type": "object"
       },
       "Reference": {
@@ -6413,6 +7076,52 @@
         "title": "SubgraphOut",
         "type": "object"
       },
+      "TableStat": {
+        "properties": {
+          "full_scan_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Scan Rows"
+          },
+          "full_scans": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Scans"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "title": "TableStat",
+        "type": "object"
+      },
       "TargetOut": {
         "properties": {
           "engine": {
@@ -6810,6 +7519,28 @@
           "created_at"
         ],
         "title": "VersionOut",
+        "type": "object"
+      },
+      "WorkloadComparisonOut": {
+        "properties": {
+          "interval": {
+            "description": "True: the later figures cover only what ran between the two captures.",
+            "title": "Interval",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueryChangeOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "interval",
+          "items"
+        ],
+        "title": "WorkloadComparisonOut",
         "type": "object"
       }
     }
@@ -9005,6 +9736,80 @@
         "summary": "Update Connection",
         "tags": [
           "connections"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}/explain": {
+      "post": {
+        "description": "Plan one SELECT without executing it. Neither the statement nor the plan is stored.",
+        "operationId": "explain_api_v1_organizations__org_id__projects__project_id__connections__connection_id__explain_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Explain",
+        "tags": [
+          "workload"
         ]
       }
     },
@@ -12299,6 +13104,288 @@
         "summary": "List Objects",
         "tags": [
           "schemas"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/workload-captures": {
+      "get": {
+        "operationId": "list_captures_api_v1_organizations__org_id__projects__project_id__workload_captures_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from next_cursor",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor from next_cursor",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CaptureSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Captures",
+        "tags": [
+          "workload"
+        ]
+      },
+      "post": {
+        "description": "Start a background job that reads the engine's statistics.",
+        "operationId": "start_capture_api_v1_organizations__org_id__projects__project_id__workload_captures_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Capture",
+        "tags": [
+          "workload"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/workload-captures/{capture_id}": {
+      "get": {
+        "operationId": "get_capture_api_v1_organizations__org_id__projects__project_id__workload_captures__capture_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "capture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Capture Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Capture",
+        "tags": [
+          "workload"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/workload-comparison": {
+      "get": {
+        "operationId": "compare_captures_api_v1_organizations__org_id__projects__project_id__workload_comparison_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "base",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Base",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "head",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Head",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadComparisonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Captures",
+        "tags": [
+          "workload"
         ]
       }
     }

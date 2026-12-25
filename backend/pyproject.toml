@@ -77,6 +77,7 @@ ignore = ["PLR0913", "PLR0917", "PLR2004", "PLC0415", "S101", "RUF012"]
 "app/changes/{analyzer,behaviour,schema,types}.py" = ["PLR0911", "PLR0912"]
 "app/changes/service.py" = ["PLR0912", "PLR0915"]
 "app/contracts/evaluate.py" = ["PLR0911"]
+"app/workload/analysis.py" = ["PLR0912"]
 "app/compatibility/{engine,service}.py" = ["PLR0911", "PLR0912", "PLR0915"]
 "tests/**" = ["S105", "S106", "PLR0915"]
 "alembic/**" = ["E501", "S608"]
@@ -125,7 +126,7 @@ name = "Domain modules do not depend on the API composition layer"
 type = "forbidden"
 source_modules = [
     "app.auth", "app.organizations", "app.projects", "app.audit", "app.core", "app.vault",
-    "app.connections", "app.source", "app.changes", "app.compatibility", "app.contracts",
+    "app.connections", "app.source", "app.changes", "app.compatibility", "app.contracts", "app.workload",
 ]
 forbidden_modules = ["app.api", "app.main"]
 

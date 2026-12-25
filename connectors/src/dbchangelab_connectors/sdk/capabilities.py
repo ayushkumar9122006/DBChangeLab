@@ -129,9 +129,9 @@ CAPABILITY_CATALOG: dict[str, CapabilityDefinition] = {
             "Data contracts",
             "Run declarative data contracts as read-only queries.",
         ),
-        _d("workload.capture", "Workload capture", "Read workload statistics.", phase=9),
-        _d("plan.explain", "Query plans", "Native explain plans.", phase=9),
-        _d("index.analysis", "Index analysis", "Index usage and redundancy.", phase=9),
+        _d("workload.capture", "Workload capture", "Read workload statistics."),
+        _d("plan.explain", "Query plans", "Native explain plans."),
+        _d("index.analysis", "Index analysis", "Index usage and redundancy."),
         _d("experiment.isolation", "Isolated experiments", "Run experiments safely.", phase=10),
         _d("failure.injection", "Failure rehearsal", "Controlled failure scenarios.", phase=11),
         _d(

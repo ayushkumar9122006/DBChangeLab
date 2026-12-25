@@ -150,6 +150,7 @@ class Settings(BaseSettings):
     # Change impact analysis
     contract_run_timeout_s: int = Field(600, ge=5, description="Time limit of one run.")
     contract_run_rate_per_hour: int = Field(60, ge=1, description="Runs per organization.")
+    workload_rate_per_hour: int = Field(60, ge=1, description="Captures and plans per org.")
     change_analysis_rate_per_hour: int = Field(120, ge=1, description="Analyses per project.")
     source_max_files: int = Field(20_000, ge=100, description="Source files analysed per scan.")
     source_max_file_bytes: int = Field(1_000_000, ge=10_000)

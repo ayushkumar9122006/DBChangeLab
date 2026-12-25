@@ -15,6 +15,7 @@ from typing import Any
 
 from pydantic import Field
 
+from dbchangelab_connectors.relational import mysql_workload
 from dbchangelab_connectors.relational.base import SqlSession, to_result
 from dbchangelab_connectors.relational.mysql_discovery import (
     CANONICALIZATION,
@@ -57,6 +58,12 @@ from dbchangelab_connectors.sdk.types import (
     ServerInfo,
     parse_version,
 )
+from dbchangelab_connectors.sdk.workload import (
+    PlanReport,
+    WorkloadData,
+    check_explainable,
+    mysql_plan,
+)
 
 
 class MySQLSslMode(StrEnum):
@@ -94,6 +101,9 @@ class MySQLConfig(ConnectionConfig):
 
 _CAPS = CapabilityProfile.build(
     cap("contracts.execute", S),
+    cap("workload.capture", P, "Query statistics need performance_schema and SELECT on it."),
+    cap("plan.explain", S, "SELECT only; never ANALYZE."),
+    cap("index.analysis", S),
     cap(
         "change.parse",
         P,
@@ -282,6 +292,14 @@ class MySQLSession(SqlSession):
             row = cur.fetchone()
         version = str(row[0]) if row else ""
         return "mariadb" if "mariadb" in version.lower() else None
+
+    def collect_workload(self) -> WorkloadData:
+        return mysql_workload.collect(self)
+
+    def explain(self, sql: str) -> PlanReport:
+        statement = check_explainable(sql, "mysql")
+        result = self._run_read(f"EXPLAIN FORMAT=JSON {statement}", None, 1)
+        return mysql_plan(result.rows[0][0])
 
     def _run_read(self, sql: str, params: Any, max_rows: int) -> QueryResult:
         import pymysql

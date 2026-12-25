@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 8 (2026-12-24). Only what is listed as **done** exists and is tested.
+Last updated: Phase 9 (2026-12-25). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -12,8 +12,8 @@ Last updated: Phase 8 (2026-12-24). Only what is listed as **done** exists and i
 | 5 | Application–database dependency graph | Done (approved) |
 | 6 | Migration intelligence and change impact | Done (approved) |
 | 7 | Cross-version compatibility | Done (approved) |
-| 8 | Data contracts | **Done, awaiting review** |
-| 9 | Workload intelligence | Not started |
+| 8 | Data contracts | Done (approved) |
+| 9 | Workload intelligence | **Done, awaiting review** |
 | 10 | Experiments and benchmarks | Not started |
 | 11 | Failure rehearsal and recovery | Not started |
 | 12 | Deployment risk | Not started |
@@ -132,6 +132,17 @@ See [data-contracts.md](data-contracts.md).
 | Before-and-after comparison | ✅ | ✅ | ✅ |
 | Evidence report (Markdown) | ✅ | ✅ | ✅ |
 
+## Phase 9 capabilities
+
+See [workload-intelligence.md](workload-intelligence.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Workload capture and query fingerprints (PostgreSQL, MySQL; SQLite definitions only) | ✅ | ✅ | ✅ conformance with real statistics |
+| Explain plans without execution | ✅ | ✅ | ✅ conformance |
+| Regression comparison | ✅ | ✅ | ✅ unit; walkthrough (no induced regression on a real database) |
+| Index analysis and evidence-backed recommendations | ✅ | ✅ | ✅ unit; walkthrough on PostgreSQL |
+
 ## Not implemented yet (by design, later phases)
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs, MariaDB discovery,
@@ -141,7 +152,7 @@ KEK re-wrapping, MariaDB verification, Java/Kotlin/Go/C#/Ruby/PHP source analysi
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
 analysis of JavaScript migration builders and of
-MongoDB/Redis migrations, compatibility and data contracts for document and key-value databases, workloads, experiments, failure rehearsal,
+MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, experiments, failure rehearsal,
 risk, verification, Change Passports, AI assistant, email invitations,
 password reset, GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, cloud deployment guides.

@@ -5,3 +5,5 @@ INSERT INTO conformance.customers (id, email)
   SELECT n, CONCAT('user', n, '@example.test') FROM seq;
 CREATE USER 'dbcl_ro'@'%' IDENTIFIED BY 'ro-test-password';  -- gitleaks:allow
 GRANT SELECT ON conformance.* TO 'dbcl_ro'@'%';
+GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'dbcl_ro'@'%';
+GRANT SELECT ON performance_schema.table_io_waits_summary_by_index_usage TO 'dbcl_ro'@'%';

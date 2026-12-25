@@ -20,6 +20,7 @@ from typing import Any
 
 from pydantic import Field
 
+from dbchangelab_connectors.relational import sqlite_workload
 from dbchangelab_connectors.relational.base import SqlSession, to_result
 from dbchangelab_connectors.relational.sqlite_discovery import CANONICALIZATION, discover_sqlite
 from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult
@@ -46,6 +47,12 @@ from dbchangelab_connectors.sdk.types import (
     ServerInfo,
     parse_version,
 )
+from dbchangelab_connectors.sdk.workload import (
+    PlanReport,
+    WorkloadData,
+    check_explainable,
+    sqlite_plan,
+)
 
 
 class SQLiteConfig(ConnectionConfig):
@@ -65,6 +72,8 @@ class SQLiteConfig(ConnectionConfig):
 
 _CAPS = CapabilityProfile.build(
     cap("contracts.execute", S),
+    cap("plan.explain", S, "SELECT only."),
+    cap("index.analysis", P, "Redundant indexes only: SQLite records no usage."),
     cap(
         "change.parse",
         P,
@@ -213,6 +222,14 @@ class SQLiteSession(SqlSession):
             self._conn.set_authorizer(_authorizer)
         except sqlite3.Error as exc:
             raise _map_error(exc) from None
+
+    def collect_workload(self) -> WorkloadData:
+        return sqlite_workload.collect(self)
+
+    def explain(self, sql: str) -> PlanReport:
+        statement = check_explainable(sql, "sqlite")
+        result = self._run_read(f"EXPLAIN QUERY PLAN {statement}", None, 2000)
+        return sqlite_plan(result.rows)
 
     def _run_read(self, sql: str, params: Any, max_rows: int) -> QueryResult:
         deadline = time.monotonic() + self._timeout_s

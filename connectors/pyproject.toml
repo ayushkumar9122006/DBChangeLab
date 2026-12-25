@@ -64,6 +64,7 @@ ignore = ["PLR0913", "PLR0917", "PLR2004", "PLC0415", "S101", "RUF012", "PLR0911
 # Catalog readers are long, linear sequences of fixed queries. Only constant SQL fragments
 # and %s placeholders are interpolated; every value is passed as a bound parameter.
 "src/dbchangelab_connectors/**/*_discovery.py" = ["S608", "PLR0915"]
+"src/dbchangelab_connectors/relational/*_workload.py" = ["PLR0915", "SLF001"]
 # One linear function per rule evaluation.
 "src/dbchangelab_connectors/sdk/contracts.py" = ["PLR0915"]
 

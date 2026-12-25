@@ -39,6 +39,7 @@ cd backend && uv run pytest -q -m unit
 | `test_changes.py` | Change analysis end to end on the demo app: discovery, schema and application impact, inconclusive results, permissions, isolation |
 | `test_compatibility_engine.py` | Matrix, scenario and expand-and-contract rules |
 | `test_compatibility.py` | Reports end to end on the demo app: versions, permissions, isolation, deletion with scans |
+| `test_workload.py` | Recommendation and regression rules; capture, plan refusal, permissions and isolation on PostgreSQL |
 | `test_contracts.py` | Verdicts and comparison; contracts end to end on PostgreSQL through the worker: versions, evidence report, permissions, isolation |
 | `test_change_behaviour.py` | Lock, rewrite and refusal rules against real PostgreSQL, SQLite and (with `DBCL_TEST_MYSQL_URL`) MySQL |
 | `test_connections.py` | Connections: encrypted secrets, validation, real connection tests, RBAC, tenancy |
@@ -62,6 +63,7 @@ cd backend && uv run pytest -q -m unit
   reproducibility, diff detection of a real schema change and its revert, and progress and
   cancellation.
   `test_contracts.py` runs every data-contract rule type on each SQL engine.
+  `test_workload.py` reads real statistics and plans on each SQL engine.
   Each test records the capabilities it proves; the evidence drives the support matrix.
 
 ```bash

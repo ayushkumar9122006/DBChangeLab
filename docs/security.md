@@ -205,7 +205,18 @@ dependencies, and gitleaks secret scanning over the git history.
 - Contract tables have forced row-level security and same-organization insert triggers;
   versions and runs cannot be updated by the application role.
 
-## Known gaps (Phase 8)
+## Workload intelligence (Phase 9)
+
+- Statement text is normalised in the connector: literals, parameters and comments are removed
+  before it leaves. Object names are kept and can be sensitive.
+- Statistics are read with adapter-owned queries. `pg_read_all_stats` also lets the account see
+  other roles' activity; grant it deliberately.
+- Explain accepts one `SELECT`, never `ANALYZE`, in a read-only session. PostgreSQL may evaluate
+  immutable functions while planning. The statement and plan are not stored or logged.
+- Production connections need an administrator; captures and plans are rate limited and audited.
+- Captures have forced row-level security and a same-project insert trigger, and are not updated.
+
+## Known gaps (Phase 9)
 
 - No multi-factor authentication, password reset, email verification or account lockout beyond
   rate limiting.
