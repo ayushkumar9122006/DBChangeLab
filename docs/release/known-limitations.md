@@ -36,12 +36,15 @@ release.
 
 ## Source code
 
-- Python, JavaScript, TypeScript, Java, Go, SQL and Prisma. Not Kotlin, C#, Ruby or PHP.
+- Python, JavaScript, TypeScript, Java, Kotlin, Go, C#, Ruby, PHP, SQL and Prisma. Not Rust, Scala,
+  Swift, Elixir or others. Each language covers a fixed list of libraries:
+  [source analysis](../source-analysis.md).
 - Static analysis misses dynamically built queries. Findings are marked exact, inferred or
   uncertain; no finding does not prove that nothing uses a table.
 - GitHub only. The private repository flow has not run against a real GitHub App. Scans are
   started by hand.
-- JavaScript migration builders (such as Knex) are not analysed.
+- JavaScript migration builders (such as Knex) are not analysed. Entity Framework, Rails and
+  Laravel migrations show which tables they change, not their single operations.
 
 ## Evidence and predictions
 

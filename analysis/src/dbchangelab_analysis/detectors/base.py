@@ -41,6 +41,7 @@ class Export:
     package: str
     engine: str | None = None
     value: str | None = None
+    symbol: str = ""  # the full name of a Ruby model
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,12 @@ class FileContext:
     definitions: dict[str, Location] = field(default_factory=dict)
     classes: set[str] = field(default_factory=set)
     call_sites: list[CallSite] = field(default_factory=list)
+    # Languages whose files are not named after what they hold (Kotlin, C#, Ruby, PHP):
+    # the package or namespace of the file, the interfaces among its classes, and the direct
+    # supertypes of each class. See scanner.ClassIndex.
+    namespace: str = ""
+    interfaces: set[str] = field(default_factory=set)
+    supertypes: dict[str, list[str]] = field(default_factory=dict)
 
     # -- engine hints -------------------------------------------------------------------
     def engine_for(self, family: Family) -> str | None:

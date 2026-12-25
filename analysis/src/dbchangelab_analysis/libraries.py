@@ -134,6 +134,10 @@ MAVEN: dict[str, Library] = {
     "spring-boot-starter-webflux": Library("web_framework"),
     "jakarta.ws.rs-api": Library("web_framework"),
     "spring-kafka": Library("job_framework"),
+    "exposed-core": Library("orm", None, R),
+    "ktor-server-core": Library("web_framework"),
+    "mongodb-driver-kotlin-coroutine": Library("driver", "mongodb", D),
+    "mongodb-driver-kotlin-sync": Library("driver", "mongodb", D),
 }
 JAVA_IMPORTS: dict[str, str] = {
     "java.sql.": "java.sql", "javax.sql.": "java.sql",
@@ -145,6 +149,7 @@ JAVA_IMPORTS: dict[str, str] = {
     "org.hibernate.": "hibernate-core", "org.apache.ibatis.": "mybatis",
     "org.jdbi.": "jdbi3-core",
     "org.springframework.data.mongodb.": "spring-data-mongodb",
+    "com.mongodb.kotlin.client.": "mongodb-driver-kotlin-coroutine",
     "com.mongodb.reactivestreams.": "mongodb-driver-reactivestreams",
     "com.mongodb.": "mongodb-driver-sync",
     "redis.clients.jedis.": "jedis", "io.lettuce.": "lettuce-core",
@@ -152,6 +157,8 @@ JAVA_IMPORTS: dict[str, str] = {
     "org.springframework.web.": "spring-web",
     "jakarta.ws.rs.": "jakarta.ws.rs-api", "javax.ws.rs.": "jakarta.ws.rs-api",
     "org.springframework.kafka.": "spring-kafka",
+    "org.jetbrains.exposed.": "exposed-core", "io.ktor.server.": "ktor-server-core",
+    "io.ktor.routing.": "ktor-server-core",
 }  # fmt: skip
 
 # Go modules, without a major version suffix.
@@ -186,3 +193,77 @@ def go_module(path: str) -> str | None:
         if path == module or path.startswith(module + "/"):
             return module
     return None
+
+
+# NuGet packages, and the namespaces that show one is used.
+NUGET: dict[str, Library] = {
+    "System.Data": Library("driver"),  # standard library; says nothing about the engine
+    "Npgsql": Library("driver", "postgresql", R),
+    "Npgsql.EntityFrameworkCore.PostgreSQL": Library("driver", "postgresql", R),
+    "Microsoft.Data.SqlClient": Library("driver", "mssql", R),
+    "System.Data.SqlClient": Library("driver", "mssql", R),
+    "Microsoft.EntityFrameworkCore.SqlServer": Library("driver", "mssql", R),
+    "MySqlConnector": Library("driver", "mysql", R),
+    "MySql.Data": Library("driver", "mysql", R),
+    "Pomelo.EntityFrameworkCore.MySql": Library("driver", "mysql", R),
+    "Microsoft.Data.Sqlite": Library("driver", "sqlite", R),
+    "Microsoft.EntityFrameworkCore.Sqlite": Library("driver", "sqlite", R),
+    "Dapper": Library("driver", None, R),
+    "Microsoft.EntityFrameworkCore": Library("orm", None, R),
+    "MongoDB.Driver": Library("driver", "mongodb", D),
+    "StackExchange.Redis": Library("driver", "redis", K),
+    "Hangfire": Library("job_framework"),
+    "Hangfire.Core": Library("job_framework"),
+    "Quartz": Library("job_framework"),
+    "MassTransit": Library("job_framework"),
+    "Microsoft.AspNetCore": Library("web_framework"),
+}
+
+RUBYGEMS: dict[str, Library] = {
+    "pg": Library("driver", "postgresql", R),
+    "mysql2": Library("driver", "mysql", R),
+    "trilogy": Library("driver", "mysql", R),
+    "sqlite3": Library("driver", "sqlite", R),
+    "activerecord": Library("orm", None, R),
+    "sequel": Library("orm", None, R),
+    "mongoid": Library("orm", "mongodb", D),
+    "mongo": Library("driver", "mongodb", D),
+    "redis": Library("driver", "redis", K),
+    "rails": Library("web_framework", None, R),
+    "sinatra": Library("web_framework"),
+    "sidekiq": Library("job_framework", "redis", K),
+    "resque": Library("job_framework", "redis", K),
+}
+
+# Composer packages, and the namespaces that show one is used.
+PACKAGIST: dict[str, Library] = {
+    "ext-pdo": Library("driver"),  # says nothing about the engine
+    "ext-pdo_pgsql": Library("driver", "postgresql", R),
+    "ext-pdo_mysql": Library("driver", "mysql", R),
+    "ext-pdo_sqlite": Library("driver", "sqlite", R),
+    "ext-mysqli": Library("driver", "mysql", R),
+    "ext-pgsql": Library("driver", "postgresql", R),
+    "ext-redis": Library("driver", "redis", K),
+    "predis/predis": Library("driver", "redis", K),
+    "mongodb/mongodb": Library("driver", "mongodb", D),
+    "mongodb/laravel-mongodb": Library("orm", "mongodb", D),
+    "doctrine/dbal": Library("driver", None, R),
+    "doctrine/orm": Library("orm", None, R),
+    "doctrine/doctrine-bundle": Library("orm", None, R),
+    "doctrine/migrations": Library("migration_tool", None, R),
+    "robmorgan/phinx": Library("migration_tool", None, R),
+    "laravel/framework": Library("web_framework", None, R),
+    "illuminate/database": Library("orm", None, R),
+    "symfony/framework-bundle": Library("web_framework"),
+    "symfony/messenger": Library("job_framework"),
+    "slim/slim": Library("web_framework"),
+}
+PHP_NAMESPACES: dict[str, str] = {
+    "Illuminate\\Database\\": "illuminate/database", "Illuminate\\": "laravel/framework",
+    "Doctrine\\DBAL\\": "doctrine/dbal", "Doctrine\\ORM\\": "doctrine/orm",
+    "Doctrine\\Migrations\\": "doctrine/migrations", "Phinx\\": "robmorgan/phinx",
+    "MongoDB\\Laravel\\": "mongodb/laravel-mongodb", "MongoDB\\": "mongodb/mongodb",
+    "Predis\\": "predis/predis", "Slim\\": "slim/slim",
+    "Symfony\\Component\\Messenger\\": "symfony/messenger",
+    "Symfony\\": "symfony/framework-bundle",
+}  # fmt: skip

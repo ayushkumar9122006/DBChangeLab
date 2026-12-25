@@ -20,8 +20,10 @@ from dbchangelab_analysis.detectors.common import (
     key_fact,
     model_definition,
     model_fact,
+    plural,
+    snake,
 )
-from dbchangelab_analysis.detectors.java import REDIS_OPERATIONS, snake
+from dbchangelab_analysis.detectors.java import REDIS_OPERATIONS
 from dbchangelab_analysis.libraries import GO, go_module
 from dbchangelab_analysis.model import (
     Certainty,
@@ -65,23 +67,9 @@ ROUTERS = {
 GROUPS = {"Group", "Route", "PathPrefix"}
 _VERB = re.compile(r"%[-+# 0]*\d*(?:\.\d+)?[a-zA-Z]")
 _REDIS_MODULES = {"github.com/redis/go-redis", "github.com/go-redis/redis"}
-_IRREGULAR = {"person": "people", "child": "children", "man": "men", "woman": "women"}
 
 # (package alias or "", type name)
 GoType = tuple[str, str]
-
-
-def plural(name: str) -> str:
-    head, _, last = name.rpartition("_")
-    if last in _IRREGULAR:
-        last = _IRREGULAR[last]
-    elif last.endswith("y") and last[-2:-1] not in "aeiou":
-        last = last[:-1] + "ies"
-    elif last.endswith(("s", "x", "z", "ch", "sh")):
-        last += "es"
-    else:
-        last += "s"
-    return f"{head}_{last}" if head else last
 
 
 def _type(node: Node | None) -> GoType:

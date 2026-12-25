@@ -39,7 +39,9 @@ LANGUAGES = {
     ".ts": "typescript", ".mts": "typescript", ".cts": "typescript", ".tsx": "tsx",
     ".sql": "sql", ".prisma": "prisma",
     ".java": "java", ".kt": "kotlin", ".kts": "kotlin", ".go": "go", ".rb": "ruby",
-    ".php": "php", ".cs": "csharp", ".rs": "rust", ".scala": "scala", ".swift": "swift",
+    ".php": "php", ".cs": "csharp",
+    ".csproj": "dotnet-manifest", ".rake": "ruby", ".rs": "rust",
+    ".scala": "scala", ".swift": "swift",
     ".c": "c", ".h": "c", ".cpp": "cpp", ".hpp": "cpp", ".ex": "elixir", ".exs": "elixir",
 }  # fmt: skip
 MANIFESTS = {
@@ -51,11 +53,16 @@ MANIFESTS = {
     "build.gradle": "java-manifest",
     "build.gradle.kts": "java-manifest",
     "go.mod": "go-manifest",
+    "Gemfile": "ruby-manifest",
+    "composer.json": "php-manifest",
+    "packages.config": "dotnet-manifest",
+    "Directory.Packages.props": "dotnet-manifest",
 }
 # Languages with an analyser in this release; others are counted only.
 ANALYZED_LANGUAGES = frozenset(
     {"python", "javascript", "typescript", "tsx", "sql", "prisma", "npm-manifest",
-     "python-manifest", "python-requirements", "java", "java-manifest", "go", "go-manifest"}
+     "python-manifest", "python-requirements", "java", "java-manifest", "go", "go-manifest",
+     "kotlin", "csharp", "ruby", "php", "ruby-manifest", "php-manifest", "dotnet-manifest"}
 )  # fmt: skip
 
 

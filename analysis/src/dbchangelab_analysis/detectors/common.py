@@ -1,6 +1,8 @@
-"""What the Java and Go detectors share."""
+"""What the Java, Kotlin, C#, Ruby, PHP and Go detectors share."""
 
 from __future__ import annotations
+
+import re
 
 from tree_sitter import Node
 
@@ -15,6 +17,32 @@ from dbchangelab_analysis.model import (
     TargetKind,
 )
 from dbchangelab_analysis.parsing import StringValue
+
+_IRREGULAR = {"person": "people", "child": "children", "man": "men", "woman": "women"}
+_UNCOUNTABLE = {
+    "equipment", "information", "money", "species", "series", "news", "metadata", "sheep", "fish",
+}  # fmt: skip
+
+
+def snake(name: str) -> str:
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_", name).lower()
+
+
+def plural(name: str) -> str:
+    """The last word of a snake_case name in the plural, by the rules frameworks share."""
+    head, _, last = name.rpartition("_")
+    if last in _UNCOUNTABLE:
+        return name
+    if last in _IRREGULAR:
+        last = _IRREGULAR[last]
+    elif last.endswith("y") and last[-2:-1] not in "aeiou":
+        last = last[:-1] + "ies"
+    elif last.endswith(("s", "x", "z", "ch", "sh")):
+        last += "es"
+    else:
+        last += "s"
+    return f"{head}_{last}" if head else last
+
 
 R, W, D, DDL = Operation.READ, Operation.WRITE, Operation.DELETE, Operation.DDL
 

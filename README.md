@@ -13,7 +13,7 @@ analytical, graph and time-series), without forcing them into a single relationa
 > SQLite, DuckDB, ClickHouse, TimescaleDB, MongoDB, CouchDB, Redis, Valkey, Elasticsearch,
 > OpenSearch, Neo4j, Cassandra, ScyllaDB, Trino, ArangoDB, InfluxDB, Firebird) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
-> JavaScript, TypeScript, Java and Go code from GitHub can be analysed for database usage, and the
+> JavaScript, TypeScript, Java, Kotlin, Go, C#, Ruby and PHP code from GitHub can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.
 > Migrations can be analysed statically for their impact and for compatibility across
 > application versions, data contracts can be run against the SQL engines, and workload statistics, plans and

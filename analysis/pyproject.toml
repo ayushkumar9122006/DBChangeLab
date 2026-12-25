@@ -14,6 +14,10 @@ dependencies = [
     "tree-sitter-typescript>=0.23",
     "tree-sitter-java>=0.23",
     "tree-sitter-go>=0.25",
+    "tree-sitter-kotlin>=1.1",
+    "tree-sitter-c-sharp>=0.23",
+    "tree-sitter-ruby>=0.23",
+    "tree-sitter-php>=0.24",
 ]
 
 [dependency-groups]
@@ -47,7 +51,7 @@ ignore = ["PLR0913", "PLR0917", "PLR2004", "PLC0415", "S101", "RUF012", "PLR0911
 "tests/**" = ["S105", "S106", "S108", "S608", "PLR0915", "SLF001", "E501"]
 # Detectors are table-driven pattern matchers: long literal tables and argument lists read
 # better unwrapped.
-"src/dbchangelab_analysis/detectors/*.py" = ["E501", "PLR0915"]
+"src/dbchangelab_analysis/detectors/*.py" = ["E501", "PLR0915", "SIM102"]
 "src/dbchangelab_analysis/scanner.py" = ["E501", "PLR0915"]
 # Grammar readers: one branch per statement form.
 "src/dbchangelab_analysis/migrations/{sql,python}.py" = ["E501", "PLR0915", "SIM102"]

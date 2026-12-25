@@ -45,3 +45,14 @@ def summary(result: ScanResult) -> set[tuple[str, str, str, str]]:
 
 def component_names(result: ScanResult, kind: str) -> set[str]:
     return {c.name for c in result.components if c.kind.value == kind}
+
+
+def calls(result: ScanResult) -> set[tuple[str | None, str | None]]:
+    """(caller, callee): the symbol, or the component's name where there is no symbol."""
+    names = {c.id: c.name for c in result.components}
+    return {
+        (c.caller.symbol or names.get(c.caller.component_id or ""),
+         names[c.callee.component_id] if c.kind.value == "enqueues" and c.callee.component_id
+         else c.callee.symbol)
+        for c in result.calls
+    }  # fmt: skip

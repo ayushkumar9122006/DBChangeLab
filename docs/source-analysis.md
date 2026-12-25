@@ -82,6 +82,27 @@ Variables are recognised by their declared type, so a call from a controller to 
 repository is followed into its file. A call through an interface stops at the interface. In Go,
 packages of the same module are followed.
 
+### Kotlin, C#, Ruby and PHP (analyser 0.8.0)
+
+| Area | Kotlin | C# | Ruby | PHP |
+|---|---|---|---|---|
+| Raw SQL | as Java; string templates | ADO.NET commands, Dapper, EF Core `FromSql…`/`ExecuteSql…` | Active Record connections, `find_by_sql`, pg, mysql2, sqlite3; heredocs | PDO, mysqli, pg functions, `DB::select` and similar, DBAL, `$wpdb` |
+| ORM | JPA, Spring Data; Exposed tables and entities | EF Core `DbSet`, `[Table]`, `[Column]`, `ToTable()`, `IEntityTypeConfiguration`, LINQ on a set | Active Record models, chains and instances, single-table inheritance; Sequel | Eloquent, Laravel query builder; Doctrine entities (attributes and annotations), repositories, `EntityManager`, DQL |
+| MongoDB | as Java | `GetCollection<T>()` collections | Mongoid; mongo driver | mongodb library; `mongodb/laravel-mongodb` models |
+| Redis | as Java | StackExchange.Redis | redis-rb | phpredis, Predis, Laravel facade |
+| HTTP endpoints | Spring, JAX-RS, Ktor `routing` | controllers (`[Route]`, `[HttpGet]`), minimal APIs with `MapGroup` | Rails `routes.rb` and `config/routes/*`, linked to controller actions; Sinatra | Laravel `Route` (groups, resources), Symfony `#[Route]`, Slim |
+| Background jobs | as Java | `BackgroundService`, Quartz, MassTransit, Hangfire recurring jobs | Sidekiq, Active Job | Laravel queued jobs, Symfony message handlers |
+| Migrations | SQL files | EF Core: tables changed | Rails: tables and columns changed | Laravel: tables and columns changed; Doctrine `addSql` |
+| Manifests | Gradle, Maven | `.csproj`, `packages.config`, `Directory.Packages.props` | `Gemfile` | `composer.json` |
+
+Files in these languages are not named after what they hold, so a class is found by its full name
+in all scanned files. If two classes fit, neither is used. A call through an interface is followed
+when exactly one scanned class implements it (Kotlin, C#, PHP).
+
+Ruby has no declared types. A constant counts as a model only if a scanned class of that name is
+one, and a variable is followed only from an assignment such as `order = Order.find(id)`.
+`order.lines.destroy_all` is not reported as deleting orders.
+
 SQL is parsed with sqlglot, in the dialect of the driver's engine when it is known and in
 sqlglot's generic dialect otherwise, with a
 regular-expression fallback for statements sqlglot cannot parse (`ALTER TABLE`, policies,
@@ -100,14 +121,22 @@ dependencies only): Koa, Beanie.
 - **Router prefixes.** Prefixes added when routers are mounted elsewhere
   (`app.include_router(router, prefix=...)`, `app.use("/api", router)`) are not applied; the
   route is reported with the path written at its definition.
-- **No other languages.** Kotlin, C#, Ruby, PHP, Rust and others are counted per language in
+- **No other languages.** Rust, Scala, Swift, Elixir and others are counted per language in
   each scan and listed in its limitations, but not analysed.
 - **Java and Go gaps.** jOOQ, ent, MyBatis XML mappers, Liquibase and migrations written in Java
   or Go are not analysed. Spring property placeholders in names are kept as written.
   Cassandra and Neo4j drivers are not detected in any language.
+- **Kotlin, C#, Ruby and PHP gaps.** Associations (`order.lines`) are not followed to their table.
+  Migrations show which tables they change, not ordered operations, so they cannot be opened in
+  migration analysis. Stored procedures called by name, metaprogramming, NHibernate, Ktorm, jOOQ,
+  CakePHP, CodeIgniter and Drupal data layers are not detected. A Laravel route file's own prefix
+  (`/api`) is not added. WordPress tables are reported with the default prefix `wp_`, as inferred.
+  Java code calling Kotlin classes is not linked; Kotlin calling Java is.
+- **Kotlin syntax.** The Kotlin grammar cannot read some newer syntax. Such files are marked
+  `parse_errors` and only partly analysed.
 - **Wrappers and generated code.** Data access through internal helper libraries, code
-  generators (for example, sqlc output) or minified bundles is not detected. Minified files are
-  skipped.
+  generators (for example, sqlc output) or minified bundles is not detected. Minified files and
+  C# designer and model snapshot files are skipped.
 - **Conventions can differ from reality.** Default table names come from framework
   conventions. Compare them with a schema snapshot before relying on them.
 - **No production signal.** Facts describe what code *can* access, not what runs, how often

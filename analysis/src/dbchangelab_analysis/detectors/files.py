@@ -11,7 +11,16 @@ from pathlib import PurePosixPath
 
 from dbchangelab_analysis import sql as sqlmod
 from dbchangelab_analysis.detectors.base import Export, FileContext
-from dbchangelab_analysis.libraries import GO, MAVEN, NPM, PYPI, go_module
+from dbchangelab_analysis.libraries import (
+    GO,
+    MAVEN,
+    NPM,
+    NUGET,
+    PACKAGIST,
+    PYPI,
+    RUBYGEMS,
+    go_module,
+)
 from dbchangelab_analysis.migrations.sql import parse_sql_script
 from dbchangelab_analysis.model import (
     Certainty,
@@ -286,6 +295,11 @@ def _pep508(ctx: FileContext, requirement: str) -> None:
         _dependency(ctx, "pypi", match.group(1), match.group(3) or None)
 
 
+KNOWN = {
+    "maven": MAVEN, "go": GO, "nuget": NUGET, "rubygems": RUBYGEMS, "packagist": PACKAGIST,
+}  # fmt: skip
+_NUGET_REFERENCE = re.compile(r"<(?:PackageReference|PackageVersion|package)\s[^>]*>", re.I)
+_GEM = re.compile(r"""^\s*gem\s*\(?\s*["']([\w.-]+)["'](?:\s*,\s*["']([^"']+)["'])?""", re.M)
 _POM_DEPENDENCY = re.compile(r"<dependency>(.*?)</dependency>", re.S)
 _GRADLE_DEPENDENCY = re.compile(r"""["'][\w.-]+:([\w.-]+)(?::([\w.+-]+))?["']""")
 _GO_REQUIRE = re.compile(r"^\s*(?:require\s+)?([\w.-]+\.[\w-]+/\S+)\s+(v\S+)", re.M)
@@ -293,7 +307,7 @@ _GO_MODULE = re.compile(r"^module\s+(\S+)", re.M)
 
 
 def _known(ctx: FileContext, ecosystem: str, name: str, version: str | None, offset: int) -> None:
-    lib = (MAVEN if ecosystem == "maven" else GO).get(name)
+    lib = KNOWN[ecosystem].get(name)
     if lib is None:
         return
     span = Span.of(ctx.source, offset, offset + 1)
@@ -306,8 +320,8 @@ def _known(ctx: FileContext, ecosystem: str, name: str, version: str | None, off
     )  # fmt: skip
 
 
-def _jvm_or_go_manifest(ctx: FileContext, name: str, text: str) -> None:
-    """Read as text: neither XML entities nor Gradle code is evaluated."""
+def _text_manifest(ctx: FileContext, name: str, text: str) -> None:
+    """Read as text: neither XML entities nor Gradle or Ruby code is evaluated."""
 
     def offset(position: int) -> int:
         return len(text[:position].encode())
@@ -317,6 +331,16 @@ def _jvm_or_go_manifest(ctx: FileContext, name: str, text: str) -> None:
             ctx.exports["module"] = Export("go_module", "", None, module[1])
         for found in _GO_REQUIRE.finditer(text):
             _known(ctx, "go", go_module(found[1]) or "", found[2], offset(found.start(1)))
+    elif name == "Gemfile":
+        for found in _GEM.finditer(text):
+            _known(ctx, "rubygems", found[1], found[2], offset(found.start(1)))
+    elif ctx.language == "dotnet-manifest":
+        for found in _NUGET_REFERENCE.finditer(text):
+            package = re.search(r"""\b(?:Include|id)\s*=\s*["']([^"']+)""", found[0], re.I)
+            version = re.search(r"""\bVersion\s*=\s*["']([^"']+)""", found[0], re.I)
+            if package:
+                stated = version[1] if version else None
+                _known(ctx, "nuget", package[1], stated, offset(found.start()))
     elif name == "pom.xml":
         for block in _POM_DEPENDENCY.finditer(text):
             artifact = re.search(r"<artifactId>\s*([^<\s]+)", block[1])
@@ -332,11 +356,18 @@ def _jvm_or_go_manifest(ctx: FileContext, name: str, text: str) -> None:
 def detect_manifest(ctx: FileContext) -> None:
     name = PurePosixPath(ctx.path).name
     text = ctx.source.decode("utf-8", errors="replace")
-    if ctx.language in ("java-manifest", "go-manifest"):
-        _jvm_or_go_manifest(ctx, name, text)
+    if ctx.language in ("java-manifest", "go-manifest", "ruby-manifest", "dotnet-manifest"):
+        _text_manifest(ctx, name, text)
         return
     try:
-        if name == "package.json":
+        if name == "composer.json":
+            data = json.loads(text)
+            for section in ("require", "require-dev"):
+                deps = data.get(section) if isinstance(data, dict) else None
+                for dep, version in deps.items() if isinstance(deps, dict) else ():
+                    at = len(text[: max(text.find(f'"{dep}"'), 0)].encode())
+                    _known(ctx, "packagist", dep, version if isinstance(version, str) else None, at)
+        elif name == "package.json":
             data = json.loads(text)
             for section in (
                 "dependencies",

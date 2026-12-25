@@ -30,6 +30,7 @@ _SQL_START = re.compile(
     r"(select|insert|update|delete|with|create|alter|drop|truncate|merge|replace|upsert)\b",
     re.IGNORECASE | re.DOTALL,
 )
+_BRACKETS = re.compile(r"\b(?:from|join|into|update|table)\s+\[\w", re.IGNORECASE)
 _BARE_TRUNCATE = re.compile(r'^\s*truncate\s+[\w."`]+(\s*,\s*[\w."`]+)*\s*;?\s*$', re.IGNORECASE)
 _BARE_SELECT = re.compile(r"^\s*select\s+[^\s]+\s*;?\s*$", re.IGNORECASE)
 _SQL_BODY = re.compile(r"\b(from|into|table|set|values|join|index|view)\b", re.IGNORECASE)
@@ -207,6 +208,8 @@ def analyze(query: str, engine: str | None = None) -> SqlAnalysis:
     dialects: list[str | None] = [DIALECTS[engine]] if engine in DIALECTS else []
     if "`" in query:  # only MySQL quotes names this way
         dialects.append("mysql")
+    if _BRACKETS.search(query):  # only SQL Server and SQLite quote names this way
+        dialects.append("tsql")
     dialects.append(None)  # generic fallback
     # "UPDATE t SET " + strings.Join(assignments, ", "): keep the statement parseable.
     last_error = None

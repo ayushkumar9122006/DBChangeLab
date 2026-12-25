@@ -21,6 +21,7 @@ from dbchangelab_analysis.detectors.common import (
     key_fact,
     model_definition,
     model_fact,
+    snake,
 )
 from dbchangelab_analysis.libraries import JAVA_IMPORTS, MAVEN
 from dbchangelab_analysis.model import (
@@ -114,10 +115,6 @@ JDBC_ENGINES = {
 Type = tuple[str, list[str]]
 
 
-def snake(name: str) -> str:
-    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_", name).lower()
-
-
 def _type(node: Node | None) -> Type:
     """('List', ['Order']) for List<Order>; the last segment of a qualified name."""
     if node is None:
@@ -158,6 +155,17 @@ class _Scope:
 
 
 class JavaDetector:
+    """Also the base of the Kotlin detector, which overrides how the syntax tree is read."""
+
+    detector = DETECTOR
+    classes = CLASSES
+    call_type = "method_invocation"
+    field_types: tuple[str, ...] = ("field_declaration", "constant_declaration")
+    method_types: tuple[str, ...] = ("method_declaration", "constructor_declaration")
+    variable_types: tuple[str, ...] = (
+        "formal_parameter", "local_variable_declaration", "resource", "enhanced_for_statement",
+    )  # fmt: skip
+
     def __init__(self, ctx: FileContext, root: Node) -> None:
         self.ctx = ctx
         self.root = root
@@ -167,24 +175,64 @@ class JavaDetector:
         self._imports()
         self.ctx.seed_packages()
         for node in walk(self.root):
-            if node.type in CLASSES and (names := self._enclosing(node)) is not None:
+            if node.type in self.classes and (names := self._enclosing(node)) is not None:
                 self._class(node, ".".join(names))
+
+    # -- how this language's tree is read ---------------------------------------------------
+    def type_of(self, node: Node | None) -> Type:
+        return _type(node)
+
+    def args(self, call: Node) -> list[Node]:
+        return _args(call)
+
+    def name(self, call: Node) -> str:
+        return text(call.child_by_field_name("name"))
+
+    def receiver(self, call: Node) -> Node | None:
+        return call.child_by_field_name("object")
+
+    def members(self, node: Node) -> list[Node]:
+        body = node.child_by_field_name("body")
+        return list(body.named_children) if body else []
+
+    def parameters(self, node: Node) -> list[Node]:
+        """What a class declares in its header: the components of a record."""
+        header = node.child_by_field_name("parameters")
+        return list(header.named_children) if header else []
+
+    def parents(self, node: Node) -> list[Type]:
+        return [
+            _type(parent)
+            for child in node.named_children
+            if child.type == "extends_interfaces"
+            for parent in child.named_children[0].named_children
+        ]
+
+    def field_name(self, node: Node, member: Node) -> str | None:
+        """The name of a persistent field, or None for anything else."""
+        if member.type != "field_declaration":
+            return None
+        if any(text(c) == "static" for c in member.named_children[0].children):
+            return None
+        declarator = member.child_by_field_name("declarator")
+        return text(declarator.child_by_field_name("name")) if declarator else None
 
     def _enclosing(self, node: Node) -> list[str] | None:
         """Names of the class and the classes around it; None for a class inside a method."""
         names: list[str] = []
         current: Node | None = node
         while current is not None:
-            if current.type in CLASSES:
+            if current.type in self.classes:
                 names.insert(0, text(current.child_by_field_name("name")))
-            elif current.type in ("method_declaration", "constructor_declaration"):
+            elif current.type in self.method_types:
                 return None
             current = current.parent
         return names
 
     def _imports(self) -> None:
-        seen: set[str] = set()
         for node in self.root.named_children:
+            if node.type == "package_declaration" and node.named_children:
+                self.ctx.namespace = text(node.named_children[-1])
             if node.type != "import_declaration" or not node.named_children:
                 continue
             name = text(node.named_children[0])
@@ -194,19 +242,21 @@ class JavaDetector:
             if not static and not wildcard:
                 simple = name.rsplit(".", 1)[-1]
                 self.ctx.local_imports[simple] = (name, simple)
-            artifact = next((a for p, a in JAVA_IMPORTS.items() if name.startswith(p)), None)
-            if artifact is None or artifact in seen:
-                continue
-            seen.add(artifact)
-            lib = MAVEN[artifact]
-            self.ctx.imports[artifact] = (artifact, lib)
-            self.ctx.packages.add(artifact)
-            self.ctx.dependencies.append(
-                Dependency(
-                    name=artifact, ecosystem="maven", category=lib.category, engine=lib.engine,
-                    family=lib.family, source="import", location=self.ctx.location(node, None),
-                )
-            )  # fmt: skip
+            self._library(node, name)
+
+    def _library(self, node: Node, name: str) -> None:
+        artifact = next((a for p, a in JAVA_IMPORTS.items() if name.startswith(p)), None)
+        if artifact is None or artifact in self.ctx.imports:
+            return
+        lib = MAVEN[artifact]
+        self.ctx.imports[artifact] = (artifact, lib)
+        self.ctx.packages.add(artifact)
+        self.ctx.dependencies.append(
+            Dependency(
+                name=artifact, ecosystem="maven", category=lib.category, engine=lib.engine,
+                family=lib.family, source="import", location=self.ctx.location(node, None),
+            )
+        )  # fmt: skip
 
     def _imports_from(self, prefix: str) -> bool:
         return any(name.startswith(prefix) for name in self.imported)
@@ -236,10 +286,10 @@ class JavaDetector:
         if kind == "identifier":
             return scope.string(text(node))
         if kind == "method_invocation":
-            name = text(node.child_by_field_name("name"))
-            source = node.child_by_field_name("object")
+            name = self.name(node)
+            source = self.receiver(node)
             if name == "format" and text(source) == "String":
-                source = next(iter(_args(node)), None)
+                source = next(iter(self.args(node)), None)
             elif name != "formatted":
                 return None
             base = self.string(source, scope)
@@ -259,7 +309,7 @@ class JavaDetector:
             if child.type not in ("annotation", "marker_annotation"):
                 continue
             values: dict[str, Node] = {}
-            for arg in _args(child):
+            for arg in self.args(child):
                 key, value = arg.child_by_field_name("key"), arg.child_by_field_name("value")
                 if arg.type == "element_value_pair" and key is not None and value is not None:
                     values[text(key)] = value
@@ -280,7 +330,7 @@ class JavaDetector:
     def _declare(self, node: Node, scope: _Scope) -> None:
         """A field, parameter, local variable, resource or loop variable."""
         type_node = node.child_by_field_name("type")
-        declared = _type(type_node)
+        declared = self.type_of(type_node)
         pairs = [
             (d.child_by_field_name("name"), d.child_by_field_name("value"))
             for d in node.children_by_field_name("declarator")
@@ -292,7 +342,7 @@ class JavaDetector:
             kind = declared
             if declared[0] == "var" and value is not None:
                 creation = value.type == "object_creation_expression"
-                kind = _type(value.child_by_field_name("type")) if creation else ("", [])
+                kind = self.type_of(value.child_by_field_name("type")) if creation else ("", [])
             scope.types[name] = kind
             self._same_package(kind[0])
             string = self.string(value, scope)
@@ -311,17 +361,16 @@ class JavaDetector:
         """The collection behind an expression: a variable or a getCollection() call."""
         if node is None:
             return None
-        if node.type == "method_invocation":
-            name = text(node.child_by_field_name("name"))
-            if name == "getCollection" and (args := _args(node)):
+        if node.type == self.call_type:
+            name = self.name(node)
+            if name == "getCollection" and (args := self.args(node)):
                 return self.string(args[0], scope) or StringValue(DYNAMIC, True)
             if name in ("withDocumentClass", "withCodecRegistry", "withReadPreference"):
-                return self._collection(node.child_by_field_name("object"), scope)
+                return self._collection(self.receiver(node), scope)
             return None
         return scope.collection(self._leaf(node))
 
-    @staticmethod
-    def _leaf(node: Node | None) -> str:
+    def _leaf(self, node: Node | None) -> str:
         if node is None:
             return ""
         if node.type == "field_access":
@@ -330,25 +379,24 @@ class JavaDetector:
         return text(node) if node.type == "identifier" else ""
 
     def _class(self, node: Node, symbol: str) -> None:
-        body = node.child_by_field_name("body")
-        members = list(body.named_children) if body else []
+        members = self.members(node)
         scope = _Scope()
         self.ctx.classes.add(symbol)
         for member in members:
-            if member.type in ("field_declaration", "constant_declaration"):
+            if member.type in self.field_types:
                 self._declare(member, scope)
-        if (components := node.child_by_field_name("parameters")) is not None:
-            for parameter in components.named_children:  # a record
-                self._declare(parameter, scope)
+        parameters = self.parameters(node)
+        for parameter in parameters:
+            self._declare(parameter, scope)
         notes = self.annotations(node, scope)
-        self._model(node, symbol, members, notes, scope)
+        self._model(node, symbol, [*parameters, *members], notes, scope)
         entity = self._repository(node, symbol)
         prefix = self._annotation_text(notes.get("RequestMapping", {}), scope, "value", "path")
         prefix = prefix or self._annotation_text(notes.get("Path", {}), scope, "value")
         for member in members:
-            if member.type in ("field_declaration", "constant_declaration"):
+            if member.type in self.field_types:
                 self._calls(member, symbol, None, scope)
-            elif member.type in ("method_declaration", "constructor_declaration"):
+            elif member.type in self.method_types:
                 self._method(member, symbol, scope, prefix, entity)
 
     def _model(
@@ -361,7 +409,7 @@ class JavaDetector:
             name = self._annotation_text(document, scope, "collection", "value")
             default = symbol[:1].lower() + symbol[1:]
             model_definition(
-                self.ctx, DETECTOR, node, "spring-data-mongodb", symbol,
+                self.ctx, self.detector, node, "spring-data-mongodb", symbol,
                 Target(kind=TargetKind.COLLECTION, name=name.value if name else default,
                        family=Family.DOCUMENT, engine="mongodb"),
                 Certainty.EXACT if name else Certainty.INFERRED,
@@ -375,22 +423,18 @@ class JavaDetector:
         schema = self._annotation_text(table, scope, "schema")
         fields = []
         for member in members:
-            if member.type != "field_declaration":
-                continue
-            marks = self.annotations(member, scope)
-            static = any(text(c) == "static" for c in member.named_children[0].children)
-            if static or TO_MANY & marks.keys():
+            own = self.field_name(node, member)
+            marks = self.annotations(member, scope) if own else {}
+            if own is None or TO_MANY & marks.keys():
                 continue
             column = self._annotation_text(
                 marks.get("JoinColumn") or marks.get("Column") or {}, scope, "name", "value"
             )
             suffix = "_id" if {"ManyToOne", "OneToOne"} & marks.keys() else ""
-            declarator = member.child_by_field_name("declarator")
-            own = text(declarator.child_by_field_name("name")) if declarator else ""
             fields.append(column.value if column else snake(own) + suffix)
         table_name = name.value if name else snake(symbol.rsplit(".", 1)[-1])
         model_definition(
-            self.ctx, DETECTOR, node, "jpa", symbol.rsplit(".", 1)[-1],
+            self.ctx, self.detector, node, "jpa", symbol.rsplit(".", 1)[-1],
             Target(kind=TargetKind.TABLE, name=f"{schema.value}.{table_name}" if schema else table_name,
                    family=Family.RELATIONAL, fields=fields),
             Certainty.EXACT if name else Certainty.INFERRED,
@@ -399,28 +443,24 @@ class JavaDetector:
 
     def _repository(self, node: Node, symbol: str) -> tuple[str, str] | None:
         """(framework, entity) when the interface is a Spring Data repository."""
-        for child in node.named_children:
-            if child.type != "extends_interfaces":
+        for name, args in self.parents(node):
+            if not args:
                 continue
-            for parent in child.named_children[0].named_children:
-                name, args = _type(parent)
-                if not args:
-                    continue
-                if name in MONGO_REPOSITORIES:
-                    framework = "spring-data-mongodb"
-                elif name in RELATIONAL_REPOSITORIES:
-                    framework = "jpa"
-                else:
-                    continue
-                self.ctx.exports[symbol] = Export("repository", framework, None, args[0])
-                return framework, args[0]
+            if name in MONGO_REPOSITORIES:
+                framework = "spring-data-mongodb"
+            elif name in RELATIONAL_REPOSITORIES:
+                framework = "jpa"
+            else:
+                continue
+            self.ctx.exports[symbol] = Export("repository", framework, None, args[0])
+            return framework, args[0]
         return None
 
     def _entity_fact(
         self, node: Node, symbol: str, framework: str, entity: str, operation: Operation, how: str
     ) -> None:
         family = Family.DOCUMENT if framework == "spring-data-mongodb" else Family.RELATIONAL
-        model_fact(self.ctx, DETECTOR, node, symbol, framework, entity, operation, how, family)
+        model_fact(self.ctx, self.detector, node, symbol, framework, entity, operation, how, family)
 
     def _jpql(self, node: Node, symbol: str, query: StringValue, how: str) -> None:
         start = query.value.lstrip()[:6].lower()
@@ -435,14 +475,11 @@ class JavaDetector:
         entity: tuple[str, str] | None,
     ) -> None:  # fmt: skip
         name = text(node.child_by_field_name("name"))
-        symbol = f"{owner}.{name}"
+        symbol = f"{owner}.{name}" if owner else name
         self.ctx.define(symbol, node)
         scope = _Scope(outer)
         for child in walk(node):
-            if child.type in (
-                "formal_parameter", "local_variable_declaration", "resource",
-                "enhanced_for_statement",
-            ):  # fmt: skip
+            if child.type in self.variable_types:
                 self._declare(child, scope)
             elif child.type == "assignment_expression":
                 target = self._leaf(child.child_by_field_name("left"))
@@ -466,7 +503,7 @@ class JavaDetector:
                 sql = re.sub(r"#\{[^}]*\}", "?", query.value)
                 dynamic = re.sub(r"\$\{[^}]*\}", DYNAMIC, sql)
                 value = StringValue(dynamic, query.dynamic or dynamic != sql)
-                self.ctx.sql_facts(DETECTOR, node, symbol, value, f"@{note}")
+                self.ctx.sql_facts(self.detector, node, symbol, value, f"@{note}")
         if entity is None:
             return
         framework, model = entity
@@ -474,7 +511,7 @@ class JavaDetector:
         if query is not None and framework == "jpa":
             native = text(notes["Query"].get("nativeQuery")) == "true" or "NativeQuery" in notes
             if native or self._imports_from("org.springframework.data.jdbc"):
-                self.ctx.sql_facts(DETECTOR, node, symbol, query, "@Query")
+                self.ctx.sql_facts(self.detector, node, symbol, query, "@Query")
             else:
                 query.value = query.value.replace("#{#entityName}", model)
                 self._jpql(node, symbol, query, "@Query in JPQL")
@@ -528,15 +565,15 @@ class JavaDetector:
     # -- calls ---------------------------------------------------------------------------
     def _calls(self, node: Node, owner: str, symbol: str | None, scope: _Scope) -> None:
         for call in walk(node):
-            if call.type == "method_invocation":
+            if call.type == self.call_type:
                 self._call(call, owner, symbol or owner, scope)
 
     def _call(self, call: Node, owner: str, symbol: str, scope: _Scope) -> None:
-        name = text(call.child_by_field_name("name"))
-        receiver = call.child_by_field_name("object")
-        args = _args(call)
-        if receiver is None or receiver.type == "this":
-            self.ctx.call_site("calls", ("member", owner, name), symbol, call)
+        name = self.name(call)
+        receiver = self.receiver(call)
+        args = self.args(call)
+        if receiver is None or receiver.type in ("this", "this_expression"):
+            self._own_call(call, owner, name, symbol)
             return
         leaf = self._leaf(receiver)
         kind, _ = scope.type_of(leaf) if leaf else ("", [])
@@ -544,7 +581,9 @@ class JavaDetector:
 
         if kind in JEDIS | LETTUCE:
             if (operation := REDIS_OPERATIONS.get(name.lower())) and args:
-                key_fact(self.ctx, DETECTOR, call, symbol, first, operation, f"{kind}.{name}()")
+                key_fact(
+                    self.ctx, self.detector, call, symbol, first, operation, f"{kind}.{name}()"
+                )
             return
         if self._redis_template(call, name, receiver, kind, first, symbol, scope):
             return
@@ -559,7 +598,7 @@ class JavaDetector:
             if collection is not None:
                 operation = MONGO_OPERATIONS[name]
                 how = f"MongoCollection.{name}()"
-                collection_fact(self.ctx, DETECTOR, call, symbol, collection, operation, how)
+                collection_fact(self.ctx, self.detector, call, symbol, collection, operation, how)
                 return
         if kind in ("MongoTemplate", "MongoOperations", "ReactiveMongoTemplate"):
             self._mongo_template(call, name, args, symbol, scope)
@@ -568,7 +607,7 @@ class JavaDetector:
             self._jpql(call, symbol, first, f"{kind}.{name}() in JPQL")
             return
         if name in SQL_METHODS and first is not None and sqlmod.looks_like_sql(first.value):
-            self.ctx.sql_facts(DETECTOR, call, symbol, first, f"{name}()")
+            self.ctx.sql_facts(self.detector, call, symbol, first, f"{name}()")
             return
         if kind in ENTITY_MANAGERS and name in EM_OPERATIONS and args:
             if model := self._model_of(args, scope):
@@ -587,12 +626,15 @@ class JavaDetector:
                     self._entity_fact(call, symbol, seed.package, seed.value, operation, how)
         self.ctx.call_site("calls", ("module", type_name, name), symbol, call)
 
+    def _own_call(self, call: Node, owner: str, name: str, symbol: str) -> None:
+        self.ctx.call_site("calls", ("member", owner, name), symbol, call)
+
     def _model_of(self, args: list[Node], scope: _Scope) -> str | None:
         for arg in args:
             if arg.type == "class_literal":
-                return _type(arg.named_children[0])[0]
+                return self.type_of(arg.named_children[0])[0]
             if arg.type == "object_creation_expression":
-                return _type(arg.child_by_field_name("type"))[0]
+                return self.type_of(arg.child_by_field_name("type"))[0]
             if arg.type == "identifier":
                 name, inner = scope.type_of(text(arg))
                 if inner and name in ("List", "Collection", "Set", "Iterable"):
@@ -610,7 +652,7 @@ class JavaDetector:
         how = f"MongoTemplate.{name}()"
         explicit = self.string(args[-1], scope)
         if explicit is not None and (len(args) > 1 or name == "dropCollection"):
-            collection_fact(self.ctx, DETECTOR, call, symbol, explicit, operation, how)
+            collection_fact(self.ctx, self.detector, call, symbol, explicit, operation, how)
         elif model := self._model_of(list(reversed(args)), scope):
             self._entity_fact(call, symbol, "spring-data-mongodb", model, operation, how)
 
@@ -619,18 +661,20 @@ class JavaDetector:
         symbol: str, scope: _Scope,
     ) -> bool:  # fmt: skip
         """``redis.delete(key)`` and ``redis.opsForValue().get(key)``."""
-        if receiver.type == "method_invocation":
-            ops = text(receiver.child_by_field_name("name"))
+        if receiver.type == self.call_type:
+            ops = self.name(receiver)
             if not ops.startswith("opsFor"):
                 return False
-            inner = self._leaf(receiver.child_by_field_name("object"))
+            inner = self._leaf(self.receiver(receiver))
             kind = scope.type_of(inner)[0]
         elif name.startswith("opsFor"):
             return kind in REDIS_TEMPLATES
         if kind not in REDIS_TEMPLATES:
             return False
         if operation := REDIS_OPERATIONS.get(name.lower()):
-            key_fact(self.ctx, DETECTOR, call, symbol, key, operation, f"RedisTemplate {name}()")
+            key_fact(
+                self.ctx, self.detector, call, symbol, key, operation, f"RedisTemplate {name}()"
+            )
         return True
 
 

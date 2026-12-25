@@ -13,10 +13,14 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Protocol
 
+import tree_sitter_c_sharp
 import tree_sitter_go
 import tree_sitter_java
 import tree_sitter_javascript
+import tree_sitter_kotlin
+import tree_sitter_php
 import tree_sitter_python
+import tree_sitter_ruby
 import tree_sitter_typescript
 from tree_sitter import Language, Node, Parser, Tree
 
@@ -39,6 +43,14 @@ def _language(name: str) -> Language:
         return Language(tree_sitter_java.language())
     if name == "go":
         return Language(tree_sitter_go.language())
+    if name == "kotlin":
+        return Language(tree_sitter_kotlin.language())
+    if name == "csharp":
+        return Language(tree_sitter_c_sharp.language())
+    if name == "ruby":
+        return Language(tree_sitter_ruby.language())
+    if name == "php":
+        return Language(tree_sitter_php.language_php())
     raise ValueError(f"no parser for {name}")
 
 

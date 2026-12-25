@@ -35,7 +35,7 @@ def test_inventory_skips_vendor_dirs_secrets_binaries_and_symlinks(tmp_path: Pat
             ".env.example": "DATABASE_URL=\n",
             "keys/server.pem": SECRET,
             "static/app.min.js": "var a=1;",
-            "Main.kt": "class Main",
+            "Main.scala": "class Main",
         },
     )
     (tmp_path / "blob.py").write_bytes(b"\x00\x01binary")
@@ -50,11 +50,11 @@ def test_inventory_skips_vendor_dirs_secrets_binaries_and_symlinks(tmp_path: Pat
     assert ".env.example" not in paths  # not a language file, and not sensitive
     assert status(result, "blob.py") == FileStatus.SKIPPED_BINARY
     assert status(result, "static/app.min.js") == FileStatus.SKIPPED_GENERATED
-    assert status(result, "Main.kt") == FileStatus.NOT_ANALYZED
+    assert status(result, "Main.scala") == FileStatus.NOT_ANALYZED
     assert status(result, "app.py") == FileStatus.ANALYZED
     assert next(f.sha256 for f in result.files if f.path == ".env") is None
     assert SECRET not in result.model_dump_json()
-    assert any("kotlin (1)" in limitation for limitation in result.limitations)
+    assert any("scala (1)" in limitation for limitation in result.limitations)
 
 
 def test_file_and_size_limits_make_the_result_incomplete(tmp_path: Path) -> None:

@@ -6,13 +6,13 @@ from __future__ import annotations
 import hashlib
 import posixpath
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from dbchangelab_analysis.detectors import csharp, go, java, javascript, kotlin, php, python, ruby
 from dbchangelab_analysis.detectors import files as file_detectors
-from dbchangelab_analysis.detectors import go, java, javascript, python
 from dbchangelab_analysis.detectors.base import CallSite, Export, FileContext, short_hash
 from dbchangelab_analysis.inventory import ANALYZED_LANGUAGES, InventoryLimits, walk
 from dbchangelab_analysis.model import (
@@ -33,40 +33,59 @@ from dbchangelab_analysis.model import (
 )
 from dbchangelab_analysis.parsing import count_errors, parse
 
-ANALYZER_VERSION = "0.7.0"
+ANALYZER_VERSION = "0.8.0"
 MAX_CALLS = 50_000
 DETECTORS = {
     python.DETECTOR: python.VERSION,
     javascript.DETECTOR: javascript.VERSION,
     java.DETECTOR: java.VERSION,
     go.DETECTOR: go.VERSION,
+    kotlin.DETECTOR: kotlin.VERSION,
+    csharp.DETECTOR: csharp.VERSION,
+    ruby.DETECTOR: ruby.VERSION,
+    php.DETECTOR: php.VERSION,
     **file_detectors.VERSIONS,
 }
-TREE_LANGUAGES = {"python", "javascript", "typescript", "tsx", "java", "go"}
+DETECT = {
+    "python": python, "java": java, "go": go, "kotlin": kotlin,
+    "csharp": csharp, "ruby": ruby, "php": php,
+    **dict.fromkeys(("javascript", "typescript", "tsx"), javascript),
+}  # fmt: skip
 MANIFEST_LANGUAGES = {
     "npm-manifest",
     "python-manifest",
     "python-requirements",
     "java-manifest",
     "go-manifest",
+    "ruby-manifest",
+    "php-manifest",
+    "dotnet-manifest",
 }
 
+# Minified bundles, and what Visual Studio and Entity Framework write themselves.
+GENERATED = (
+    ".min.js", ".min.mjs", ".bundle.js", ".Designer.cs", ".g.cs", "ModelSnapshot.cs",
+)  # fmt: skip
 LIMITATIONS = [
     "Static analysis only: code is never executed. Queries assembled at runtime are reported "
     "with 'inferred' or 'uncertain' certainty, or not at all when no static text remains.",
-    "Supported languages: Python, JavaScript, TypeScript (incl. JSX/TSX), Java, Go, SQL "
-    "files, Prisma schemas. Other languages are counted but not analysed.",
+    "Supported languages: Python, JavaScript, TypeScript (incl. JSX/TSX), Java, Go, "
+    "Kotlin, C#, Ruby, PHP, SQL files, Prisma schemas. Other languages are counted but not analysed.",
     "Recognised libraries are listed in the source-analysis documentation; data access through "
     "other libraries, internal wrappers or code generation is not detected.",
     "Names resolved through framework conventions (default table names, model references "
     "across files) are 'inferred': the deployed schema may differ.",
     "Facts describe what the code can access, not what runs in production or how often.",
     "Calls between functions are resolved by name only (same file, enclosing scopes, "
-    "self/this methods, one level of local import) and are 'inferred'. In Java and Go the "
-    "declared type of a variable is used as well. Callbacks and dynamic dispatch are not "
-    "followed: a call through an interface stops at the interface.",
-    "Java and Go: migrations written in those languages, jOOQ, ent, sqlc configuration, MyBatis "
-    "XML mappers and Kotlin are not analysed.",
+    "self/this methods, one level of local import) and are 'inferred'. In Java, Kotlin, "
+    "C#, PHP and Go the declared type of a variable is used as well. Callbacks and dynamic "
+    "dispatch are not followed: a call through an interface stops at the interface, except in "
+    "Kotlin, C# and PHP when exactly one scanned class implements it.",
+    "Java and Go: migrations written in those languages, jOOQ, ent, sqlc configuration and MyBatis "
+    "XML mappers are not analysed.",
+    "C#, Ruby and PHP: migrations written in those languages show which tables they change, not "
+    "their single operations. Ruby has no declared types: a variable is followed only from an "
+    "assignment such as Order.find in the same class.",
 ]
 
 
@@ -92,19 +111,12 @@ class ScanMonitor:
 def _parse_tree_file(ctx: FileContext) -> int:
     tree = parse(ctx.language, ctx.source)
     root = tree.root_node
-    if ctx.language == "python":
-        python.detect(ctx, root)
-    elif ctx.language == "java":
-        java.detect(ctx, root)
-    elif ctx.language == "go":
-        go.detect(ctx, root)
-    else:
-        javascript.detect(ctx, root)
+    DETECT[ctx.language].detect(ctx, root)
     return count_errors(root)
 
 
 def _analyse(ctx: FileContext) -> int:
-    if ctx.language in TREE_LANGUAGES:
+    if ctx.language in DETECT:
         return _parse_tree_file(ctx)
     if ctx.language == "sql":
         file_detectors.detect_sql_file(ctx)
@@ -169,7 +181,7 @@ def scan_directory(
         if entry.size > limits.max_file_bytes:
             record.status = FileStatus.SKIPPED_LARGE
             continue
-        if entry.path.endswith((".min.js", ".min.mjs", ".bundle.js")):
+        if entry.path.endswith(GENERATED):
             record.status = FileStatus.SKIPPED_GENERATED
             continue
         if total_bytes + entry.size > limits.max_total_bytes:
@@ -295,7 +307,7 @@ def resolve_module(importer: str, language: str, module: str, paths: set[str]) -
             if candidate in paths:
                 return candidate
         return None
-    if language == "go" or not module.startswith("."):  # Go: see _CallIndex.go_function
+    if language in ("go", *CLASS_LANGUAGES) or not module.startswith("."):  # see _CallIndex
         return None
     js_stem = posixpath.normpath(posixpath.join(str(directory), module))
     for ext in JS_EXTENSIONS:
@@ -311,16 +323,93 @@ def resolve_module(importer: str, language: str, module: str, paths: set[str]) -
     return None
 
 
+# Java and Kotlin classes use each other.
+CLASS_LANGUAGES = {"kotlin": "jvm", "java": "jvm", "csharp": "csharp", "ruby": "ruby", "php": "php"}
+
+
+class ClassIndex:
+    """Finds a class by its name where the path of a file does not tell what is inside."""
+
+    def __init__(self, contexts: list[FileContext]) -> None:
+        # (language group, last segment) -> [(qualified name, file, symbol)]
+        self.classes: dict[tuple[str, str], list[tuple[str, FileContext, str]]] = {}
+        # (language group, interface) -> [(file, symbol)]
+        self.implementers: dict[tuple[str, str], list[tuple[FileContext, str]]] = {}
+        # Kotlin functions outside classes, by their full name
+        self.functions: dict[str, list[FileContext]] = {}
+        for ctx in contexts:
+            if (group := CLASS_LANGUAGES.get(ctx.language)) is None:
+                continue
+            for symbol in ctx.definitions if ctx.language == "kotlin" else ():
+                if "." not in symbol:
+                    full = f"{ctx.namespace}.{symbol}" if ctx.namespace else symbol
+                    self.functions.setdefault(full, []).append(ctx)
+            for symbol in sorted(ctx.classes):
+                qualified = f"{ctx.namespace}.{symbol}" if ctx.namespace else symbol
+                last = symbol.rsplit(".", 1)[-1]
+                self.classes.setdefault((group, last), []).append((qualified, ctx, symbol))
+                for parent in ctx.supertypes.get(symbol, []):
+                    self.implementers.setdefault((group, parent), []).append((ctx, symbol))
+
+    def find(self, ctx: FileContext, module: str) -> tuple[FileContext, str] | None:
+        """``module`` is a full name, or ``.Name`` for one written without its namespace."""
+        name = module.lstrip(".")
+        group = CLASS_LANGUAGES[ctx.language]
+        known = self.classes.get((group, name.rsplit(".", 1)[-1]), [])
+        near = f"{ctx.namespace}.{name}" if ctx.namespace else name
+        found = [k for k in known if k[0] == (near if module.startswith(".") else name)]
+        if group == "ruby":  # the modules around the code come first
+            for symbol in sorted(ctx.classes, key=len, reverse=True):
+                scope = symbol
+                while scope:
+                    if inner := [k for k in known if k[0] == f"{scope}.{name}"]:
+                        return (inner[0][1], inner[0][2]) if len(inner) == 1 else None
+                    scope = scope.rpartition(".")[0]
+        if not found and module.startswith("."):
+            found = [k for k in known if k[0] == name or k[0].endswith("." + name)]
+        return (found[0][1], found[0][2]) if len(found) == 1 else None
+
+    def implementation(self, ctx: FileContext, symbol: str) -> tuple[FileContext, str] | None:
+        """The only scanned class that implements an interface."""
+        group = CLASS_LANGUAGES[ctx.language]
+        found = self.implementers.get((group, symbol.rsplit(".", 1)[-1]), [])
+        found = [(c, s) for c, s in found if s not in c.interfaces]
+        return found[0] if len(found) == 1 else None
+
+    def parents(self, ctx: FileContext, symbol: str) -> Iterator[tuple[FileContext, str]]:
+        """The class and what it inherits from or mixes in, nearest first, as far as scanned."""
+        queue = [(ctx, symbol)]
+        seen: set[tuple[str, str]] = set()
+        while queue and len(seen) < 25:
+            file, name = queue.pop(0)
+            if (file.path, name) in seen:
+                continue
+            seen.add((file.path, name))
+            yield file, name
+            for parent in file.supertypes.get(name, []):
+                module = file.local_imports.get(parent, (f".{parent}", parent))[0]
+                if (found := self.find(file, module)) and found[1] not in found[0].interfaces:
+                    queue.append(found)
+
+
 def _second_pass(contexts: list[FileContext], result: ScanResult) -> list[FileContext]:
     """Re-analyse files that import database clients from other scanned modules, so that
     ``from app.db import cache`` / ``import { redis } from './clients'`` are recognised.
     One level of import is followed; re-exports of re-exports are not."""
     by_path = {ctx.path: ctx for ctx in contexts}
     paths = set(by_path)
+    classes = ClassIndex(contexts)
     out: list[FileContext] = []
     for ctx in contexts:
         seeds: dict[str, Export] = {}
         for local, (module, name) in ctx.local_imports.items():
+            if ctx.language in CLASS_LANGUAGES and ctx.language != "java":
+                found = classes.find(ctx, module)
+                if found is not None and found[0] is not ctx:
+                    export = found[0].exports.get(found[1])
+                    if export is not None:
+                        seeds[local] = export
+                continue
             target = resolve_module(ctx.path, ctx.language, module, paths)
             if target is None or target == ctx.path:
                 continue
@@ -434,7 +523,28 @@ def _relation_facts(
     return out
 
 
+def _drop_default_names(contexts: list[FileContext]) -> None:
+    """Entity Framework: a DbSet gives the default table name; a stated one, which may be in
+    another file, replaces it."""
+    stated = {
+        d.name
+        for d in _registry(contexts)
+        if d.framework == "efcore" and d.certainty == Certainty.EXACT
+    }
+    for ctx in contexts:
+        dropped = {
+            c.id
+            for c in ctx.components
+            if c.framework == "efcore" and c.kind == ComponentKind.ORM_MODEL
+            and c.certainty != Certainty.EXACT and c.name in stated
+        }  # fmt: skip
+        if dropped:
+            ctx.components = [c for c in ctx.components if c.id not in dropped]
+            ctx.facts = [f for f in ctx.facts if f.component_id not in dropped]
+
+
 def _resolve_models(contexts: list[FileContext]) -> None:
+    _drop_default_names(contexts)
     defs = _registry(contexts)
     for ctx in contexts:
         if not ctx.model_refs:
@@ -511,6 +621,7 @@ class _CallIndex:
     def __init__(self, contexts: list[FileContext]) -> None:
         self.by_path = {ctx.path: ctx for ctx in contexts}
         self.paths = set(self.by_path)
+        self.classes = ClassIndex(contexts)
         # (path, symbol) -> component defined by that function (endpoint handler, job)
         self.components: dict[tuple[str, str], Component] = {}
         self.jobs_by_name: dict[str, list[Component]] = {}
@@ -588,6 +699,32 @@ class _CallIndex:
             target
         ], None if name == "default" and ctx.language != "python" else name
 
+    def _function(self, ctx: FileContext, name: str) -> tuple[list[CodeRef], str] | None:
+        """A Kotlin function outside any class: imported, or of the same package."""
+        near = f"{ctx.namespace}.{name}" if ctx.namespace else name
+        full, simple = ctx.local_imports.get(name, (near, name))
+        found = self.classes.functions.get(full, [])
+        if len(found) != 1:
+            return None
+        return [self.ref(found[0].path, simple)], f"{full}() is defined in {found[0].path}"
+
+    def _method(self, ctx: FileContext, local: str, name: str) -> tuple[list[CodeRef], str] | None:
+        """A method of a class found by name: its own, inherited, or the implementation."""
+        found = self.classes.find(ctx, ctx.local_imports.get(local, (f".{local}", local))[0])
+        if found is None:
+            return None
+        how = f"{local}.{name} resolves to"
+        if found[1] in found[0].interfaces:
+            only = self.classes.implementation(*found)
+            if only is not None and f"{only[1]}.{name}" in only[0].definitions:
+                found = only
+                how = f"{local} has one implementation in the scanned files:"
+        for file, owner in self.classes.parents(*found):
+            symbol = f"{owner}.{name}"
+            if symbol in file.definitions:
+                return [self.ref(file.path, symbol)], f"{how} {file.path}"
+        return None
+
     def resolve(self, ctx: FileContext, site: CallSite) -> tuple[list[CodeRef], str] | None:
         mode = site.ref[0]
         if mode == "name":
@@ -595,6 +732,8 @@ class _CallIndex:
             symbol = self._in_scope(ctx, site.caller, name)
             if symbol is not None:
                 return [self.ref(ctx.path, symbol)], f"{name}() is defined in the same file"
+            if ctx.language == "kotlin":
+                return self._function(ctx, name)
             if name in ctx.local_imports:
                 found = self._module(ctx, name)
                 if found is not None and found[1] is not None and found[1] in found[0].definitions:
@@ -605,6 +744,13 @@ class _CallIndex:
         if mode == "member":
             owner, name = site.ref[1], site.ref[2]
             symbol = f"{owner}.{name}"
+            if ctx.language in CLASS_LANGUAGES and ctx.language != "java":
+                for file, parent in self.classes.parents(ctx, owner):
+                    if f"{parent}.{name}" in file.definitions:
+                        where = "the same file" if file is ctx else file.path
+                        method = self.ref(file.path, f"{parent}.{name}")
+                        return [method], f"method {name} of class {parent} in {where}"
+                return self._function(ctx, name) if ctx.language == "kotlin" else None
             if owner in ctx.classes and symbol in ctx.definitions:
                 return [
                     self.ref(ctx.path, symbol)
@@ -616,6 +762,8 @@ class _CallIndex:
             return ([ref], f"{name} is defined in {ref.path}") if ref else None
         if mode == "module":
             local, name = site.ref[1], site.ref[2]
+            if ctx.language in CLASS_LANGUAGES and ctx.language != "java":
+                return self._method(ctx, local, name)
             found = self._module(ctx, local)
             if found is None:
                 return None

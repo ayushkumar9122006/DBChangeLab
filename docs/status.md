@@ -24,6 +24,14 @@ Last updated: after release 0.1.0 (2026-12-25). Only what is listed as **done** 
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
+## After release 0.1.0, fourth round
+
+[Report](reports/post-0.1.0-round-4-report.md). Waiting for approval.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Kotlin, C#, Ruby and PHP source analysis (analyser 0.8.0) | ✅ | ✅ | ✅ unit; run on 15 public projects |
+
 ## After release 0.1.0, third round
 
 [Report](reports/post-0.1.0-round-3-report.md). Approved.
@@ -265,10 +273,10 @@ analysis, compatibility or experiments. SQL Server, Oracle, DynamoDB, Snowflake,
 
 Scheduled (periodic) snapshots and drift alerts, rename detection in diffs,
 snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client
-certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, cloud KMS, Kotlin/C#/Ruby/PHP source analysis, GitHub
+certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, cloud KMS, GitHub
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
-analysis of JavaScript migration builders and of
+analysis of JavaScript migration builders, of Entity Framework, Rails and Laravel migration operations, and of
 MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, disk and server failure injection,
 server-side PDF export and signing of passports, ML models beyond the duration ratio, email verification, single sign-on,
 email verification, GitHub/OIDC sign-in, object storage,

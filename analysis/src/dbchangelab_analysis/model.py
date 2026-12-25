@@ -149,7 +149,7 @@ class Dependency(BaseModel):
     """A database driver, ORM or framework the code uses."""
 
     name: str
-    ecosystem: str = Field(description="pypi, npm, maven or go")
+    ecosystem: str = Field(description="pypi, npm, maven, go, nuget, rubygems or packagist")
     category: str = Field(description="driver, orm, web_framework, job_framework")
     engine: str | None = None
     family: Family = Family.UNKNOWN
@@ -178,7 +178,7 @@ class FileStatus(StrEnum):
     SKIPPED_LARGE = "skipped_large"
     SKIPPED_BINARY = "skipped_binary"
     SKIPPED_SENSITIVE = "skipped_sensitive"
-    SKIPPED_GENERATED = "skipped_generated"  # minified bundles
+    SKIPPED_GENERATED = "skipped_generated"  # minified bundles, designer files
     FAILED = "failed"  # a detector raised; reported as a diagnostic, never silently dropped
 
 
