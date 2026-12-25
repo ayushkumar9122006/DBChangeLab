@@ -66,4 +66,6 @@ regressions, run contracts, and record prediction against outcome.
 
 ## 10. CI
 
-Recorded after the push.
+GitHub Actions run 51739123374 on commit `4eafe60`: **all 10 jobs passed**, including the Compose
+smoke test with an assessment. Backend: 226 passed, 1 skipped. Connector conformance:
+350 passed, 84 skipped.
