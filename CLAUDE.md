@@ -5,7 +5,7 @@ prompt at the start of a session; it is not stored in the repository.
 
 ## Where things stand
 
-- Phases 0–17 are done and approved; Phase 18 (validation, release 0.1.0) awaits approval.
+- Phases 0–18 are done and approved; release 0.1.0 is tagged `v0.1.0`.
   Current state: `docs/status.md`. Last report: `docs/reports/phase-18-report.md`. Limits:
   `docs/release/known-limitations.md`.
 - Architecture and decisions: `docs/architecture/phase-0-architecture-report.md`, `docs/architecture/adr/`.

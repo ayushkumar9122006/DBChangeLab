@@ -8,7 +8,7 @@ contracts, workload evidence, safe experiments, deployment risk and post-deploym
 into one workflow, across many database engines (relational, document, key-value, search,
 analytical, graph and time-series), without forcing them into a single relational model.
 
-> **Status: release 0.1.0 validated (Phase 18), awaiting review; not tagged.**
+> **Status: release 0.1.0.**
 > Eleven real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, SQLite, DuckDB,
 > ClickHouse, MongoDB, Redis, Elasticsearch, OpenSearch) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,

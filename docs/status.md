@@ -22,7 +22,7 @@ Last updated: Phase 18 (2026-12-25). Only what is listed as **done** exists and 
 | 15 | AI and ML | Done (approved) |
 | 16 | Additional connectors | Done (approved; group 2 without SQL Server, see below) |
 | 17 | Production hardening | Done (approved) |
-| 18 | Final validation and release | **Done, awaiting review** ([test report](release/test-report.md)) |
+| 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
 ## Phase 1 capabilities
 

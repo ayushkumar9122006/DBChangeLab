@@ -14,9 +14,10 @@
 
 ## For the owner, before publishing
 
-- [ ] Review and approve this phase
-- [ ] Merge the release branch into the default branch
-- [ ] Create the `v0.1.0` tag and release notes
+- [x] Review and approve this phase
+- [x] Merge the release branch into the default branch
+- [x] Create the `v0.1.0` tag
+- [ ] Publish release notes on GitHub, if wanted
 
 ## For each deployment
 
