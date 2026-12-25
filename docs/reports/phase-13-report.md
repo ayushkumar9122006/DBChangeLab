@@ -70,4 +70,8 @@ as JSON, Markdown, HTML and, where appropriate, PDF.
 
 ## 10. CI
 
-Recorded after the push.
+GitHub Actions run 51742744331 on commit `32175a7`: **all jobs passed on the third attempt**,
+including the Compose smoke test with a verification. Backend: 229 passed, 1 skipped.
+
+The first two attempts failed only in the live GitHub source scan: the runners' shared address
+had used up GitHub's anonymous rate limit (503). This can happen on any run and is not fixed.
