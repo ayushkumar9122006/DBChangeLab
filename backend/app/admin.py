@@ -17,7 +17,10 @@ from getpass import getpass
 
 from redis.asyncio import Redis
 from sqlalchemy import and_, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.audit.service import record
+from app.auth import account
 from app.auth import service as auth_service
 from app.auth.models import User
 from app.auth.schemas import RegisterRequest
@@ -66,7 +69,33 @@ async def rewrap_keys(database: Database, settings: Settings) -> int:
         async with database.sessionmaker() as db, db.begin():
             await set_tenant_context(db, org_id=org_id)
             changed += await vault.rewrap(db, org_id)
+    if vault.keys is not None:
+        async with database.sessionmaker() as db, db.begin():
+            changed += await account.rewrap_mfa(db, vault.keys)
     return changed
+
+
+async def _user(db: AsyncSession, email: str) -> User:
+    user = await db.scalar(select(User).where(User.email == email.strip().lower()))
+    if user is None:
+        raise SystemExit(f"no account {email}")
+    return user
+
+
+async def reset_link(database: Database, settings: Settings, email: str) -> str:
+    async with database.sessionmaker() as db, db.begin():
+        return await account.create_reset(db, await _user(db, email), settings)
+
+
+async def disable_mfa(database: Database, email: str) -> None:
+    """For someone who lost both their device and their recovery codes."""
+    async with database.sessionmaker() as db, db.begin():
+        user = await _user(db, email)
+        await account.disable_mfa(db, user)
+        await record(
+            db, "auth.mfa_disable", resource_type="user", resource_id=user.id,
+            details={"by": "operator"},
+        )  # fmt: skip
 
 
 async def requeue_stalled(database: Database, settings: Settings, dispatcher: JobDispatcher) -> int:
@@ -143,6 +172,11 @@ async def _main(args: argparse.Namespace) -> None:
             password = os.environ.get("DBCL_NEW_USER_PASSWORD") or getpass("Password: ")
             await create_user(database, args.email, args.name, password)
             print(f"created {args.email}")
+        elif args.command == "reset-link":
+            print(await reset_link(database, settings, args.email))
+        elif args.command == "disable-mfa":
+            await disable_mfa(database, args.email)
+            print(f"two-factor authentication is off for {args.email}")
         elif args.command == "rewrap-keys":
             print(f"re-wrapped {await rewrap_keys(database, settings)} data key(s)")
         else:
@@ -157,7 +191,11 @@ def main(argv: list[str] | None = None) -> None:
     user = commands.add_parser("create-user", help="create an account (password is prompted)")
     user.add_argument("email")
     user.add_argument("--name", default="Administrator")
-    commands.add_parser("rewrap-keys", help="re-wrap data keys with the current KEK")
+    link = commands.add_parser("reset-link", help="print a single-use password reset link")
+    link.add_argument("email")
+    lost = commands.add_parser("disable-mfa", help="turn off two-factor for a locked-out user")
+    lost.add_argument("email")
+    commands.add_parser("rewrap-keys", help="re-wrap encrypted keys with the current KEK")
     reaper = commands.add_parser("reap", help="requeue stalled jobs")
     reaper.add_argument("--every", type=int, help="keep running, every N seconds")
     asyncio.run(_main(parser.parse_args(argv)))

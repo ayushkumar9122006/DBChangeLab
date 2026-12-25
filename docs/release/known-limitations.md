@@ -36,8 +36,8 @@ release.
 
 ## Accounts and operation
 
-- No multi-factor authentication, password reset, email verification, invitations or single
-  sign-on.
+- Two-factor authentication cannot be required. No email verification, invitations or single
+  sign-on. Password reset by email was tested with a local mail server only.
 - One host, short interruptions on upgrade, no high availability or point-in-time recovery.
 - No cloud platform has been tested. Alert rules exist, but nothing delivers alerts.
 - Stored data is never pruned, and there is no storage quota.

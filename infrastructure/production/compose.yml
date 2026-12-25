@@ -29,10 +29,18 @@ x-backend: &backend
     DBCL_SECRETS_PREVIOUS_KEKS_FILE: /run/secrets/secrets_previous_keks
     DBCL_METRICS_TOKEN_FILE: /run/secrets/metrics_token
     DBCL_REGISTRATION_ENABLED: ${DBCL_REGISTRATION_ENABLED:-false}
+    DBCL_SMTP_HOST: ${DBCL_SMTP_HOST:-}
+    DBCL_SMTP_PORT: ${DBCL_SMTP_PORT:-587}
+    DBCL_SMTP_SECURITY: ${DBCL_SMTP_SECURITY:-starttls}
+    DBCL_SMTP_USERNAME: ${DBCL_SMTP_USERNAME:-}
+    DBCL_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+    DBCL_MAIL_FROM: ${DBCL_MAIL_FROM:-}
+    DBCL_PUBLIC_URL: ${DBCL_PUBLIC_URL:-}
     DBCL_LOG_LEVEL: ${DBCL_LOG_LEVEL:-INFO}
     DBCL_OTEL_EXPORTER_OTLP_ENDPOINT: ${DBCL_OTEL_EXPORTER_OTLP_ENDPOINT:-}
   secrets:
-    [database_url, redis_url, secrets_kek, secrets_kek_id, secrets_previous_keks, metrics_token]
+    [database_url, redis_url, secrets_kek, secrets_kek_id, secrets_previous_keks, metrics_token,
+     smtp_password]
   networks: [edge, data]
 
 services:
@@ -179,6 +187,7 @@ secrets:
   secrets_kek: { file: "${SECRETS_DIR:-./secrets}/secrets_kek" }
   secrets_kek_id: { file: "${SECRETS_DIR:-./secrets}/secrets_kek_id" }
   secrets_previous_keks: { file: "${SECRETS_DIR:-./secrets}/secrets_previous_keks" }
+  smtp_password: { file: "${SECRETS_DIR:-./secrets}/smtp_password" }
   metrics_token: { file: "${SECRETS_DIR:-./secrets}/metrics_token" }
   tls_cert: { file: "${SECRETS_DIR:-./secrets}/tls_cert.pem" }
   tls_key: { file: "${SECRETS_DIR:-./secrets}/tls_key.pem" }

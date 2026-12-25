@@ -22,7 +22,7 @@ from app.auth.permissions import ROLE_PERMISSIONS, Permission, Role
 
 # Global by design: identities, their sessions, and the migration version.
 ORGS = "/api/v1/organizations"
-NOT_TENANT_TABLES = {"alembic_version", "users", "user_sessions"}
+NOT_TENANT_TABLES = {"alembic_version", "users", "user_sessions", "password_resets"}
 
 
 def _permissions(dependant: Dependant) -> Iterator[Permission]:

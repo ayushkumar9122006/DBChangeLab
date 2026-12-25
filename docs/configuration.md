@@ -118,6 +118,20 @@ Behind a TLS-intercepting egress proxy, give the API and worker containers the p
 | `DBCL_CONTRACT_RUN_TIMEOUT_S` | `600` | Time limit of a data-contract run. |
 | `DBCL_CONTRACT_RUN_RATE_PER_HOUR` | `60` | Data-contract runs per organization per hour. |
 
+### Email
+
+Needed only for password resets by email. Without it, `python -m app.admin reset-link` prints a
+link to hand over. All of host, sender and public URL must be set.
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_SMTP_HOST`, `DBCL_SMTP_PORT` | unset, `587` | Mail server. |
+| `DBCL_SMTP_SECURITY` | `starttls` | `starttls`, `tls` or `none` (local relays only). |
+| `DBCL_SMTP_USERNAME`, `DBCL_SMTP_PASSWORD` | unset | |
+| `DBCL_MAIL_FROM` | unset | Sender address. |
+| `DBCL_PUBLIC_URL` | unset | Address users open; used in links. |
+| `DBCL_PASSWORD_RESET_TTL_MINUTES` | `30` | |
+
 ### Operations and quotas
 
 | Variable | Default | Description |

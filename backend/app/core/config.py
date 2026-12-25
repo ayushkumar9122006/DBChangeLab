@@ -77,6 +77,16 @@ class Settings(BaseSettings):
         True, description="Allow self-service sign-up. See python -m app.admin create-user."
     )
 
+    # Email (password reset). All of host, sender and public URL are needed.
+    smtp_host: str | None = None
+    smtp_port: int = Field(587, ge=1, le=65535)
+    smtp_security: Literal["starttls", "tls", "none"] = "starttls"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    mail_from: str | None = None
+    public_url: str | None = Field(None, description="Address users open, for links in email.")
+    password_reset_ttl_minutes: int = Field(30, ge=5, le=1440)
+
     # Resource quotas
     quota_organizations_per_user: int = Field(10, ge=1)
     quota_projects_per_org: int = Field(100, ge=1)

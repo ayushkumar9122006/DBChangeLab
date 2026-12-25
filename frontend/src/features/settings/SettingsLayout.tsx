@@ -8,6 +8,7 @@ export function SettingsLayout() {
   const canAudit = useCan(orgId, "audit.read");
   const tabs = [
     { to: `/orgs/${orgId}/settings/members`, label: "Members" },
+    { to: `/orgs/${orgId}/settings/account`, label: "Your account" },
     ...(canAudit ? [{ to: `/orgs/${orgId}/settings/audit`, label: "Audit log" }] : []),
   ];
   return (

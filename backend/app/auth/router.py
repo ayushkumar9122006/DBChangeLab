@@ -1,14 +1,15 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Request, Response, status
 
 from app.audit.service import Outcome, record, record_detached
 from app.auth import service
+from app.auth.account_router import check_login_code
 from app.auth.deps import CurrentPrincipal
 from app.auth.schemas import LoginRequest, RegisterRequest, UserOut
 from app.core.config import Settings
 from app.core.deps import DatabaseDep, DbSession, RateLimiterDep, RequestMetaDep, SettingsDep
-from app.core.errors import InvalidCredentials, PermissionDenied
+from app.core.errors import InvalidCredentials, MfaRequired, PermissionDenied
 from app.core.security import hash_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -84,6 +85,7 @@ async def register(
 @router.post("/login", response_model=UserOut)
 async def login(
     body: LoginRequest,
+    request: Request,
     response: Response,
     db: DbSession,
     database: DatabaseDep,
@@ -106,6 +108,10 @@ async def login(
             details={"email_hash": hash_token(body.email)},
         )
         raise
+    if user.totp_enabled_at is not None:
+        if body.code is None:
+            raise MfaRequired()
+        await check_login_code(request, db, database, limiter, meta, user, body.code)
     issued = await service.issue_session(db, user, settings, meta)
     await record(
         db,

@@ -11,6 +11,7 @@ import { PassportPage } from "../features/passports/PassportPage";
 import { VerificationPage } from "../features/verification/VerificationPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
+import { ForgotPasswordPage, ResetPasswordPage } from "../features/auth/ResetPasswordPages";
 import { RequireAuth } from "../features/auth/RequireAuth";
 import { ConnectionDetailPage } from "../features/connections/ConnectionDetailPage";
 import { ConnectionsPage } from "../features/connections/ConnectionsPage";
@@ -27,6 +28,7 @@ import { SchemaIntelligencePage } from "../features/schemas/SchemaIntelligencePa
 import { GithubPage, GithubSetupPage } from "../features/source/GithubPage";
 import { ScanPage } from "../features/source/ScanPage";
 import { SourcePage } from "../features/source/SourcePage";
+import { AccountPage } from "../features/settings/AccountPage";
 import { AuditLogPage } from "../features/settings/AuditLogPage";
 import { MembersPage } from "../features/settings/MembersPage";
 import { SettingsLayout } from "../features/settings/SettingsLayout";
@@ -36,6 +38,8 @@ import { NotFoundPage } from "./NotFoundPage";
 export const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
   { path: "/register", element: <RegisterPage /> },
+  { path: "/forgot-password", element: <ForgotPasswordPage /> },
+  { path: "/reset-password", element: <ResetPasswordPage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -78,6 +82,7 @@ export const routes: RouteObject[] = [
             element: <SettingsLayout />,
             children: [
               { index: true, element: <Navigate to="members" replace /> },
+              { path: "account", element: <AccountPage /> },
               { path: "members", element: <MembersPage /> },
               { path: "audit", element: <AuditLogPage /> },
             ],

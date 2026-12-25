@@ -27,8 +27,8 @@ append-only audit log; rate limits and quotas.
 
 ## Residual risks, most important first
 
-1. No multi-factor authentication, password reset or email verification. A stolen password is
-   enough to sign in.
+1. Two-factor authentication is optional. Without it, a stolen password is enough to sign in.
+   Email addresses are not verified.
 2. Private network addresses are allowed as database hosts by default, because databases usually
    live there: a user who may test connections can probe the network the server can reach.
    Restrict it with `DBCL_CONNECTION_BLOCKED_NETWORKS`, and limit registration. DNS rebinding is not

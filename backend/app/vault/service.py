@@ -39,6 +39,11 @@ class Vault:
     def configured(self) -> bool:
         return self._provider is not None
 
+    @property
+    def keys(self) -> KeyProvider | None:
+        """For the few secrets that belong to a user instead of an organization."""
+        return self._provider
+
     def require_configured(self) -> None:
         self._require()
 

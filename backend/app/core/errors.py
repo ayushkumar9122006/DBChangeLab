@@ -28,6 +28,14 @@ class InvalidCredentials(AppError):
     status, code, title = 401, "invalid_credentials", "Invalid email or password"
 
 
+class MfaRequired(AppError):
+    status, code, title = 401, "mfa_required", "Enter the code from your authenticator app"
+
+
+class InvalidMfaCode(AppError):
+    status, code, title = 401, "invalid_mfa_code", "The code is not valid"
+
+
 class CsrfFailed(AppError):
     status, code, title = 403, "csrf_failed", "CSRF token missing or invalid"
 

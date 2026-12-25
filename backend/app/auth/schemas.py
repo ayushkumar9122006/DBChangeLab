@@ -23,6 +23,12 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    code: str | None = Field(
+        None,
+        min_length=6,
+        max_length=32,
+        description="Authenticator or recovery code, after an `mfa_required` answer.",
+    )
 
     @field_validator("email")
     @classmethod
@@ -37,3 +43,57 @@ class UserOut(BaseModel):
     email: str
     display_name: str
     created_at: datetime
+
+
+class PasswordConfirm(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class MfaCode(BaseModel):
+    code: str = Field(min_length=6, max_length=7)
+
+
+class MfaDisable(PasswordConfirm):
+    code: str = Field(min_length=6, max_length=32)
+
+
+class MfaSetupOut(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class RecoveryCodesOut(BaseModel):
+    recovery_codes: list[str] = Field(description="Shown once; each works once.")
+
+
+class AccountSecurityOut(BaseModel):
+    mfa_enabled: bool
+    recovery_codes_left: int
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
+
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def _normalise_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    new_password: str = Field(min_length=12, max_length=128)
+
+
+class SessionOut(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    last_seen_at: datetime
+    ip_address: str | None
+    user_agent: str | None
+    current: bool

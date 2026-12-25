@@ -275,6 +275,17 @@ dependencies, and gitleaks secret scanning over the git history.
   shown as plain text, and citations are checked; a wrong sentence is still possible.
 - The key is server configuration, never returned by the API.
 
+## Account security
+
+- Two-factor authentication with an authenticator app (TOTP, RFC 6238). The secret is encrypted
+  with the key-encryption key, a code works once, and guesses are limited to 20 an hour per user.
+  Ten recovery codes, stored as hashes. Turning it off needs the password and a code.
+- Password reset links work once and expire. Only a hash is stored, the token travels in the URL
+  fragment, the answer does not reveal whether the account exists, and every session is signed
+  out. A reset does not turn off two-factor authentication.
+- Users can see and end their own sessions. Changing the password ends the others.
+- For someone locked out: `python -m app.admin reset-link` and `disable-mfa`.
+
 ## Production hardening (Phase 17)
 
 See [deployment.md](deployment.md). The production stack terminates TLS with HSTS, publishes
@@ -286,9 +297,8 @@ vulnerability.
 
 ## Known gaps (release 0.1.0)
 
-- No multi-factor authentication, password reset, email verification or account lockout beyond
-  rate limiting.
-- No session listing UI (sessions can be revoked all at once).
+- Two-factor authentication is optional; an organization cannot require it. No email
+  verification, no single sign-on, and no account lockout beyond rate limiting.
 - Rate limits are fixed-window per process configuration; no global abuse detection.
 - Registration is open unless closed by configuration; there are no invitations.
 - No cloud KMS provider: the key-encryption key is a file on the host.
