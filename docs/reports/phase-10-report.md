@@ -35,7 +35,7 @@ See [ADR 0029](../architecture/adr/0029-experiment-isolation.md).
 | Suite | Result |
 |---|---|
 | Backend (PostgreSQL 16, Redis) | 196 passed, 18 skipped (17 MySQL rule cases without a server, and the live GitHub test). ruff, format, mypy and import-linter clean. |
-| Connectors | 141 unit tests passed. The experiment conformance test passed on PostgreSQL 13, 16 and 17; the rest of the conformance suite was not run locally. |
+| Connectors | 145 unit tests passed. The experiment conformance test passed on PostgreSQL 13, 16 and 17; the rest of the conformance suite was not run locally. |
 | Migration 0011 | upgrade, downgrade, upgrade, `alembic check`: no drift. |
 | Frontend | 55 passed (2 new); typecheck, lint and build OK. |
 | Compose smoke test | OK, including a refused experiment with a superuser account (without the GitHub scan locally). |
@@ -74,3 +74,9 @@ lock timeouts and lost connections, recovery steps and data consistency checks.
 GitHub Actions run 51730287831 on commit `92e2b75`: **all 10 jobs passed**, including the Compose
 smoke test with the refused experiment and the real GitHub scan. Backend: 213 passed,
 1 skipped. Connector conformance across all engines: 335 passed, 57 skipped.
+
+The next run (51730926438, on the report commit `da02f33`) failed in one connector unit test of
+mine: it required a SQLite query on 50 000 rows to become measurably slower, which is not true
+on a fast runner. The test now checks the plan change, and the thresholds are tested with fixed
+figures. The backend and conformance tests that expect "slower" use a PostgreSQL scan of
+100 000 rows and also depend on timing.

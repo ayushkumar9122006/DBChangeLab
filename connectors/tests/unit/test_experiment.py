@@ -9,6 +9,9 @@ from dbchangelab_connectors.sdk.experiment import (
     ExperimentCancelled,
     ExperimentRefused,
     ExperimentSpec,
+    QueryMeasure,
+    compare_query,
+    overall,
     split_statements,
     validate,
 )
@@ -93,7 +96,8 @@ def test_sqlite_experiment_runs_on_a_copy(tmp_path: Path) -> None:
     assert path.read_bytes() == before  # the source is untouched
     query = result.queries[0]
     assert query.after and query.before.runs == query.after.runs == 5
-    assert result.outcome == "slower", query
+    # How much slower depends on the machine; the plan change does not.
+    assert not query.before.plan.warnings  # type: ignore[union-attr]
     assert any("Full table scan" in w for w in query.after.plan.warnings)  # type: ignore[union-attr]
 
     broke = _run(path, spec("ALTER TABLE t DROP COLUMN note", "SELECT note FROM t WHERE id = 1"))
@@ -101,6 +105,21 @@ def test_sqlite_experiment_runs_on_a_copy(tmp_path: Path) -> None:
 
     failed = _run(path, spec("DROP INDEX missing", "SELECT 1"))
     assert failed.outcome == "change_failed" and failed.queries[0].outcome == "not_measured"
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "outcome"),
+    [(2.0, 4.0, "slower"), (4.0, 2.0, "faster"), (0.1, 0.5, "similar"), (10.0, 14.0, "similar")],
+)
+def test_comparison_needs_both_a_ratio_and_a_difference(
+    before: float, after: float, outcome: str
+) -> None:
+    compared = compare_query(
+        "q", QueryMeasure(p50_ms=before, rows=1), QueryMeasure(p50_ms=after, rows=1)
+    )
+    assert compared.outcome == outcome and overall([], [compared]) == (
+        "no_difference_observed" if outcome == "similar" else outcome
+    )
 
 
 def test_cancel_still_removes_the_copy(tmp_path: Path) -> None:
