@@ -179,7 +179,9 @@ TIMESCALE_SEED = [
     "select add_dimension('inventory.metrics', by_hash('device', 2))",
     "create view inventory.latest as "
     "select device, max(at) as at from inventory.metrics group by 1",
-    "insert into inventory.metrics select timestamptz '2026-01-01' + g * interval '1 hour', "
+    # Far in the future: the retention job below starts at once and must find nothing to drop,
+    # or it races with the statements after it.
+    "insert into inventory.metrics select timestamptz '2100-01-01' + g * interval '1 hour', "
     "g % 3, g from generate_series(1, 60) g",
     "create materialized view inventory.daily with (timescaledb.continuous) as "
     "select time_bucket('1 day', at) as day, device, avg(value) as mean "
