@@ -14,6 +14,7 @@ from dbchangelab_analysis import sql as sqlmod
 from dbchangelab_analysis.detectors.base import Export, FileContext
 from dbchangelab_analysis.detectors.keys import key_pattern
 from dbchangelab_analysis.libraries import NPM, drizzle_engine, npm_package
+from dbchangelab_analysis.migrations.javascript import parse_javascript_migration
 from dbchangelab_analysis.model import (
     Certainty,
     ComponentKind,
@@ -27,7 +28,7 @@ from dbchangelab_analysis.model import (
 from dbchangelab_analysis.parsing import DYNAMIC, StringValue, js_string, text, walk
 
 DETECTOR = "javascript"
-VERSION = "1"
+VERSION = "2"
 MAX_DEPTH = 300
 
 SQL_LIBS = (
@@ -497,12 +498,12 @@ class JavaScriptDetector:
         if not any(p in ("migrations", "migration") for p in path.parts[:-1]):
             return
         source = self.ctx.source
-        if b"MigrationInterface" in source:
+        if b"MigrationInterface" in source or b"queryRunner" in source:
             tool = "typeorm"
         elif b"queryInterface" in source and (b"up" in source):
             tool = "sequelize"
         elif (
-            re.search(rb"exports\.up|export\s+(async\s+)?function\s+up|up\s*[:=]", source)
+            re.search(rb"exports\.up|export\s+(async\s+)?function\s+up|\bup\s*[:=(]", source)
             and b"knex" in source
         ):
             tool = "knex"
@@ -510,9 +511,10 @@ class JavaScriptDetector:
             return
         self.migration_tool = tool
         version = re.match(r"^(\d+)", path.name)
+        script = parse_javascript_migration(self.root, js_string, tool)
         self.ctx.migrations.append(
             MigrationFile(path=self.ctx.path, tool=tool, version=version.group(1) if version else None,
-                          language=self.ctx.language)
+                          language=self.ctx.language, direction="up", operations=script.operations)
         )  # fmt: skip
         self.ctx.component(
             ComponentKind.MIGRATION, path.name, self.root, tool, None,

@@ -65,6 +65,7 @@ class Analysed:
     index_columns: list[str]
     rows: int | None
     old_type: str | None = None
+    old_nullable: bool | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -218,6 +219,7 @@ def analyse_operations(
                 table.key if table else None,
                 current.key if current else None,
                 columns, rows, current.type if current else None,
+                current.nullable if current else None,
             )
         )  # fmt: skip
         if schema is not None and status not in ("conflict", "already_applied"):
@@ -308,7 +310,9 @@ def _operation_findings(a: Analysed, engine: str, schema: Schema | None) -> list
                if engine in ONLINE_DDL else "."),
             recommendation="Add the column as nullable or with a default, backfill it, "
             "then make it NOT NULL.", confidence=size_confidence)  # fmt: skip
-    if k is OpKind.SET_NOT_NULL:
+    if k is OpKind.SET_NOT_NULL or (
+        k is OpKind.ALTER_COLUMN and op.nullable is False and a.old_nullable is True
+    ):
         add("may_reject_existing_data", Severity.MEDIUM, f"Requires {name}.{op.column} NOT NULL",
             "The statement fails if any row holds NULL; the snapshot does not show data.",
             recommendation="Check for NULLs and backfill before this runs."

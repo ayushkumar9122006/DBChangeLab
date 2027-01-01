@@ -35,7 +35,7 @@ from dbchangelab_analysis.model import (
 )
 from dbchangelab_analysis.parsing import count_errors, parse
 
-ANALYZER_VERSION = "0.9.0"
+ANALYZER_VERSION = "0.10.0"
 MAX_CALLS = 50_000
 DETECTORS = {
     python.DETECTOR: python.VERSION,
@@ -85,8 +85,9 @@ LIMITATIONS = [
     "Kotlin, C# and PHP when exactly one scanned class implements it.",
     "Java and Go: migrations written in those languages, jOOQ, ent, sqlc configuration and MyBatis "
     "XML mappers are not analysed.",
-    "Rails, Laravel, Doctrine and Entity Framework Core migrations: only the way up is read. "
-    "Helper methods, model code and names built at runtime are listed as not understood. Types "
+    "Rails, Laravel, Doctrine, Entity Framework Core, Knex, Sequelize and TypeORM migrations: only "
+    "the way up is read. Helpers in other files, model code and names built at runtime are listed "
+    "as not understood. Types "
     "are those of PostgreSQL and MySQL. Indexes that Rails renames along with a column are not "
     "shown.",
     "Ruby has no declared types: a variable is followed only from an assignment such as "

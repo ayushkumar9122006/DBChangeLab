@@ -92,6 +92,13 @@ def _postgresql(op: MigrationOperation, ctx: Context) -> Behaviour | None:
         return _pg("metadata")
     if k is OpKind.SET_NOT_NULL:
         return _pg("scan")
+    if k is OpKind.ALTER_COLUMN:  # a framework's full redefinition, sent as several statements
+        new = parse_type(op.type)
+        if op.type is not None and (ctx.old_type is None or new is None):
+            return _pg("unknown", note="The current type is not known.")
+        if ctx.old_type and new and not postgres_keeps_storage(ctx.old_type, new):
+            return _pg("rewrite", note="The table and its indexes are rewritten.")
+        return _pg("scan" if op.nullable is False and ctx.old_nullable is not False else "metadata")
     if k is OpKind.CREATE_INDEX:
         if op.concurrently:
             return _pg("index_build", "SHARE UPDATE EXCLUSIVE")

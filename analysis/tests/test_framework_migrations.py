@@ -72,6 +72,35 @@ def facts(op: MigrationOperation, engine: str) -> dict[str, Any]:
     return {k: v for k, v in values.items() if v not in (None, [], False)}
 
 
+CHANGES = ("drop_default", "set_default", "drop_not_null", "set_not_null", "alter_column_type")
+
+
+def folded(given: list[dict[str, Any]], engine: str) -> list[dict[str, Any]]:
+    """Knex and Sequelize redefine a column with one call, which PostgreSQL gets as several
+    statements. MySQL writes a unique constraint and a unique index the same way."""
+    out: list[dict[str, Any]] = []
+    for stated in given:
+        op = dict(stated)
+        if "table" in op:
+            op["table"] = op["table"].removeprefix("public.")
+        if engine == "mysql" and op.get("constraint") == "unique":
+            del op["constraint"]
+            op |= {"kind": "create_index", "unique": True}
+        if op["kind"] in CHANGES:
+            last = out[-1] if out else {}
+            if (last.get("kind"), last.get("table"), last.get("column")) != (
+                "alter_column", op["table"], op["column"]
+            ):  # fmt: skip
+                last = {"kind": "alter_column", "table": op["table"], "column": op["column"]}
+                out.append(last)
+            last |= {k: v for k, v in op.items() if k in ("type", "default", "nullable")}
+            if op["kind"] == "set_not_null":
+                last.pop("nullable", None)
+            continue
+        out.append(op)
+    return out
+
+
 def without_bookkeeping(sql: str) -> str:
     """What the framework adds around a migration, and Laravel's reset of properties the
     column never had."""
@@ -96,7 +125,10 @@ def recorded(framework: str, engine: str) -> dict[str, list[dict[str, Any]]]:
 
 
 def migrations(tmp_path: Path, framework: str, suffix: str) -> list[MigrationFile]:
-    files = {f"db/migrate/{p.name}": p.read_text() for p in (ROOT / framework).glob(f"*{suffix}")}
+    files = {
+        f"{'src/migrations' if suffix[-1] == 's' and suffix != '.cs' else 'db/migrate'}/{p.name}": p.read_text()
+        for p in (ROOT / framework).glob(f"*{suffix}")
+    }
     return scan(tmp_path, files).migrations
 
 
@@ -104,6 +136,9 @@ def migrations(tmp_path: Path, framework: str, suffix: str) -> list[MigrationFil
         ("rails", ".rb", "postgresql"), ("rails-mysql", ".rb", "mysql"),
         ("laravel", ".php", "postgresql"), ("laravel-mysql", ".php", "mysql"),
         ("efcore", ".cs", "postgresql"),
+        ("knex", "s", "postgresql"), ("knex-mysql", ".js", "mysql"),
+        ("sequelize", ".js", "postgresql"), ("sequelize-mysql", ".js", "mysql"),
+        ("typeorm", ".ts", "postgresql"), ("typeorm-mysql", ".ts", "mysql"),
     ],
 )  # fmt: skip
 def test_same_operations_as_the_framework(
@@ -124,6 +159,23 @@ def test_same_operations_as_the_framework(
         if name == "20240201000001_create_parcels.rb":
             # On MySQL the index is part of CREATE TABLE.
             assert ours.pop(1)["name"] == "index_parcels_on_depot_id"
+        if framework.startswith(("knex", "sequelize")):
+            ours, theirs = folded(ours, engine), folded(theirs, engine)
+        if name == "1704067200002-BuildOrders.ts":
+            # Before dropping a table TypeORM drops the indexes and foreign keys it finds on it.
+            assert [op["kind"] for op in theirs[-3:]] == [
+                "drop_index", "drop_constraint", "drop_table"]  # fmt: skip
+            del theirs[-3:-1]
+        if name == "1704067200004-ChangeColumns.ts":
+            # Whether TypeORM replaces a column or changes it in place depends on its old type,
+            # which the code does not state. So replacing it is read as something that may happen.
+            at = next(i for i, op in enumerate(theirs) if op["kind"] == "add_column")
+            assert ours[:2] == theirs[at - 1 : at + 1]
+            assert [op["column"] for op in ours] == ["phone", "phone", "email", "email"]
+            assert theirs[-1] == {
+                "kind": "drop_not_null", "table": "customer", "column": "email", "nullable": True}  # fmt: skip
+            assert all(op.conditional and op.note for op in m.operations or [])
+            continue
         assert ours == theirs, name
 
 

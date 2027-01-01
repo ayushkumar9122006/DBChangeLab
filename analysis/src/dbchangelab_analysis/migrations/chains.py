@@ -101,8 +101,8 @@ def order_migrations(migrations: Sequence[dict[str, Any]]) -> list[Chain]:
             chain.paths = [m["path"] for m in ordered]
             chain.heads = chain.paths[-1:]
             versions = [m.get("version") for m in ordered if m.get("version")]
-            # Laravel and Entity Framework order by the whole name, so a shared time is fine.
-            whole_name = tool in ("laravel", "efcore")
+            # These order by the whole name, so a shared time is fine.
+            whole_name = tool in ("laravel", "efcore", "knex", "sequelize")
             if len(versions) != len(set(versions)) and not whole_name:
                 chain.problems.append("two files have the same version number")
             if len(versions) != len(ordered):

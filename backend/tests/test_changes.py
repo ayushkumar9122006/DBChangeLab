@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.changes.analyzer import analyse
-from app.changes.schema import Schema
+from app.changes.schema import Column, Schema, Table
 from tests.test_connections import _member
 from tests.test_graph import demo, demo_databases_ready  # noqa: F401  (pytest fixtures)
 from tests.test_source import DEMO, SHA, _scan, _tarball, fake, src  # noqa: F401  (pytest fixtures)
@@ -193,10 +193,33 @@ public partial class DropStatus : Migration
     }
 }
 """),
+    "knex": ("api/migrations/20240101000000_drop_status.js", """
+exports.up = (knex) => knex.schema.alterTable("orders", (table) => {
+  table.dropColumn("status");
+  table.renameColumn("customer_id", "buyer_id");
+});
+"""),
+    "sequelize": ("web/migrations/20240101000000-drop-status.js", """
+module.exports = {
+  async up(queryInterface) {
+    await queryInterface.removeColumn("orders", "status");
+    await queryInterface.renameColumn("orders", "customer_id", "buyer_id");
+  },
+};
+"""),
+    "typeorm": ("src/migrations/1704067200000-DropStatus.ts", """
+import { MigrationInterface, QueryRunner } from "typeorm";
+export class DropStatus1704067200000 implements MigrationInterface {
+  async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.dropColumn("orders", "status");
+    await queryRunner.query(`ALTER TABLE "orders" RENAME COLUMN "customer_id" TO "buyer_id"`);
+  }
+}
+"""),
 }  # fmt: skip
 
 
-async def test_rails_laravel_and_efcore_migrations(demo: dict[str, Any]) -> None:  # noqa: F811
+async def test_framework_migrations_from_scan_to_impact(demo: dict[str, Any]) -> None:  # noqa: F811
     """From the scan of the files to the impact on the real schema and the application."""
     files = {path: source.encode() for path, source in FRAMEWORK_MIGRATIONS.values()}
     demo["fake"].archive = _tarball(DEMO, f"acme-shop-{SHA[:7]}", files)
@@ -224,6 +247,21 @@ def test_the_frameworks_own_type_is_used_on_mysql() -> None:
         analysed, _ = analyse([op], engine, (8, 4), None)
         assert analysed[0].op.type == expected
     assert op.type == "boolean"
+
+
+def test_redefining_a_column_says_when_it_becomes_not_null() -> None:
+    for column, kind, work, rejects in (
+        ("a", "varchar(10)", "scan", True), ("b", "varchar(20)", "metadata", False),
+        ("b", "integer", "rewrite", False),
+    ):  # fmt: skip
+        schema = Schema("postgresql", [], {})
+        columns = {"a": Column("a", "varchar(10)", True), "b": Column("b", "varchar(10)", False)}
+        schema.tables = {"t": [Table("t", None, "t", columns=columns)]}
+        op = MigrationOperation(kind=OpKind.ALTER_COLUMN, table="t", column=column, type=kind,
+                                nullable=False)  # fmt: skip
+        analysed, findings = analyse([op], "postgresql", (17,), schema)
+        assert analysed[0].behaviour is not None and analysed[0].behaviour.work == work
+        assert ("may_reject_existing_data" in {f.code for f in findings}) is rejects
 
 
 def test_renaming_an_index_is_visible_to_later_operations() -> None:
