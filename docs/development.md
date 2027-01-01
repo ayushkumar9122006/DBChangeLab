@@ -30,10 +30,10 @@ Run the API with auto-reload (development settings: plain-HTTP cookies, readable
 DBCL_COOKIE_SECURE=false DBCL_LOG_JSON=false uv run uvicorn app.main:create_app --factory --reload
 ```
 
-Run a worker (needed for schema snapshots):
+Run a worker (needed for schema snapshots; `-B` also runs the snapshot scheduler):
 
 ```bash
-uv run celery -A app.jobs.celery_app worker -Q default --loglevel=INFO
+uv run celery -A app.jobs.celery_app worker -B -s /tmp/celerybeat-schedule -Q default --loglevel=INFO
 ```
 
 Run the frontend (from `frontend/`); it proxies `/api` to `localhost:8000`, so the browser sees a

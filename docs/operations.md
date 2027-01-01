@@ -59,6 +59,7 @@ restore takes.
 | Incident | What to do |
 |---|---|
 | API or worker unhealthy | `docker compose logs <service>`, then `docker compose up -d --wait`. |
+| Scheduled snapshots stop | The worker runs the scheduler (`-B`): check that a worker is up and its logs show `queue_due_snapshots` every minute. |
 | Redis lost or emptied | Restart it. The `scheduler` requeues lost jobs once the queue is empty (within about 5 to 15 minutes). |
 | Worker died during a job | Requeued after its heartbeat stops; it fails when its attempts are used up. |
 | Database volume lost or corrupted | `restore.sh` with the newest dump. |

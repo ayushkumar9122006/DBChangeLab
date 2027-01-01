@@ -87,7 +87,9 @@ release.
   have not been checked against real deployments.
 - The rehearsed failures are a lost connection and a lock timeout; not disk, server or
   replication failures.
-- No scheduled snapshots, drift alerts or continuous monitoring after deployment.
+- Scheduled snapshots record drift but send no alert. The shortest interval is an hour, and a
+  change made and undone between two of them is not seen. An incomplete snapshot (object limit)
+  is stored but not compared. There is no continuous monitoring after deployment.
 - The assistant's rule-based answers are tested. Free-form questions through Claude have **never
   run against the real provider**.
 - Passports are hashed, not signed. Export is JSON, Markdown or HTML; no PDF.

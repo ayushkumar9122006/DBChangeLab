@@ -28,6 +28,54 @@ analytical, graph and time-series), without forcing them into a single relationa
 > See [docs/status.md](docs/status.md) for exactly what works today and
 > [docs/database-support-matrix.md](docs/database-support-matrix.md) for connector status.
 
+## Screenshots
+
+Screenshots are being added.
+
+All data shown is demonstration data: a fictional shop ("Demo Shop"), with this repository's
+[`demo/`](demo/) services as its application code.
+
+## How it works
+
+A change goes through evidence before it gets a verdict, and is checked again after it ships:
+
+```mermaid
+flowchart LR
+    DB[(Your database)] -->|read-only| SNAP[Schema snapshot]
+    SNAP -->|scheduled| DRIFT[Drift detection]
+    REPO[GitHub repository] --> SCAN[Source analysis]
+    SNAP --> GRAPH[Dependency graph]
+    SCAN --> GRAPH
+    CHANGE[Proposed migration or SQL] --> IMPACT[Impact analysis]
+    GRAPH --> IMPACT
+    IMPACT --> COMPAT[Compatibility]
+    IMPACT --> EXP[Experiments on disposable copies]
+    COMPAT --> RISK{Deployment risk<br/>PASS · WARNING · BLOCK · INCONCLUSIVE}
+    EXP --> RISK
+    RISK --> DEPLOY[You deploy]
+    DEPLOY --> VERIFY[Post-deployment verification]
+    VERIFY --> PASSPORT[Change passport]
+```
+
+The moving parts:
+
+```mermaid
+flowchart LR
+    B[Browser] --> N[nginx: React app and /api proxy]
+    N --> API[FastAPI]
+    API --> PG[(PostgreSQL<br/>row-level security)]
+    API -->|job id| R[(Redis)]
+    R --> W[Worker and scheduler]
+    W --> PG
+    W -->|read-only| T[(Target databases)]
+    W --> GH[GitHub API]
+```
+
+Drift detection: pick a connection in the database explorer and turn on **Automatic snapshots**
+(every hour to every 30 days through the API). The database is read on that schedule; a new
+version is stored, and recorded in the audit log as `schema.drift_detected`, only when the
+schema differs from the latest one. No alert is sent: look at the history or the audit log.
+
 ## What works today
 
 - Accounts with secure server-side sessions (Argon2id, HttpOnly cookies, CSRF protection,
@@ -37,7 +85,7 @@ analytical, graph and time-series), without forcing them into a single relationa
   viewer), and projects.
 - Tenant isolation, enforced in the service layer **and** by PostgreSQL row-level security.
 - An append-only audit log of security-relevant actions, viewable by organization admins.
-- Database connections for all 23 engines (not every feature works on every engine, see the
+- Database connections for all 34 engines (not every feature works on every engine, see the
   [support matrix](docs/database-support-matrix.md)): a pluggable adapter
   SDK with engine-specific capabilities, read-only sessions enforced on the server where the
   engine allows it, TLS, SSRF protection, envelope-encrypted credentials and connection tests
@@ -135,7 +183,7 @@ secrets in files, backups and monitoring. See [deployment](docs/deployment.md) a
 
 ## Documentation
 
-- After release 0.1.0: [report](docs/reports/post-0.1.0-report.md)
+- After release 0.1.0: [reports](docs/reports/)
 - Release 0.1.0: [checklist](docs/release/release-checklist.md) ·
   [known limitations](docs/release/known-limitations.md) · [tests](docs/release/test-report.md) ·
   [security](docs/release/security-report.md) · [performance](docs/release/performance-report.md) ·
@@ -162,6 +210,11 @@ secrets in files, backups and monitoring. See [deployment](docs/deployment.md) a
 - [Assistant and duration baseline](docs/assistant.md)
 - [Phase reports](docs/reports/)
 - [Contributing](CONTRIBUTING.md)
+
+## Contributing
+
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up, the checks CI
+runs, adding a database connector, and what would be most useful to build next.
 
 ## Licence
 

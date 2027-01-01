@@ -308,7 +308,7 @@ analysis, compatibility or experiments. SQL Server, Oracle, DynamoDB, Snowflake,
 
 ## Not implemented
 
-Scheduled (periodic) snapshots and drift alerts, rename detection in diffs,
+Drift alerts (drift is recorded, nothing is sent), rename detection in diffs,
 snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client
 certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, cloud KMS, GitHub
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
