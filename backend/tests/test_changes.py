@@ -6,12 +6,15 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from dbchangelab_analysis.migrations import MigrationOperation, OpKind, parse_sql_script
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.changes.analyzer import analyse
+from app.changes.schema import Schema
 from tests.test_connections import _member
 from tests.test_graph import demo, demo_databases_ready  # noqa: F401  (pytest fixtures)
-from tests.test_source import fake, src  # noqa: F401  (pytest fixtures)
+from tests.test_source import DEMO, SHA, _scan, _tarball, fake, src  # noqa: F401  (pytest fixtures)
 
 ALEMBIC_2 = "orders-api/migrations/versions/0002_order_items.py"
 SECRET = "do-not-store-this-literal"
@@ -159,3 +162,73 @@ async def test_requests_permissions_and_isolation(
     resp = await demo["owner"].delete(f"{demo['repos']}/{demo['repo']['id']}")
     assert resp.status_code == 204, resp.text
     assert (await demo["owner"].get(url)).json()["items"] == []
+
+
+FRAMEWORK_MIGRATIONS = {
+    "rails": ("db/migrate/20240101000000_drop_status.rb", """
+class DropStatus < ActiveRecord::Migration[7.1]
+  def change
+    remove_column :orders, :status, :string
+    rename_column :orders, :customer_id, :buyer_id
+  end
+end
+"""),
+    "laravel": ("database/migrations/2024_01_01_000000_drop_status.php", """<?php
+return new class extends Migration {
+    public function up(): void {
+        Schema::table('orders', function (Blueprint $table) {
+            $table->dropColumn('status');
+            $table->renameColumn('customer_id', 'buyer_id');
+        });
+    }
+};
+"""),
+    "efcore": ("Shop/Migrations/20240101000000_DropStatus.cs", """
+public partial class DropStatus : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(name: "status", table: "orders");
+        migrationBuilder.RenameColumn(name: "customer_id", table: "orders", newName: "buyer_id");
+    }
+}
+"""),
+}  # fmt: skip
+
+
+async def test_rails_laravel_and_efcore_migrations(demo: dict[str, Any]) -> None:  # noqa: F811
+    """From the scan of the files to the impact on the real schema and the application."""
+    files = {path: source.encode() for path, source in FRAMEWORK_MIGRATIONS.values()}
+    demo["fake"].archive = _tarball(DEMO, f"acme-shop-{SHA[:7]}", files)
+    await _scan(demo, demo["repo"])
+    listed = (await demo["owner"].get(f"{demo['project_url']}/migrations")).json()
+    chains = {c["tool"]: c for c in listed[0]["chains"]}
+    for tool, (path, _) in FRAMEWORK_MIGRATIONS.items():
+        assert [(m["path"], m["operation_count"]) for m in chains[tool]["migrations"]] == [
+            (path, 2)
+        ]
+        assert chains[tool]["problems"] == []
+        result = await _analyse(demo, repository_id=demo["repo"]["id"], path=path)
+        assert [(o["kind"], o["status"]) for o in result["operations"]] == [
+            ("drop_column", "applies"), ("rename_column", "applies"),
+        ]  # fmt: skip
+        codes = _codes(result)
+        assert codes["data_loss"] == "high" and codes["rename"] == "high"
+        assert codes["application_impact"] == "critical", tool
+
+
+def test_the_frameworks_own_type_is_used_on_mysql() -> None:
+    op = MigrationOperation(kind=OpKind.ALTER_COLUMN_TYPE, table="t", column="open",
+                            type="boolean", type_mysql="tinyint(1)")  # fmt: skip
+    for engine, expected in (("mysql", "tinyint(1)"), ("postgresql", "boolean")):
+        analysed, _ = analyse([op], engine, (8, 4), None)
+        assert analysed[0].op.type == expected
+    assert op.type == "boolean"
+
+
+def test_renaming_an_index_is_visible_to_later_operations() -> None:
+    script = parse_sql_script(
+        "CREATE TABLE t (a int); CREATE INDEX i ON t (a); ALTER INDEX i RENAME TO j; DROP INDEX j;"
+    )
+    analysed, _ = analyse(script.operations, "postgresql", (17,), Schema("postgresql", [], {}))
+    assert [a.status for a in analysed] == ["new_object", "new_object", "unknown", "applies"]

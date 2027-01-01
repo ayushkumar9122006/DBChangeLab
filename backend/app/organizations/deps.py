@@ -11,7 +11,7 @@ from fastapi import Depends, Request
 from sqlalchemy import select
 
 from app.audit.service import Outcome, record_detached
-from app.auth.deps import CurrentPrincipal, Principal, current_principal
+from app.auth.deps import CurrentPrincipal, Principal, current_principal, signed_in
 from app.auth.permissions import Permission, Role, has_permission
 from app.core.db import set_tenant_context
 from app.core.deps import DatabaseDep, DbSession, RequestMetaDep, SettingsDep
@@ -93,7 +93,7 @@ def require_permission_detached(
         meta: RequestMetaDep,
     ) -> OrgContext:
         async with database.sessionmaker() as db, db.begin():
-            principal = await current_principal(request, db, settings)
+            principal = await current_principal(await signed_in(request, db, settings), settings)
             ctx = await org_context(org_id, principal, db)
         if not ctx.can(permission):
             await record_detached(

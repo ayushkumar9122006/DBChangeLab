@@ -22,24 +22,25 @@ from dbchangelab_analysis.detectors.common import (
     key_fact,
     model_definition,
     model_fact,
-    plural,
-    snake,
 )
 from dbchangelab_analysis.detectors.java import REDIS_OPERATIONS
 from dbchangelab_analysis.libraries import RUBYGEMS
+from dbchangelab_analysis.migrations.rails import parse_rails_migration
 from dbchangelab_analysis.model import (
     Certainty,
     ComponentKind,
     Dependency,
     Family,
+    MigrationFile,
     Operation,
     Target,
     TargetKind,
 )
+from dbchangelab_analysis.naming import plural, snake
 from dbchangelab_analysis.parsing import DYNAMIC, Span, StringValue, text, walk
 
 DETECTOR = "ruby"
-VERSION = "1"
+VERSION = "2"
 
 SCOPES = {"class", "module"}
 METHODS = {"method", "singleton_method"}
@@ -408,6 +409,13 @@ class RubyDetector:
             self.ctx.component(
                 ComponentKind.MIGRATION, stem, node, "rails", symbol,
                 version=version[0] if version else None,
+            )  # fmt: skip
+            script = parse_rails_migration(node, lambda n: self.string(n, {}))
+            self.ctx.migrations.append(
+                MigrationFile(
+                    path=self.ctx.path, tool="rails", version=version[0] if version else None,
+                    language="ruby", operations=script.operations,
+                )
             )  # fmt: skip
 
     def _assign(self, node: Node, types: dict[str, str], fields_only: bool = False) -> None:

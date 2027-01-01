@@ -48,6 +48,10 @@ class MfaSetupRequired(AppError):
     status, code, title = 403, "mfa_setup_required", "Two-factor authentication is required"
 
 
+class EmailVerificationRequired(AppError):
+    status, code, title = 403, "email_verification_required", "Confirm your email address first"
+
+
 class NotFound(AppError):
     status, code, title = 404, "not_found", "Resource not found"
 

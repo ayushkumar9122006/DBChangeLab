@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.service import Outcome, record, record_detached
 from app.auth import service
-from app.auth.account_router import check_login_code
-from app.auth.deps import CurrentPrincipal
+from app.auth.account_router import check_login_code, send_verification
+from app.auth.deps import CurrentPrincipal, SignedInPrincipal
 from app.auth.models import User
 from app.auth.permissions import Role
 from app.auth.schemas import LoginRequest, RegisterRequest, UserOut
@@ -23,6 +23,7 @@ from app.core.deps import (
     SettingsDep,
 )
 from app.core.errors import InvalidCredentials, MfaRequired, PermissionDenied
+from app.core.mail import mail_configured
 from app.core.security import hash_token
 from app.organizations import invitations
 from app.organizations.schemas import InvitationAccepted, InvitationPreview, InvitationToken
@@ -69,6 +70,12 @@ def _clear_session_cookies(response: Response, settings: Settings) -> None:
         )
 
 
+def _user_out(user: User, settings: Settings) -> UserOut:
+    out = UserOut.model_validate(user)
+    out.must_verify_email = settings.email_verification_required and user.email_verified_at is None
+    return out
+
+
 async def _join(db: AsyncSession, meta: RequestMeta, token: str, user: User) -> uuid.UUID:
     invitation, org = await invitations.accept(db, token, user)
     await record(
@@ -88,6 +95,7 @@ async def _join(db: AsyncSession, meta: RequestMeta, token: str, user: User) -> 
 async def register(
     body: RegisterRequest,
     response: Response,
+    background: BackgroundTasks,
     db: DbSession,
     settings: SettingsDep,
     limiter: RateLimiterDep,
@@ -116,8 +124,10 @@ async def register(
     )
     if body.invitation is not None:
         await _join(db, meta, body.invitation, user)
+    if mail_configured(settings):
+        await send_verification(background, db, settings, meta, user)
     _set_session_cookies(response, settings, issued)
-    return UserOut.model_validate(user)
+    return _user_out(user, settings)
 
 
 @router.post("/login", response_model=UserOut)
@@ -160,12 +170,12 @@ async def login(
         resource_id=user.id,
     )
     _set_session_cookies(response, settings, issued)
-    return UserOut.model_validate(user)
+    return _user_out(user, settings)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(
-    principal: CurrentPrincipal,
+    principal: SignedInPrincipal,
     response: Response,
     db: DbSession,
     settings: SettingsDep,
@@ -187,7 +197,7 @@ async def logout(
 
 @router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)
 async def logout_all(
-    principal: CurrentPrincipal,
+    principal: SignedInPrincipal,
     response: Response,
     db: DbSession,
     settings: SettingsDep,
@@ -209,8 +219,8 @@ async def logout_all(
 
 
 @router.get("/me", response_model=UserOut)
-async def me(principal: CurrentPrincipal) -> UserOut:
-    return UserOut.model_validate(principal.user)
+async def me(principal: SignedInPrincipal, settings: SettingsDep) -> UserOut:
+    return _user_out(principal.user, settings)
 
 
 @router.post("/invitations/preview", response_model=InvitationPreview)

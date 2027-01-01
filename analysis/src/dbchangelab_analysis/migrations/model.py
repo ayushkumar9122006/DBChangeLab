@@ -57,6 +57,9 @@ class MigrationOperation(BaseModel):
     name: str | None = Field(None, description="Index, constraint or other object name")
     object_type: str | None = None
     type: str | None = Field(None, description="Column type as written")
+    type_mysql: str | None = Field(
+        None, description="Type on MySQL and MariaDB, where the framework picks another one there"
+    )
     nullable: bool | None = None
     default: DefaultKind | None = Field(
         None, description="Kind of server default; the value is never kept"

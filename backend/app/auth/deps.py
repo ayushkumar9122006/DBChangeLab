@@ -11,7 +11,7 @@ from app.auth.models import User, UserSession
 from app.auth.service import resolve_session
 from app.core.db import set_tenant_context
 from app.core.deps import DbSession, SettingsDep
-from app.core.errors import AuthenticationRequired, CsrfFailed
+from app.core.errors import AuthenticationRequired, CsrfFailed, EmailVerificationRequired
 from app.core.security import hash_token, tokens_equal
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -23,7 +23,7 @@ class Principal:
     session: UserSession
 
 
-async def current_principal(request: Request, db: DbSession, settings: SettingsDep) -> Principal:
+async def signed_in(request: Request, db: DbSession, settings: SettingsDep) -> Principal:
     token = request.cookies.get(settings.session_cookie_name)
     if not token:
         raise AuthenticationRequired()
@@ -39,8 +39,21 @@ async def current_principal(request: Request, db: DbSession, settings: SettingsD
     return Principal(user=user, session=session)
 
 
+async def current_principal(
+    principal: Annotated[Principal, Depends(signed_in)], settings: SettingsDep
+) -> Principal:
+    """Signed in and, where the installation asks for it, with a confirmed email address."""
+    if settings.email_verification_required and principal.user.email_verified_at is None:
+        raise EmailVerificationRequired("Open the link that was sent to your email address.")
+    return principal
+
+
 # Marker read by the route-coverage test: every API route must be public (allow-listed),
 # require authentication, or require a specific permission.
 current_principal.__dbcl_auth__ = "authenticated"  # type: ignore[attr-defined]
 
+signed_in.__dbcl_auth__ = "authenticated"  # type: ignore[attr-defined]
+
+# For the account's own pages, which have to work before the address is confirmed.
+SignedInPrincipal = Annotated[Principal, Depends(signed_in)]
 CurrentPrincipal = Annotated[Principal, Depends(current_principal)]

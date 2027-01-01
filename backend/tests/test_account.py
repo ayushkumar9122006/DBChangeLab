@@ -22,6 +22,7 @@ from app.core.db import Database
 from tests.conftest import PASSWORD, TEST_KEK
 
 AUTH = "/api/v1/auth"
+ORGS = "/api/v1/organizations"
 NEW_PASSWORD = "a-completely-new-passphrase"
 
 
@@ -85,7 +86,7 @@ async def test_login_needs_the_second_factor(make_user: Any, client: httpx.Async
     assert (await _login(client, user.email, code=recovery[0].upper())).status_code == 200
     assert (await _login(client, user.email, code=recovery[0])).status_code == 401
     state = (await user.get(f"{AUTH}/security")).json()
-    assert state == {"mfa_enabled": True, "recovery_codes_left": 9}
+    assert (state["mfa_enabled"], state["recovery_codes_left"]) == (True, 9)
 
     off = {"password": PASSWORD, "code": recovery[1]}
     assert (
@@ -161,8 +162,9 @@ async def test_password_reset_by_email(
     unknown = await client.post(f"{AUTH}/password-reset", json={"email": "nobody@example.com"})
     known = await client.post(f"{AUTH}/password-reset", json={"email": "Reset@example.com"})
     assert (unknown.status_code, unknown.text) == (known.status_code, known.text) == (202, "null")
-    assert [m["To"] for m in inbox.messages] == [user.email]
-    text = bytes(inbox.messages[0].get_payload(decode=True)).decode()
+    resets = [m for m in inbox.messages if str(m["Subject"]).startswith("Reset")]
+    assert [m["To"] for m in resets] == [user.email]
+    text = bytes(resets[0].get_payload(decode=True)).decode()
     found = re.search(r"https://app\.example\.com/reset-password#token=(\S+)", text)
     assert found
     token = found[1]
@@ -223,3 +225,84 @@ async def test_password_change_and_sessions(make_user: Any, client: httpx.AsyncC
     assert (await user.post(f"{AUTH}/password", json=right)).status_code == 204
     assert (await user.get(f"{AUTH}/me")).status_code == 200
     assert (await client.get(f"{AUTH}/me")).status_code == 401
+
+
+def _verification(inbox: _Inbox, to: str) -> str:
+    mail = [m for m in inbox.messages if m["To"] == to and "Confirm" in str(m["Subject"])][-1]
+    text = bytes(mail.get_payload(decode=True)).decode()
+    found = re.search(r"https://app\.example\.com/verify-email#token=(\S+)", text)
+    assert found
+    return found[1]
+
+
+async def test_email_is_confirmed_with_the_link(make_user: Any, inbox: _Inbox) -> None:
+    alice = await make_user("alice-mail@example.com")
+    mallory = await make_user("mallory-mail@example.com")
+    assert (await alice.get(f"{AUTH}/me")).json()["email_verified_at"] is None
+    state = (await alice.get(f"{AUTH}/security")).json()
+    assert (state["email_verified"], state["email_delivery"]) == (False, True)
+    first = _verification(inbox, alice.email)
+    assert (await alice.post(f"{AUTH}/email-verification")).status_code == 202
+    second = _verification(inbox, alice.email)
+    confirm = f"{AUTH}/email-verification/confirm"
+    # A newer link replaces the older one, and a link works only for its own account.
+    assert (await alice.post(confirm, json={"token": first})).status_code == 400
+    assert (await mallory.post(confirm, json={"token": second})).status_code == 400
+    assert (await alice.post(confirm, json={"token": second})).status_code == 204
+    assert (await alice.post(confirm, json={"token": second})).status_code == 400
+    assert (await alice.get(f"{AUTH}/me")).json()["email_verified_at"] is not None
+    assert (await alice.post(f"{AUTH}/email-verification")).status_code == 409
+
+
+async def test_verification_links_expire_and_need_a_session(
+    make_user: Any, client: httpx.AsyncClient, inbox: _Inbox, owner_engine: Any
+) -> None:
+    from sqlalchemy import text
+
+    user = await make_user("late-mail@example.com")
+    token = _verification(inbox, user.email)
+    body = {"token": token}
+    client.cookies.clear()
+    assert (await client.post(f"{AUTH}/email-verification/confirm", json=body)).status_code == 401
+    async with owner_engine.begin() as conn:
+        stored = await conn.scalars(text("select token_hash from email_verifications"))
+        assert token not in set(stored)
+        await conn.execute(text("update email_verifications set expires_at = now()"))
+    assert (await user.post(f"{AUTH}/email-verification/confirm", json=body)).status_code == 400
+
+
+async def test_required_verification_blocks_everything_else(
+    make_user: Any, inbox: _Inbox, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = await make_user("owner-mail@example.com")
+    org = (await owner.post(ORGS, json={"name": "Acme", "slug": "acme-mail"})).json()["id"]
+    monkeypatch.setattr(settings, "email_verification_required", True)
+    refused = [
+        await owner.get(ORGS), await owner.get(f"{ORGS}/{org}"),
+        await owner.post(ORGS, json={"name": "Other", "slug": "other-mail"}),
+        await owner.post(f"{AUTH}/invitations/accept", json={"token": "x" * 40}),
+    ]  # fmt: skip
+    assert {(r.status_code, r.json()["code"]) for r in refused} == {
+        (403, "email_verification_required")
+    }
+    assert (await owner.get(f"{AUTH}/me")).json()["must_verify_email"] is True
+    body = {"token": _verification(inbox, owner.email)}
+    assert (await owner.post(f"{AUTH}/email-verification/confirm", json=body)).status_code == 204
+    assert (await owner.get(f"{AUTH}/me")).json()["must_verify_email"] is False
+    assert (await owner.get(f"{ORGS}/{org}")).status_code == 200
+
+
+async def test_verification_without_email_and_by_the_operator(
+    make_user: Any, settings: Settings
+) -> None:
+    user = await make_user("quiet-mail@example.com")
+    assert (await user.post(f"{AUTH}/email-verification")).status_code == 409
+    with pytest.raises(ValueError, match="DBCL_EMAIL_VERIFICATION_REQUIRED"):
+        Settings(email_verification_required=True)
+    database = Database(settings)
+    try:
+        await admin.verify_email(database, user.email)
+        await admin.create_user(database, "operator-made@example.com", "Op", PASSWORD)
+    finally:
+        await database.dispose()
+    assert (await user.get(f"{AUTH}/security")).json()["email_verified"] is True

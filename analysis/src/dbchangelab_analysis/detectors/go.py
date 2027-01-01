@@ -20,8 +20,6 @@ from dbchangelab_analysis.detectors.common import (
     key_fact,
     model_definition,
     model_fact,
-    plural,
-    snake,
 )
 from dbchangelab_analysis.detectors.java import REDIS_OPERATIONS
 from dbchangelab_analysis.libraries import GO, go_module
@@ -33,6 +31,7 @@ from dbchangelab_analysis.model import (
     Target,
     TargetKind,
 )
+from dbchangelab_analysis.naming import plural, snake
 from dbchangelab_analysis.parsing import DYNAMIC, StringValue, text, walk
 
 DETECTOR = "go"

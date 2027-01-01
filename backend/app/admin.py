@@ -57,9 +57,10 @@ async def organization_ids(database: Database) -> AsyncIterator[uuid.UUID]:
 async def create_user(database: Database, email: str, name: str, password: str) -> None:
     body = RegisterRequest(email=email, password=password, display_name=name)
     async with database.sessionmaker() as db, db.begin():
-        await auth_service.register_user(
+        user = await auth_service.register_user(
             db, email=body.email, password=body.password, display_name=body.display_name
         )
+        user.email_verified_at = utcnow()  # the operator vouches for the address
 
 
 async def rewrap_keys(database: Database, settings: Settings) -> int:
@@ -94,6 +95,17 @@ async def disable_mfa(database: Database, email: str) -> None:
         await account.disable_mfa(db, user)
         await record(
             db, "auth.mfa_disable", resource_type="user", resource_id=user.id,
+            details={"by": "operator"},
+        )  # fmt: skip
+
+
+async def verify_email(database: Database, email: str) -> None:
+    """The operator vouches for the address, for example where no email can be sent."""
+    async with database.sessionmaker() as db, db.begin():
+        user = await _user(db, email)
+        user.email_verified_at = user.email_verified_at or utcnow()
+        await record(
+            db, "auth.email_verified", resource_type="user", resource_id=user.id,
             details={"by": "operator"},
         )  # fmt: skip
 
@@ -177,6 +189,9 @@ async def _main(args: argparse.Namespace) -> None:
         elif args.command == "disable-mfa":
             await disable_mfa(database, args.email)
             print(f"two-factor authentication is off for {args.email}")
+        elif args.command == "verify-email":
+            await verify_email(database, args.email)
+            print(f"{args.email} is confirmed")
         elif args.command == "rewrap-keys":
             print(f"re-wrapped {await rewrap_keys(database, settings)} data key(s)")
         else:
@@ -195,6 +210,8 @@ def main(argv: list[str] | None = None) -> None:
     link.add_argument("email")
     lost = commands.add_parser("disable-mfa", help="turn off two-factor for a locked-out user")
     lost.add_argument("email")
+    confirmed = commands.add_parser("verify-email", help="mark an email address as confirmed")
+    confirmed.add_argument("email")
     commands.add_parser("rewrap-keys", help="re-wrap encrypted keys with the current KEK")
     reaper = commands.add_parser("reap", help="requeue stalled jobs")
     reaper.add_argument("--every", type=int, help="keep running, every N seconds")

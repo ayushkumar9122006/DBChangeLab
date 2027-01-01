@@ -20,6 +20,7 @@ class User(IdMixin, TimestampMixin, Base):
     display_name: Mapped[str] = mapped_column(String(120))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     last_login_at: Mapped[datetime | None]
+    email_verified_at: Mapped[datetime | None]
     # Encrypted with the key-encryption key; in use only once totp_enabled_at is set.
     totp_secret: Mapped[bytes | None] = mapped_column(LargeBinary)
     totp_kek_id: Mapped[str | None] = mapped_column(String(64))
@@ -52,6 +53,20 @@ class PasswordReset(IdMixin, Base):
     """Single-use password reset link. Only the hash of its token is stored."""
 
     __tablename__ = "password_resets"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+    used_at: Mapped[datetime | None]
+
+
+class EmailVerification(IdMixin, Base):
+    """Single-use link that shows whose mailbox it is. Only the hash of its token is stored."""
+
+    __tablename__ = "email_verifications"
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True

@@ -90,6 +90,10 @@ class Settings(BaseSettings):
         True, description="Invited people may create an account while sign-up is closed."
     )
     password_reset_ttl_minutes: int = Field(30, ge=5, le=1440)
+    email_verification_ttl_hours: int = Field(48, ge=1, le=168)
+    email_verification_required: bool = Field(
+        False, description="Accounts can do nothing but confirm their address until they have."
+    )
 
     # Resource quotas
     quota_organizations_per_user: int = Field(10, ge=1)
@@ -221,6 +225,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _production_guards(self) -> Settings:
+        if self.email_verification_required and not (
+            self.smtp_host and self.mail_from and self.public_url
+        ):
+            raise ValueError(
+                "DBCL_EMAIL_VERIFICATION_REQUIRED needs DBCL_SMTP_HOST, DBCL_MAIL_FROM and "
+                "DBCL_PUBLIC_URL: without them nobody could confirm an address"
+            )
         if self.environment == "production":
             if not self.database_app_role:
                 raise ValueError("DBCL_DATABASE_APP_ROLE must be set in production")

@@ -1,5 +1,5 @@
 {
-  "analyzer_version": "0.8.0",
+  "analyzer_version": "0.9.0",
   "calls": [
     {
       "callee": {
@@ -1311,16 +1311,16 @@
     }
   ],
   "detectors": {
-    "csharp": "1",
+    "csharp": "2",
     "go": "1",
     "java": "1",
     "javascript": "1",
     "kotlin": "1",
     "manifest": "1",
-    "php": "1",
+    "php": "2",
     "prisma-schema": "1",
     "python": "1",
-    "ruby": "1",
+    "ruby": "2",
     "sql-file": "1"
   },
   "diagnostics": [],
@@ -3133,7 +3133,8 @@
     "Facts describe what the code can access, not what runs in production or how often.",
     "Calls between functions are resolved by name only (same file, enclosing scopes, self/this methods, one level of local import) and are 'inferred'. In Java, Kotlin, C#, PHP and Go the declared type of a variable is used as well. Callbacks and dynamic dispatch are not followed: a call through an interface stops at the interface, except in Kotlin, C# and PHP when exactly one scanned class implements it.",
     "Java and Go: migrations written in those languages, jOOQ, ent, sqlc configuration and MyBatis XML mappers are not analysed.",
-    "C#, Ruby and PHP: migrations written in those languages show which tables they change, not their single operations. Ruby has no declared types: a variable is followed only from an assignment such as Order.find in the same class."
+    "Rails, Laravel, Doctrine and Entity Framework Core migrations: only the way up is read. Helper methods, model code and names built at runtime are listed as not understood. Types are those of PostgreSQL and MySQL. Indexes that Rails renames along with a column are not shown.",
+    "Ruby has no declared types: a variable is followed only from an assignment such as Order.find in the same class."
   ],
   "migrations": [
     {
@@ -3171,6 +3172,7 @@
           "ref_table": null,
           "table": "customers",
           "type": null,
+          "type_mysql": null,
           "unique": false,
           "using_expression": false,
           "using_index": false
@@ -3207,6 +3209,7 @@
           "ref_table": "customers",
           "table": "orders",
           "type": null,
+          "type_mysql": null,
           "unique": false,
           "using_expression": false,
           "using_index": false
@@ -3239,6 +3242,7 @@
           "ref_table": null,
           "table": "orders",
           "type": null,
+          "type_mysql": null,
           "unique": false,
           "using_expression": false,
           "using_index": false
@@ -3286,6 +3290,7 @@
           "ref_table": "orders",
           "table": "order_items",
           "type": null,
+          "type_mysql": null,
           "unique": false,
           "using_expression": false,
           "using_index": false
@@ -3318,6 +3323,7 @@
           "ref_table": null,
           "table": "order_items",
           "type": null,
+          "type_mysql": null,
           "unique": false,
           "using_expression": false,
           "using_index": false
@@ -3367,6 +3373,7 @@
           "ref_table": null,
           "table": "products",
           "type": null,
+          "type_mysql": null,
           "unique": false,
           "using_expression": false,
           "using_index": false
@@ -3401,6 +3408,7 @@
           "ref_table": null,
           "table": "inventory",
           "type": null,
+          "type_mysql": null,
           "unique": false,
           "using_expression": false,
           "using_index": false
@@ -3433,6 +3441,7 @@
           "ref_table": null,
           "table": "products",
           "type": null,
+          "type_mysql": null,
           "unique": true,
           "using_expression": false,
           "using_index": false
@@ -3465,6 +3474,7 @@
           "ref_table": "products",
           "table": "inventory",
           "type": null,
+          "type_mysql": null,
           "unique": false,
           "using_expression": false,
           "using_index": false

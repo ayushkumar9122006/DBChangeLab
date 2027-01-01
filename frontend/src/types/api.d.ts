@@ -21,6 +21,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/email-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Verification Request
+         * @description Send a new link to the address of the signed-in account.
+         */
+        post: operations["email_verification_request_api_v1_auth_email_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email-verification/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Verification Confirm
+         * @description Confirm the address with the emailed link, signed in to the account it was sent for.
+         */
+        post: operations["email_verification_confirm_api_v1_auth_email_verification_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/invitations/accept": {
         parameters: {
             query?: never;
@@ -1870,6 +1910,13 @@ export interface components {
     schemas: {
         /** AccountSecurityOut */
         AccountSecurityOut: {
+            /**
+             * Email Delivery
+             * @description Whether this server can send email.
+             */
+            email_delivery: boolean;
+            /** Email Verified */
+            email_verified: boolean;
             /** Mfa Enabled */
             mfa_enabled: boolean;
             /** Recovery Codes Left */
@@ -2986,6 +3033,11 @@ export interface components {
             kind: string;
             /** Src */
             src: number;
+        };
+        /** EmailToken */
+        EmailToken: {
+            /** Token */
+            token: string;
         };
         /**
          * EnvironmentClass
@@ -5669,11 +5721,19 @@ export interface components {
             display_name: string;
             /** Email */
             email: string;
+            /** Email Verified At */
+            email_verified_at: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /**
+             * Must Verify Email
+             * @description Nothing else works until the email address is confirmed.
+             * @default false
+             */
+            must_verify_email: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -5899,6 +5959,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdapterList"];
+                };
+            };
+        };
+    };
+    email_verification_request_api_v1_auth_email_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    email_verification_confirm_api_v1_auth_email_verification_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailToken"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

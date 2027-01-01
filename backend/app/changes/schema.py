@@ -132,6 +132,13 @@ class Schema:
             new.columns = {c.lower(): Column(c, None, None) for c in op.columns}
             self.tables.setdefault(new.name.lower(), []).append(new)
             return
+        if k is OpKind.ALTER_OBJECT and op.object_type == "index" and op.name and op.new_name:
+            leaf = split_name(op.name)[-1].lower()
+            owner = table if table and leaf in table.indexes else self.index_owner(op.name)
+            if owner is not None:
+                index = owner.indexes.pop(leaf)
+                owner.indexes[op.new_name.lower()] = index
+            return
         if table is None:
             return
         column = (op.column or "").lower()

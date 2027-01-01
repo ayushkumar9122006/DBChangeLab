@@ -8,6 +8,8 @@ export const user = {
   email: "alice@example.com",
   display_name: "Alice",
   created_at: "2026-01-01T00:00:00Z",
+  email_verified_at: null as string | null,
+  must_verify_email: false,
 };
 
 export const ORG_ID = "0190a000-0000-7000-8000-0000000000aa";

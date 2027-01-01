@@ -6,13 +6,15 @@ import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Request, status
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.service import Outcome, record, record_detached
 from app.auth import account
-from app.auth.deps import CurrentPrincipal
+from app.auth.deps import SignedInPrincipal
 from app.auth.models import User
 from app.auth.schemas import (
     AccountSecurityOut,
+    EmailToken,
     MfaCode,
     MfaDisable,
     MfaSetupOut,
@@ -24,7 +26,15 @@ from app.auth.schemas import (
     SessionOut,
 )
 from app.core import totp
-from app.core.deps import DatabaseDep, DbSession, RateLimiterDep, RequestMetaDep, SettingsDep
+from app.core.config import Settings
+from app.core.deps import (
+    DatabaseDep,
+    DbSession,
+    RateLimiterDep,
+    RequestMeta,
+    RequestMetaDep,
+    SettingsDep,
+)
 from app.core.errors import Conflict, InvalidMfaCode, ServiceUnavailable
 from app.core.mail import mail_configured, send_mail
 from app.core.security import hash_token
@@ -42,18 +52,20 @@ def key_provider(request: Request) -> KeyProvider:
 
 
 @router.get("/security", response_model=AccountSecurityOut)
-async def security(principal: CurrentPrincipal) -> AccountSecurityOut:
+async def security(principal: SignedInPrincipal, settings: SettingsDep) -> AccountSecurityOut:
     user = principal.user
     return AccountSecurityOut(
         mfa_enabled=user.totp_enabled_at is not None,
         recovery_codes_left=len(user.recovery_code_hashes),
+        email_verified=user.email_verified_at is not None,
+        email_delivery=mail_configured(settings),
     )
 
 
 @router.post("/mfa/setup", response_model=MfaSetupOut)
 async def mfa_setup(
     body: PasswordConfirm,
-    principal: CurrentPrincipal,
+    principal: SignedInPrincipal,
     request: Request,
     db: DbSession,
     limiter: RateLimiterDep,
@@ -71,7 +83,7 @@ async def mfa_setup(
 @router.post("/mfa/enable", response_model=RecoveryCodesOut)
 async def mfa_enable(
     body: MfaCode,
-    principal: CurrentPrincipal,
+    principal: SignedInPrincipal,
     request: Request,
     db: DbSession,
     limiter: RateLimiterDep,
@@ -89,7 +101,7 @@ async def mfa_enable(
 @router.post("/mfa/disable", status_code=status.HTTP_204_NO_CONTENT)
 async def mfa_disable(
     body: MfaDisable,
-    principal: CurrentPrincipal,
+    principal: SignedInPrincipal,
     request: Request,
     db: DbSession,
     limiter: RateLimiterDep,
@@ -112,7 +124,7 @@ async def mfa_disable(
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
 async def password_change(
     body: PasswordChange,
-    principal: CurrentPrincipal,
+    principal: SignedInPrincipal,
     db: DbSession,
     limiter: RateLimiterDep,
     meta: RequestMetaDep,
@@ -179,9 +191,69 @@ async def password_reset_confirm(
     )  # fmt: skip
 
 
+async def send_verification(
+    background: BackgroundTasks,
+    db: AsyncSession,
+    settings: Settings,
+    meta: RequestMeta,
+    user: User,
+) -> None:
+    link = await account.create_verification(db, user, settings)
+    await record(
+        db, "auth.email_verification_request", meta=meta, actor_user_id=user.id,
+        resource_type="user", resource_id=user.id,
+    )  # fmt: skip
+    background.add_task(
+        send_mail,
+        settings,
+        user.email,
+        "Confirm your email address for DBChangeLab",
+        f"Open this link and sign in to confirm that this address is yours.\n\n{link}\n\n"
+        f"The link works once, for {settings.email_verification_ttl_hours} hours. "
+        "If you did not create an account, ignore this message.\n",
+    )
+
+
+@router.post("/email-verification", status_code=status.HTTP_202_ACCEPTED)
+async def email_verification_request(
+    principal: SignedInPrincipal,
+    background: BackgroundTasks,
+    db: DbSession,
+    settings: SettingsDep,
+    limiter: RateLimiterDep,
+    meta: RequestMetaDep,
+) -> None:
+    """Send a new link to the address of the signed-in account."""
+    user = principal.user
+    await limiter.hit(f"verify-email:{user.id}", 5, 3600)
+    if user.email_verified_at is not None:
+        raise Conflict("The email address is already confirmed.")
+    if not mail_configured(settings):
+        raise Conflict("Email is not configured on this server; ask an administrator.")
+    await send_verification(background, db, settings, meta, user)
+
+
+@router.post("/email-verification/confirm", status_code=status.HTTP_204_NO_CONTENT)
+async def email_verification_confirm(
+    body: EmailToken,
+    principal: SignedInPrincipal,
+    db: DbSession,
+    limiter: RateLimiterDep,
+    meta: RequestMetaDep,
+) -> None:
+    """Confirm the address with the emailed link, signed in to the account it was sent for."""
+    user = principal.user
+    await limiter.hit(f"verify-email-confirm:{user.id}", 20, 3600)
+    await account.verify_email(db, user, body.token)
+    await record(
+        db, "auth.email_verified", meta=meta, actor_user_id=user.id,
+        resource_type="user", resource_id=user.id,
+    )  # fmt: skip
+
+
 @router.get("/sessions", response_model=list[SessionOut])
 async def sessions(
-    principal: CurrentPrincipal, db: DbSession, settings: SettingsDep
+    principal: SignedInPrincipal, db: DbSession, settings: SettingsDep
 ) -> list[SessionOut]:
     return [
         SessionOut(
@@ -198,7 +270,7 @@ async def sessions(
 
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def session_revoke(
-    session_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession, meta: RequestMetaDep
+    session_id: uuid.UUID, principal: SignedInPrincipal, db: DbSession, meta: RequestMetaDep
 ) -> None:
     await account.revoke_own_session(db, principal.user, session_id)
     await record(

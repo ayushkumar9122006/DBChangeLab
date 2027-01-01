@@ -39,6 +39,10 @@ class LoginRequest(BaseModel):
         return v.strip().lower()
 
 
+class EmailToken(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -46,6 +50,10 @@ class UserOut(BaseModel):
     email: str
     display_name: str
     created_at: datetime
+    email_verified_at: datetime | None
+    must_verify_email: bool = Field(
+        False, description="Nothing else works until the email address is confirmed."
+    )
 
 
 class PasswordConfirm(BaseModel):
@@ -72,6 +80,8 @@ class RecoveryCodesOut(BaseModel):
 class AccountSecurityOut(BaseModel):
     mfa_enabled: bool
     recovery_codes_left: int
+    email_verified: bool
+    email_delivery: bool = Field(description="Whether this server can send email.")
 
 
 class PasswordChange(BaseModel):

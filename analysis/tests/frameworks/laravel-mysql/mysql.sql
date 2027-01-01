@@ -1,0 +1,31 @@
+-- illuminate/database v13.49.0
+-- file: 2024_02_01_000001_create_parcels_table.php
+create table `depots` (`id` bigint unsigned not null auto_increment primary key, `name` varchar(255) not null) default character set utf8mb4;
+alter table `depots` add `currency` char(3) not null default 'EUR';
+alter table `depots` add `width` double null;
+alter table `depots` add `placed_at` datetime null;
+alter table `depots` add `taken_at` datetime(6) null;
+alter table `depots` add `paid_at` timestamp null;
+alter table `depots` add `coupon_id` bigint unsigned null;
+alter table `depots` add `visits` int unsigned not null default '0';
+alter table `depots` add `gift` tinyint(1) not null default '0';
+alter table `depots` add `extra` json null;
+alter table `depots` add `token` char(36) null;
+alter table `depots` add `rank` tinyint not null default '0';
+alter table `depots` add `steps` mediumint not null default '0';
+alter table `depots` add `body` mediumtext null;
+alter table `depots` add `score` float(53) null;
+alter table `depots` add `ip` varchar(45) null;
+alter table `depots` add `html` longtext null;
+alter table `depots` add `raw` blob null;
+alter table `depots` add `since` year null;
+alter table `depots` add `created_at` timestamp null;
+alter table `depots` add `updated_at` timestamp null;
+alter table `depots` add `parent_id` bigint unsigned null;
+alter table `depots` add constraint `depots_parent_id_foreign` foreign key (`parent_id`) references `depots` (`id`);
+alter table `depots` add index `depots_currency_index`(`currency`);
+alter table `depots` add unique `depots_name_currency_unique`(`name`, `currency`);
+alter table `depots` drop foreign key `depots_parent_id_foreign`;
+alter table `depots` drop index `depots_currency_index`;
+alter table `depots` rename column `name` to `title`;
+alter table `depots` drop `raw`, drop `since`;

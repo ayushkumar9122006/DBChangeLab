@@ -47,8 +47,9 @@ async def test_a_new_person_joins_by_email_while_sign_up_is_closed(
         f"{ORGS}/{org}/invitations", json={"email": "New@example.com", "role": "analyst"}
     )
     assert r.status_code == 201 and r.json()["link"] is None  # it went by email
-    assert [m["To"] for m in inbox.messages] == ["new@example.com"]
-    body = bytes(inbox.messages[0].get_payload(decode=True)).decode()
+    invites = [m for m in inbox.messages if "/invitation#" in str(m.get_payload())]
+    assert [m["To"] for m in invites] == ["new@example.com"]
+    body = bytes(invites[0].get_payload(decode=True)).decode()
     found = re.search(r"https://app\.example\.com/invitation#token=(\S+)", body)
     assert found
     token = found[1]

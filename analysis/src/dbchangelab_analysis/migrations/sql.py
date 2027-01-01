@@ -283,6 +283,12 @@ class _Parser:
         c = self.c
         if c.accept("ALTER", "TABLE"):
             self.alter_table()
+        elif c.accept("ALTER", "INDEX"):
+            missing_ok = c.accept("IF", "EXISTS")
+            name = c.ident()
+            c.expect("RENAME", "TO")
+            self.add(OpKind.ALTER_OBJECT, object_type="index", name=name, new_name=c.ident(),
+                     if_exists=missing_ok)  # fmt: skip
         elif c.accept("CREATE"):
             self.create()
         elif c.accept("DROP"):

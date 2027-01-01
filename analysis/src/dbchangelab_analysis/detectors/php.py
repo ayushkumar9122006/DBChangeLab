@@ -22,24 +22,25 @@ from dbchangelab_analysis.detectors.common import (
     key_fact,
     model_definition,
     model_fact,
-    plural,
-    snake,
 )
 from dbchangelab_analysis.detectors.java import REDIS_OPERATIONS
 from dbchangelab_analysis.libraries import PACKAGIST, PHP_NAMESPACES
+from dbchangelab_analysis.migrations.php import parse_php_migration
 from dbchangelab_analysis.model import (
     Certainty,
     ComponentKind,
     Dependency,
     Family,
+    MigrationFile,
     Operation,
     Target,
     TargetKind,
 )
+from dbchangelab_analysis.naming import plural, snake
 from dbchangelab_analysis.parsing import DYNAMIC, Span, StringValue, text, walk
 
 DETECTOR = "php"
-VERSION = "1"
+VERSION = "2"
 
 CLASSES = {"class_declaration", "interface_declaration", "trait_declaration", "enum_declaration"}
 MEMBER_CALLS = {"member_call_expression", "nullsafe_member_call_expression"}
@@ -502,7 +503,18 @@ class PhpDetector:
         if simple_parents & {"Migration", "AbstractMigration", "AbstractMigrate"}:
             framework = "laravel" if "Migration" in simple_parents else "doctrine"
             stem = PurePosixPath(self.ctx.path).name
-            self.ctx.component(ComponentKind.MIGRATION, stem, node, framework, name or None)
+            digits = re.match(r"(?:Version)?(\d[\d_]*\d)", stem)
+            version = digits[1] if digits else None
+            self.ctx.component(
+                ComponentKind.MIGRATION, stem, node, framework, name or None, version=version
+            )
+            script = parse_php_migration(node, lambda n: self.string(n, scope), framework)
+            self.ctx.migrations.append(
+                MigrationFile(
+                    path=self.ctx.path, tool=framework, version=version, language="php",
+                    operations=script.operations,
+                )
+            )  # fmt: skip
         notes = self.attributes(node)
         for member in members:
             if member.type != "method_declaration":

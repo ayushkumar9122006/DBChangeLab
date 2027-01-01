@@ -12,6 +12,7 @@ import { VerificationPage } from "../features/verification/VerificationPage";
 import { InvitationPage } from "../features/auth/InvitationPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
+import { VerifyEmailPage } from "../features/auth/VerifyEmailPages";
 import { ForgotPasswordPage, ResetPasswordPage } from "../features/auth/ResetPasswordPages";
 import { RequireAuth } from "../features/auth/RequireAuth";
 import { ConnectionDetailPage } from "../features/connections/ConnectionDetailPage";
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
   { path: "/register", element: <RegisterPage /> },
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
   { path: "/reset-password", element: <ResetPasswordPage /> },
+  { path: "/verify-email", element: <VerifyEmailPage /> },
   { path: "/invitation", element: <InvitationPage /> },
   {
     element: <RequireAuth />,

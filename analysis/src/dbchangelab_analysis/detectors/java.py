@@ -21,7 +21,6 @@ from dbchangelab_analysis.detectors.common import (
     key_fact,
     model_definition,
     model_fact,
-    snake,
 )
 from dbchangelab_analysis.libraries import JAVA_IMPORTS, MAVEN
 from dbchangelab_analysis.model import (
@@ -33,6 +32,7 @@ from dbchangelab_analysis.model import (
     Target,
     TargetKind,
 )
+from dbchangelab_analysis.naming import snake
 from dbchangelab_analysis.parsing import DYNAMIC, PERCENT, StringValue, text, walk
 
 DETECTOR = "java"

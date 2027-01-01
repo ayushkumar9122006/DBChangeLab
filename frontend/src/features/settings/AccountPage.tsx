@@ -3,6 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import type { FormEvent } from "react";
 import { Badge, Button, Card, ErrorBanner, Field, Input, Spinner } from "../../components/ui";
 import { api, errorMessage, unwrap, type Schemas } from "../../lib/api";
+import { useMe, useSendVerification } from "../auth/hooks";
 
 const securityKey = ["auth", "security"] as const;
 const sessionsKey = ["auth", "sessions"] as const;
@@ -11,6 +12,42 @@ function values(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
   return (name: string) => String(data.get(name) ?? "");
+}
+
+function EmailCard() {
+  const me = useMe();
+  const state = useQuery({
+    queryKey: securityKey,
+    queryFn: () => unwrap(api.GET("/api/v1/auth/security")),
+  });
+  const send = useSendVerification();
+  if (!state.data || !me.data) return null;
+  const { email_verified: confirmed, email_delivery: canSend } = state.data;
+  return (
+    <Card className="p-4">
+      <h2 className="flex items-center gap-2 text-sm font-medium text-slate-200">
+        Email address
+        <Badge tone={confirmed ? "emerald" : "amber"}>
+          {confirmed ? "confirmed" : "not confirmed"}
+        </Badge>
+      </h2>
+      <p className="mt-1 text-sm text-slate-400">{me.data.email}</p>
+      {send.error ? <ErrorBanner message={errorMessage(send.error)} /> : null}
+      {confirmed ? null : !canSend ? (
+        <p className="mt-2 text-sm text-slate-400">
+          This server cannot send email, so the address cannot be confirmed here.
+        </p>
+      ) : send.isSuccess ? (
+        <p role="status" className="mt-2 text-sm text-slate-300">
+          A link is on its way. Open it to confirm the address.
+        </p>
+      ) : (
+        <Button className="mt-3" disabled={send.isPending} onClick={() => send.mutate()}>
+          Send confirmation link
+        </Button>
+      )}
+    </Card>
+  );
 }
 
 function TwoFactorCard() {
@@ -242,6 +279,7 @@ function SessionsCard() {
 export function AccountPage() {
   return (
     <div className="space-y-6">
+      <EmailCard />
       <TwoFactorCard />
       <PasswordCard />
       <SessionsCard />

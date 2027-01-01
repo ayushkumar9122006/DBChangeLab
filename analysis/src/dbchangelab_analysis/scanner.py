@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import posixpath
+import re
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -15,6 +16,7 @@ from dbchangelab_analysis.detectors import csharp, go, java, javascript, kotlin,
 from dbchangelab_analysis.detectors import files as file_detectors
 from dbchangelab_analysis.detectors.base import CallSite, Export, FileContext, short_hash
 from dbchangelab_analysis.inventory import ANALYZED_LANGUAGES, InventoryLimits, walk
+from dbchangelab_analysis.migrations.php import settle_laravel
 from dbchangelab_analysis.model import (
     CallKind,
     CallRelation,
@@ -33,7 +35,7 @@ from dbchangelab_analysis.model import (
 )
 from dbchangelab_analysis.parsing import count_errors, parse
 
-ANALYZER_VERSION = "0.8.0"
+ANALYZER_VERSION = "0.9.0"
 MAX_CALLS = 50_000
 DETECTORS = {
     python.DETECTOR: python.VERSION,
@@ -83,9 +85,12 @@ LIMITATIONS = [
     "Kotlin, C# and PHP when exactly one scanned class implements it.",
     "Java and Go: migrations written in those languages, jOOQ, ent, sqlc configuration and MyBatis "
     "XML mappers are not analysed.",
-    "C#, Ruby and PHP: migrations written in those languages show which tables they change, not "
-    "their single operations. Ruby has no declared types: a variable is followed only from an "
-    "assignment such as Order.find in the same class.",
+    "Rails, Laravel, Doctrine and Entity Framework Core migrations: only the way up is read. "
+    "Helper methods, model code and names built at runtime are listed as not understood. Types "
+    "are those of PostgreSQL and MySQL. Indexes that Rails renames along with a column are not "
+    "shown.",
+    "Ruby has no declared types: a variable is followed only from an assignment such as "
+    "Order.find in the same class.",
 ]
 
 
@@ -271,8 +276,23 @@ def scan_directory(
     )  # fmt: skip
     result.dependencies.sort(key=lambda d: (d.ecosystem, d.name, d.source, d.location.path))
     result.migrations.sort(key=lambda m: m.path)
+    _settle_laravel(result)
     result.duration_ms = round((time.monotonic() - started) * 1000, 1)
     return result
+
+
+def _settle_laravel(result: ScanResult) -> None:
+    """What ``change()`` does to a column depends on the major version in composer.json."""
+    stated = [
+        d.version or "" for d in result.dependencies
+        if d.ecosystem == "packagist" and d.name in ("laravel/framework", "illuminate/database")
+    ]  # fmt: skip
+    majors = {int(n) for v in stated for n in re.findall(r"(?<![\d.])(\d+)(?:\.[\d*]+)*", v)}
+    if not majors or min(majors) <= 10 < max(majors):
+        return
+    for migration in result.migrations:
+        if migration.tool == "laravel" and migration.operations:
+            migration.operations = settle_laravel(migration.operations, max(majors))
 
 
 JS_EXTENSIONS = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")

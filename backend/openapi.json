@@ -3,6 +3,15 @@
     "schemas": {
       "AccountSecurityOut": {
         "properties": {
+          "email_delivery": {
+            "description": "Whether this server can send email.",
+            "title": "Email Delivery",
+            "type": "boolean"
+          },
+          "email_verified": {
+            "title": "Email Verified",
+            "type": "boolean"
+          },
           "mfa_enabled": {
             "title": "Mfa Enabled",
             "type": "boolean"
@@ -14,7 +23,9 @@
         },
         "required": [
           "mfa_enabled",
-          "recovery_codes_left"
+          "recovery_codes_left",
+          "email_verified",
+          "email_delivery"
         ],
         "title": "AccountSecurityOut",
         "type": "object"
@@ -3112,6 +3123,21 @@
           "attributes"
         ],
         "title": "EdgeOut",
+        "type": "object"
+      },
+      "EmailToken": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "EmailToken",
         "type": "object"
       },
       "EnvironmentClass": {
@@ -10150,17 +10176,36 @@
             "title": "Email",
             "type": "string"
           },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Verified At"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "must_verify_email": {
+            "default": false,
+            "description": "Nothing else works until the email address is confirmed.",
+            "title": "Must Verify Email",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "email",
           "display_name",
-          "created_at"
+          "created_at",
+          "email_verified_at"
         ],
         "title": "UserOut",
         "type": "object"
@@ -10703,6 +10748,61 @@
         "summary": "List Adapters",
         "tags": [
           "connections"
+        ]
+      }
+    },
+    "/api/v1/auth/email-verification": {
+      "post": {
+        "description": "Send a new link to the address of the signed-in account.",
+        "operationId": "email_verification_request_api_v1_auth_email_verification_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Email Verification Request",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/auth/email-verification/confirm": {
+      "post": {
+        "description": "Confirm the address with the emailed link, signed in to the account it was sent for.",
+        "operationId": "email_verification_confirm_api_v1_auth_email_verification_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Email Verification Confirm",
+        "tags": [
+          "account"
         ]
       }
     },

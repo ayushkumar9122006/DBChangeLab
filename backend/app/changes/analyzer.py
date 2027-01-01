@@ -180,7 +180,10 @@ def analyse_operations(
     schema: Schema | None,
 ) -> list[Analysed]:
     out: list[Analysed] = []
-    for i, op in enumerate(operations):
+    for i, stated in enumerate(operations):
+        op = stated
+        if op.type_mysql and engine in ONLINE_DDL:
+            op = op.model_copy(update={"type": op.type_mysql})
         table: Table | None = None
         status: Status = "unknown"
         detail: str | None = None
@@ -520,7 +523,11 @@ def checks_for(
     else:
         conditional = sum(1 for a in analysed if a.op.conditional)
         static = (
-            ("partial", f"{conditional} operation(s) run only on some code paths.")
+            (
+                "partial",
+                f"{conditional} operation(s) may not run: that depends on the code path or "
+                "on the framework's version.",
+            )
             if conditional
             else ("ran", f"{len(analysed)} operation(s) analysed.")
         )

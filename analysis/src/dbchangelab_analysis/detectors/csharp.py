@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from pathlib import PurePosixPath
 
 from tree_sitter import Node
 
@@ -24,11 +25,13 @@ from dbchangelab_analysis.detectors.common import (
 )
 from dbchangelab_analysis.detectors.java import Type, _Scope
 from dbchangelab_analysis.libraries import NUGET
+from dbchangelab_analysis.migrations.efcore import parse_efcore_migration
 from dbchangelab_analysis.model import (
     Certainty,
     ComponentKind,
     Dependency,
     Family,
+    MigrationFile,
     Operation,
     Target,
     TargetKind,
@@ -36,7 +39,7 @@ from dbchangelab_analysis.model import (
 from dbchangelab_analysis.parsing import DYNAMIC, StringValue, text, walk
 
 DETECTOR = "csharp"
-VERSION = "1"
+VERSION = "2"
 
 CLASSES = {"class_declaration", "interface_declaration", "record_declaration", "struct_declaration"}
 METHODS = {"method_declaration", "constructor_declaration", "local_function_statement"}
@@ -389,8 +392,19 @@ class CSharpDetector:
         self._entity_class(node, symbol, members, notes, scope)
         self._db_context(node, symbol, parents)
         if ("Migration", []) in parents:
+            # "dotnet ef" starts the file name with the time; the id itself is in the
+            # generated Designer file.
+            stamp = re.match(r"\d{8,}", PurePosixPath(self.ctx.path).name)
+            version = stamp[0] if stamp else None
             self.ctx.component(
-                ComponentKind.MIGRATION, symbol, node, "efcore", symbol, body=node
+                ComponentKind.MIGRATION, symbol, node, "efcore", symbol, body=node, version=version
+            )  # fmt: skip
+            script = parse_efcore_migration(node, lambda n: self.string(n, scope))
+            self.ctx.migrations.append(
+                MigrationFile(
+                    path=self.ctx.path, tool="efcore", version=version, language="csharp",
+                    operations=script.operations,
+                )
             )  # fmt: skip
         prefix = self._attribute_text(notes, "Route", scope)
         controller = symbol.rsplit(".", 1)[-1].removesuffix("Controller")

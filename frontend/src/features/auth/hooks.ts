@@ -20,6 +20,12 @@ export function useMe() {
   });
 }
 
+export function useSendVerification() {
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/auth/email-verification")),
+  });
+}
+
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({

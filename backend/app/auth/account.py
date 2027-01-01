@@ -12,7 +12,7 @@ from datetime import timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.models import PasswordReset, User, UserSession
+from app.auth.models import EmailVerification, PasswordReset, User, UserSession
 from app.auth.service import _now, revoke_all_sessions, validate_password_policy
 from app.core import totp
 from app.core.config import Settings
@@ -176,6 +176,46 @@ async def reset_password(db: AsyncSession, token: str, password: str) -> User:
     await _cancel_resets(db, user)
     await revoke_all_sessions(db, user)
     return user
+
+
+# -- email address ----------------------------------------------------------------------------
+async def create_verification(db: AsyncSession, user: User, settings: Settings) -> str:
+    """A single-use link; an earlier unused one stops working."""
+    await db.execute(
+        update(EmailVerification)
+        .where(EmailVerification.user_id == user.id, EmailVerification.used_at.is_(None))
+        .values(used_at=_now())
+    )
+    token = new_token()
+    db.add(
+        EmailVerification(
+            user_id=user.id,
+            token_hash=hash_token(token),
+            expires_at=_now() + timedelta(hours=settings.email_verification_ttl_hours),
+        )
+    )
+    await db.flush()
+    return f"{(settings.public_url or '').rstrip('/')}/verify-email#token={token}"
+
+
+async def verify_email(db: AsyncSession, user: User, token: str) -> None:
+    """``user`` is signed in: whoever only receives the mail cannot confirm an account that
+    somebody else opened with their address."""
+    row = await db.scalar(
+        select(EmailVerification)
+        .where(
+            EmailVerification.token_hash == hash_token(token),
+            EmailVerification.user_id == user.id,
+        )
+        .with_for_update()
+    )
+    if row is None or row.used_at is not None or row.expires_at <= _now():
+        raise BadRequest(
+            "This link is invalid, was already used, has expired, or is for another account."
+        )
+    row.used_at = _now()
+    user.email_verified_at = user.email_verified_at or _now()
+    await db.flush()
 
 
 # -- sessions ---------------------------------------------------------------------------------
