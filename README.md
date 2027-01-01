@@ -30,12 +30,24 @@ analytical, graph and time-series), without forcing them into a single relationa
 
 ## Screenshots
 
-All data shown is demonstration data: a fictional shop ("Demo Shop"), with this repository's
-[`demo/`](demo/) services as its application code.
+The database is demonstration data: a fictional shop ("Demo Shop"). The application code is
+this repository, scanned from GitHub, including its [`demo/`](demo/) services and test SQL.
 
 **Drift found by the scheduler:** a column and an index were added behind the platform's back.
 
 ![Snapshot history and the difference between two versions](docs/images/drift.png)
+
+**What a change breaks:** dropping `orders.status`, with the code that depends on it.
+
+![Change impact analysis listing the dependent code](docs/images/change-impact.png)
+
+**The verdict:** blocked, and it says which evidence is still missing.
+
+![Deployment risk verdict BLOCK with its reasons](docs/images/risk.png)
+
+**The dependency graph** around the `orders` table.
+
+![Dependency graph of code and database objects](docs/images/dependency-graph.png)
 
 ## How it works
 
