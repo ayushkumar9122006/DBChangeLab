@@ -13,6 +13,7 @@ import os
 import socket
 import sqlite3
 import ssl
+import subprocess
 import threading
 import time
 import urllib.error
@@ -35,6 +36,9 @@ ADMIN_PASSWORD = "admin-test-password"  # gitleaks:allow
 SEEDED_ROWS = 25
 
 
+COMPOSE = Path(__file__).parents[1] / "containers/compose.yml"
+
+
 def ca(name: str = "ca.pem") -> str | None:
     path = CERTS / name
     return path.read_text() if path.exists() else None
@@ -50,6 +54,7 @@ class Target:
     tls: dict[str, Any] | None  # public-config overrides that enable verified TLS
     port: int | None
     ro_can_write: bool | None = False
+    admin_can_write: bool | None = True  # None: the engine does not tell
     # Engine-specific operations, set below.
     count_seeded: Callable[[Session], int] = field(default=lambda s: 0)
     guarded_write: Callable[[Session], Any] = field(default=lambda s: None)
@@ -456,6 +461,117 @@ def _druid() -> Target:
         slow_operation=lambda s: s.query(
             "select count(distinct a0.id + a5.id) from customers a0 "  # noqa: S608
             + " ".join(f"inner join customers a{i} on 1 = 1" for i in range(1, 6))
+        ),
+        setup=setup,
+    )
+
+
+# --- Pinot ------------------------------------------------------------------------------
+PINOT = f"https://{HOST}:39443"
+
+
+def pinot_admin(
+    path: str, method: str = "GET", body: Any = None, content_type: str = "application/json"
+) -> Any:
+    credentials = base64.b64encode(f"admin:{ADMIN_PASSWORD}".encode()).decode()
+    data = body if body is None or isinstance(body, bytes) else json.dumps(body).encode()
+    request = urllib.request.Request(  # noqa: S310
+        PINOT + path,
+        method=method,
+        data=data,
+        headers={"Content-Type": content_type, "Authorization": f"Basic {credentials}"},
+    )
+    context = ssl.create_default_context(cadata=ca())
+    with urllib.request.urlopen(request, context=context, timeout=60) as answer:  # noqa: S310
+        return json.load(answer)
+
+
+def pinot_table(name: str, columns: list[tuple[str, str]], inverted: list[str]) -> None:
+    pinot_admin(
+        "/schemas?override=true",
+        "POST",
+        {
+            "schemaName": name,
+            "dimensionFieldSpecs": [{"name": c, "dataType": t} for c, t in columns],
+        },
+    )
+    if name not in pinot_admin("/tables")["tables"]:
+        pinot_admin(
+            "/tables",
+            "POST",
+            {
+                "tableName": name,
+                "tableType": "OFFLINE",
+                "segmentsConfig": {"replication": "1"},
+                "tableIndexConfig": {"invertedIndexColumns": inverted},
+                "tenants": {},
+                "metadata": {},
+            },
+        )
+
+
+def pinot_load(name: str, rows: str) -> None:
+    """Uploads CSV as one segment with Pinot's own tool, inside the container."""
+    script = (
+        "set -e; d=$(mktemp -d); mkdir $d/in; cat > $d/in/rows.csv; cd /opt/pinot; "
+        "export JAVA_OPTS=-Xmx256M; u=http://localhost:9000; a=admin:admin-test-password; "
+        f"curl -sf -u $a $u/schemas/{name} > $d/schema.json; "
+        f"curl -sf -u $a $u/tables/{name} | sed 's/^{{\"OFFLINE\"://; s/}}$//' > $d/table.json; "
+        "bin/pinot-admin.sh CreateSegment -dataDir $d/in -format CSV -outDir $d/out "
+        "-tableConfigFile $d/table.json -schemaFile $d/schema.json >/dev/null; "
+        "bin/pinot-admin.sh UploadSegment -controllerProtocol http -controllerHost localhost "
+        f"-controllerPort 9000 -segmentDir $d/out -tableName {name} -tableType OFFLINE "
+        "-user admin -password admin-test-password >/dev/null; rm -rf $d"
+    )
+    subprocess.run(
+        ["docker", "compose", "-f", str(COMPOSE), "exec", "-T", "pinot13", "sh", "-c", script],
+        input=rows.encode(),
+        check=True,
+        capture_output=True,
+    )
+
+
+def _pinot() -> Target:
+    base = {"host": HOST, "port": 39443, "tls_mode": "require", "operation_timeout_s": 2}
+
+    def count() -> int:
+        table = pinot_admin("/sql", "POST", {"sql": "select count(*) from customers"})
+        return int(table.get("resultTable", {}).get("rows", [[0]])[0][0])
+
+    def setup() -> None:
+        pinot_table("customers", [("id", "INT"), ("email", "STRING")], ["email"])
+        if count() != SEEDED_ROWS:
+            rows = "".join(f"{n},user{n}@example.test\n" for n in range(1, SEEDED_ROWS + 1))
+            pinot_load("customers", "id,email\n" + rows)
+        deadline = time.monotonic() + 60
+        while count() != SEEDED_ROWS:
+            if time.monotonic() > deadline:
+                raise RuntimeError("Pinot does not show the loaded rows")
+            time.sleep(1)
+
+    return Target(
+        id="pinot-1.3",
+        adapter_id="pinot",
+        version_prefix="1.3.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=39443,
+        ro_can_write=None,
+        admin_can_write=None,
+        server_read_only_for_admin=False,
+        count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+        guarded_write=lambda s: s.query("delete from customers"),
+        raw_write=lambda s: s._send(  # type: ignore[attr-defined]
+            "DELETE", "/tables/nothing_here"
+        ),
+        # Pinot has no sleep: a join of the table with itself, five times over.
+        slow_operation=lambda s: s._run_read(  # type: ignore[attr-defined]
+            "SET useMultistageEngine=true; SET maxRowsInJoin=2000000000; "  # noqa: S608
+            "select count(distinct a0.id + a5.id) from customers a0 "
+            + " ".join(f"cross join customers a{i}" for i in range(1, 6)),
+            None,
+            10,
         ),
         setup=setup,
     )
@@ -989,7 +1105,7 @@ def _victoriametrics(version: str, port: int) -> Target:
         context = ssl.create_default_context(cadata=ca())
         with urllib.request.urlopen(request, context=context, timeout=10):  # noqa: S310
             pass
-        query = urllib.request.Request(  # noqa: S310
+        query = urllib.request.Request(
             f"https://{HOST}:{port}/api/v1/query?query=count(customers)&nocache=1",
             headers={"Authorization": f"Basic {credentials}"},
         )
@@ -1323,6 +1439,7 @@ ALL_TARGETS: list[Target] = [
     _trino(),
     _presto(),
     _druid(),
+    _pinot(),
     _memgraph(),
     _arangodb(),
     _influxdb(),

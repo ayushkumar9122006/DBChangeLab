@@ -31,6 +31,7 @@ RELATIONAL_ENGINES = {
     "trino",
     "presto",
     "druid",
+        "pinot",
     "sqlserver",
 }
 ENGINE_FAMILY = {

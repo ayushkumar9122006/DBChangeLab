@@ -180,8 +180,8 @@ jobs:
             targets: questdb,prometheus,victoriametrics,solr
             services: questdb94 questdb104 prometheus31 prometheus31admin prometheus317 prometheus317admin victoriametrics solr911 solr101
           - group: federated SQL, real-time analytics and graph
-            targets: presto,druid,memgraph
-            services: presto295 druid34 memgraph37
+            targets: presto,druid,pinot,memgraph
+            services: presto295 druid34 pinot13 memgraph37
           - group: analytical, search, graph and wide-column
             targets: clickhouse,elasticsearch,opensearch,neo4j,cassandra,scylladb
             services: clickhouse248 clickhouse258 elasticsearch817 elasticsearch91 opensearch219 opensearch30 neo4j526 neo4j2025 cassandra41 cassandra50 scylla20251

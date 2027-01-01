@@ -151,7 +151,7 @@ def test_permission_probe(target: Target, ro_session: Session, admin_session: Se
     ro = ro_session.check_permissions()
     assert ro.can_write == target.ro_can_write, ro
     assert any(c.name in {"connect", "file_readable"} for c in ro.checks)
-    assert admin_session.check_permissions().can_write is True
+    assert admin_session.check_permissions().can_write is target.admin_can_write
 
 
 @pytest.mark.proves("capabilities.effective")

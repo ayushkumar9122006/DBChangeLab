@@ -46,7 +46,7 @@ PROJECT_ID="$(curl -fsS -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'content-type: app
 echo "adapter catalogue"
 available="$(curl -fsS -b "$JAR" "$BASE/api/v1/adapters" \
   | python3 -c 'import json,sys; print(",".join(sorted(a["id"] for a in json.load(sys.stdin)["items"] if a["status"]=="available")))')"
-[ "$available" = "arangodb,cassandra,clickhouse,cockroachdb,couchdb,druid,duckdb,elasticsearch,firebird,influxdb,mariadb,memgraph,mongodb,mysql,neo4j,opensearch,postgresql,presto,prometheus,questdb,redis,scylladb,solr,sqlite,tidb,timescaledb,trino,valkey,victoriametrics,yugabytedb" ] || fail "unexpected adapters: $available"
+[ "$available" = "arangodb,cassandra,clickhouse,cockroachdb,couchdb,druid,duckdb,elasticsearch,firebird,influxdb,mariadb,memgraph,mongodb,mysql,neo4j,opensearch,pinot,postgresql,presto,prometheus,questdb,redis,scylladb,solr,sqlite,tidb,timescaledb,trino,valkey,victoriametrics,yugabytedb" ] || fail "unexpected adapters: $available"
 
 echo "save and test a real connection (the stack's own PostgreSQL server as a target)"
 PG_USER="${POSTGRES_USER:-dbchangelab}"

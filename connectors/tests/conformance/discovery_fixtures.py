@@ -36,6 +36,8 @@ from tests.conformance.targets import (
     influx,
     influx_write,
     memgraph_run,
+    pinot_admin,
+    pinot_table,
     presto,
     questdb_admin,
     solr,
@@ -1094,6 +1096,32 @@ def _druid(_: Target) -> DiscoveryFixture:
     )
 
 
+# --- Pinot ------------------------------------------------------------------------------
+def _pinot(_: Target) -> DiscoveryFixture:
+    def drop() -> None:
+        if "added" in pinot_admin("/tables")["tables"]:
+            pinot_admin("/tables/added?type=offline", "DELETE")
+            pinot_admin("/schemas/added", "DELETE")
+
+    def seed() -> None:
+        drop()
+        pinot_table("inventory_orders", [("id", "INT"), ("status", "STRING")], ["status"])
+
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("schema", ["default"]): {},
+            K("table", ["default", "inventory_orders"]): {},
+            K("column", ["default", "inventory_orders", "id"]): {"data_type": "INT"},
+            K("column", ["default", "inventory_orders", "status"]): {"data_type": "STRING"},
+            K("index", ["default", "inventory_orders", "status:inverted"]): {"type": "inverted"},
+        },
+        mutate=lambda: pinot_table("added", [("a", "INT")], []),
+        revert=drop,
+        mutation=(K("table", ["default", "added"]), "added"),
+    )  # fmt: skip
+
+
 # --- Memgraph ---------------------------------------------------------------------------
 MEMGRAPH_SEED = [
     "MATCH (n:Person|City) DETACH DELETE n",
@@ -1753,6 +1781,7 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "trino": _trino,
     "presto": _presto,
     "druid": _druid,
+    "pinot": _pinot,
     "memgraph": _memgraph,
     "arangodb": _arangodb,
     "influxdb": _influxdb,

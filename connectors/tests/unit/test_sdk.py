@@ -78,6 +78,7 @@ def test_entry_points_discover_every_adapter() -> None:
             "questdb",
             "prometheus",
             "victoriametrics",
+            "pinot",
             "solr",
             "presto",
             "druid",

@@ -121,6 +121,7 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
         "solr",
         "presto",
         "druid",
+        "pinot",
     }:
         assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
