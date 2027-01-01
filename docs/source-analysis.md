@@ -48,7 +48,8 @@ For SQLAlchemy statement chains (`select(Order).where(Order.status == ...)`) and
 
 ### Migration operations (analyser 0.6.0)
 
-SQL, Alembic and Django migrations are also read into ordered operations, with revision and
+SQL, Alembic, Django and, from analyser 0.9.0, Rails, Laravel, Doctrine and Entity Framework Core
+migrations are also read into ordered operations, with revision and
 parent where the tool has them. See [migration analysis](migration-analysis.md).
 
 ## Supported languages and libraries
@@ -92,7 +93,7 @@ packages of the same module are followed.
 | Redis | as Java | StackExchange.Redis | redis-rb | phpredis, Predis, Laravel facade |
 | HTTP endpoints | Spring, JAX-RS, Ktor `routing` | controllers (`[Route]`, `[HttpGet]`), minimal APIs with `MapGroup` | Rails `routes.rb` and `config/routes/*`, linked to controller actions; Sinatra | Laravel `Route` (groups, resources), Symfony `#[Route]`, Slim |
 | Background jobs | as Java | `BackgroundService`, Quartz, MassTransit, Hangfire recurring jobs | Sidekiq, Active Job | Laravel queued jobs, Symfony message handlers |
-| Migrations | SQL files | EF Core: tables changed | Rails: tables and columns changed | Laravel: tables and columns changed; Doctrine `addSql` |
+| Migrations | SQL files | EF Core: ordered operations | Rails: ordered operations | Laravel: ordered operations; Doctrine `addSql` |
 | Manifests | Gradle, Maven | `.csproj`, `packages.config`, `Directory.Packages.props` | `Gemfile` | `composer.json` |
 
 Files in these languages are not named after what they hold, so a class is found by its full name
@@ -127,8 +128,7 @@ dependencies only): Koa, Beanie.
   or Go are not analysed. Spring property placeholders in names are kept as written.
   Cassandra and Neo4j drivers are not detected in any language.
 - **Kotlin, C#, Ruby and PHP gaps.** Associations (`order.lines`) are not followed to their table.
-  Migrations show which tables they change, not ordered operations, so they cannot be opened in
-  migration analysis. Stored procedures called by name, metaprogramming, NHibernate, Ktorm, jOOQ,
+  Stored procedures called by name, metaprogramming, NHibernate, Ktorm, jOOQ,
   CakePHP, CodeIgniter and Drupal data layers are not detected. A Laravel route file's own prefix
   (`/api`) is not added. WordPress tables are reported with the default prefix `wp_`, as inferred.
   Java code calling Kotlin classes is not linked; Kotlin calling Java is.

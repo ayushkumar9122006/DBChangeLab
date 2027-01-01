@@ -117,9 +117,8 @@ def _true(args: Sequence[Node]) -> bool:
 
 
 class _Php(Recorder):
-    def __init__(self, strings: Strings, transaction: bool, laravel: bool) -> None:
+    def __init__(self, strings: Strings, transaction: bool) -> None:
         super().__init__(strings, transaction)
-        self.laravel = laravel
         self.locals: dict[str, StringValue | None] = {}
         self.helpers: set[str] = set()
 
@@ -651,7 +650,7 @@ def _has_return(node: Node) -> bool:
     return False
 
 
-def parse_php_migration(node: Node, strings: Strings, framework: str) -> Script:
+def parse_php_migration(node: Node, strings: Strings) -> Script:
     """``node``: the class (or anonymous class) of the migration."""
     body = node.child_by_field_name("body")
     members = list(body.named_children) if body else []
@@ -665,7 +664,7 @@ def parse_php_migration(node: Node, strings: Strings, framework: str) -> Script:
             methods[name] = member
             if name == "isTransactional":
                 transaction = "false" not in text(member).lower()
-    reader = _Php(strings, transaction, framework == "laravel")
+    reader = _Php(strings, transaction)
     reader.helpers = set(methods) - {"up", "down"}
     up = methods.get("up")
     block = up.child_by_field_name("body") if up is not None else None

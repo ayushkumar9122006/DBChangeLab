@@ -120,8 +120,8 @@ Behind a TLS-intercepting egress proxy, give the API and worker containers the p
 
 ### Email
 
-Needed only for password resets by email. Without it, `python -m app.admin reset-link` prints a
-link to hand over. All of host, sender and public URL must be set.
+Needed for password resets, invitations and address confirmation by email. Without it,
+`python -m app.admin reset-link` prints a link to hand over and `verify-email` confirms an address. All of host, sender and public URL must be set.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -131,6 +131,8 @@ link to hand over. All of host, sender and public URL must be set.
 | `DBCL_MAIL_FROM` | unset | Sender address. |
 | `DBCL_PUBLIC_URL` | unset | Address users open; used in links. |
 | `DBCL_PASSWORD_RESET_TTL_MINUTES` | `30` | |
+| `DBCL_EMAIL_VERIFICATION_TTL_HOURS` | `48` | How long a confirmation link works. |
+| `DBCL_EMAIL_VERIFICATION_REQUIRED` | `false` | Accounts can only confirm their address until they have. The server does not start with it unless email is set up. Existing accounts are affected too. |
 
 ### Operations and quotas
 

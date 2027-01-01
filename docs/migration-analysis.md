@@ -19,15 +19,27 @@ and the target database is not contacted.**
 | SQL files (including Prisma, Flyway-style and other SQL migrations) and proposed SQL | A DDL/DML statement reader for common PostgreSQL, MySQL and SQLite forms |
 | Alembic | `upgrade()` only, from the syntax tree; `batch_alter_table` and `autocommit_block` are understood |
 | Django | The `operations` list, from the syntax tree |
+| Rails | `change` or `up`, with the defaults of the stated `Migration[x.y]` version |
+| Laravel, Doctrine | `up()`: `Schema` and `Blueprint` calls, `DB::statement`; Doctrine `addSql` |
+| Entity Framework Core | `Up()`: `MigrationBuilder` calls and `Sql(...)` |
 
-Python files are never imported or run. Anything not understood (other statements, helper
-functions, `RunPython`, computed names) becomes an **opaque** operation. JavaScript migration
+Code is never imported or run. Anything not understood (other statements, helper
+functions, `RunPython`, loops over records, computed names) becomes an **opaque** operation. JavaScript migration
 builders (Knex, Sequelize, TypeORM) are listed but not analysed.
 
 Migrations are ordered into chains by revision/parent or version number. Multiple heads,
 missing parents, cycles and duplicate versions are reported.
 
-Scans made before analyser 0.6.0 have no operations: scan the repository again.
+Scans made before analyser 0.6.0 have no operations, and those before 0.9.0 have none for Rails,
+Laravel, Doctrine and Entity Framework Core: scan the repository again.
+
+### How the framework readers are verified
+
+Each framework ran the test migrations itself and the SQL it produced was recorded
+(`analysis/tests/frameworks/`). The tests require our reading of the migration to equal our reading
+of that SQL: Active Record 7.2.2 and illuminate/database 13.49.0 on PostgreSQL 16 and MySQL 8.4, and
+the script `dotnet ef` 9.0.4 generates for PostgreSQL. Other framework versions follow their
+documentation. Doctrine was not run; its migrations are SQL strings.
 
 ## What is checked
 
@@ -73,6 +85,11 @@ Rules for other versions follow the engines' documentation and are **not** verif
 Not every individual rule has its own case.
 
 ## Limitations
+
+- Rails also renames the indexes of a renamed column; that is not shown.
+- What a Laravel `change()` keeps depends on the version in `composer.json` (11 and later drop
+  attributes that are not repeated). Without it, the analysis says the result is uncertain.
+- Entity Framework Core migrations are read for the provider they were generated for.
 
 - Static only: run-time SQL, data contents and code paths are unknown.
 - The snapshot may not match the database the migration will run on; row counts are estimates.

@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: after release 0.1.0 (2026-12-25). Only what is listed as **done** exists and is tested.
+Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** exists and is tested.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -23,6 +23,15 @@ Last updated: after release 0.1.0 (2026-12-25). Only what is listed as **done** 
 | 16 | Additional connectors | Done (approved; group 2 without SQL Server, see below) |
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
+
+## After release 0.1.0, fifth round
+
+[Report](reports/post-0.1.0-round-5-report.md). Waiting for approval.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Change analysis of Rails, Laravel, Doctrine and Entity Framework Core migrations (analyser 0.9.0) | ✅ | ✅ existing pages | ✅ compared with the SQL of the real frameworks (Doctrine: unit only) |
+| Email confirmation, optionally required for the installation | ✅ | ✅ | ✅ incl. local SMTP server and browser; no real mail provider |
 
 ## After release 0.1.0, fourth round
 
@@ -276,8 +285,8 @@ snapshot export/retention policies, SSH tunnels, cloud IAM authentication, clien
 certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, cloud KMS, GitHub
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
-analysis of JavaScript migration builders, of Entity Framework, Rails and Laravel migration operations, and of
+analysis of JavaScript migration builders and of
 MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, disk and server failure injection,
-server-side PDF export and signing of passports, ML models beyond the duration ratio, email verification, single sign-on,
-email verification, GitHub/OIDC sign-in, object storage,
+server-side PDF export and signing of passports, ML models beyond the duration ratio, single sign-on,
+GitHub/OIDC sign-in, object storage,
 Kubernetes/Helm manifests, high availability, point-in-time recovery, alert delivery.

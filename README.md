@@ -60,7 +60,7 @@ analytical, graph and time-series), without forcing them into a single relationa
   blast radius ("what may break if `orders.status` changes"), dependencies and paths, with
   confirmed / inferred / uncertain edges and the evidence behind each one, drawn with React
   Flow. See [docs/dependency-graph.md](docs/dependency-graph.md).
-- Migration intelligence: static analysis of SQL, Alembic and Django migrations (or proposed
+- Migration intelligence: static analysis of SQL, Alembic, Django, Rails, Laravel, Doctrine and EF Core migrations (or proposed
   SQL) against a schema snapshot: data loss, breaking renames and type changes, lock and
   rewrite behaviour, and the code that depends on what changes. Nothing is executed. See
   [docs/migration-analysis.md](docs/migration-analysis.md).

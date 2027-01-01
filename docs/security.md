@@ -288,6 +288,12 @@ dependencies, and gitleaks secret scanning over the git history.
 - Password reset links work once and expire. Only a hash is stored, the token travels in the URL
   fragment, the answer does not reveal whether the account exists, and every session is signed
   out. A reset does not turn off two-factor authentication.
+- Email confirmation: the link works once, for 48 hours, only for the newest request and only while
+  signed in to the account it was sent for, so the owner of a mailbox cannot be tricked into
+  confirming an account that someone else opened with their address. Only a hash of the token is
+  stored. With `DBCL_EMAIL_VERIFICATION_REQUIRED` an unconfirmed account can only see and confirm
+  itself; the server refuses everything else. Accounts from before this feature start unconfirmed.
+  Operators can vouch with `python -m app.admin verify-email`; accounts they create are confirmed.
 - Invitations: the link holds a random secret of which only a hash is stored. It works once, for
   the invited address only, and expires. Without a mail server the link is shown once to the
   person who invites. Only owners can invite owners; creating, accepting and revoking are audited.
@@ -307,8 +313,8 @@ vulnerability.
 
 ## Known gaps (release 0.1.0)
 
-- Two-factor authentication can be required per organization, not for a whole installation. No email
-  verification, no single sign-on, and no account lockout beyond rate limiting.
+- Two-factor authentication can be required per organization, not for a whole installation.
+  No single sign-on, and no account lockout beyond rate limiting.
 - Rate limits are fixed-window per process configuration; no global abuse detection.
 - Registration is open unless closed by configuration. Invited people can still register then,
   unless `DBCL_INVITATION_REGISTRATION_ENABLED` is off.

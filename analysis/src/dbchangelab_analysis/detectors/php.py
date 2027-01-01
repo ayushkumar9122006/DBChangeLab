@@ -508,7 +508,7 @@ class PhpDetector:
             self.ctx.component(
                 ComponentKind.MIGRATION, stem, node, framework, name or None, version=version
             )
-            script = parse_php_migration(node, lambda n: self.string(n, scope), framework)
+            script = parse_php_migration(node, lambda n: self.string(n, scope))
             self.ctx.migrations.append(
                 MigrationFile(
                     path=self.ctx.path, tool=framework, version=version, language="php",

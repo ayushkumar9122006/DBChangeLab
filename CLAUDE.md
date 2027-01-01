@@ -9,7 +9,8 @@ prompt at the start of a session; it is not stored in the repository.
   Work after it: `docs/reports/post-0.1.0-report.md`,
   `docs/reports/post-0.1.0-round-2-report.md`,
   `docs/reports/post-0.1.0-round-3-report.md`,
-  `docs/reports/post-0.1.0-round-4-report.md`.
+  `docs/reports/post-0.1.0-round-4-report.md`,
+  `docs/reports/post-0.1.0-round-5-report.md` (waiting for approval).
   Current state: `docs/status.md`. Limits:
   `docs/release/known-limitations.md`.
 - Architecture and decisions: `docs/architecture/phase-0-architecture-report.md`, `docs/architecture/adr/`.

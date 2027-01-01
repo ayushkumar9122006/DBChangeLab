@@ -43,8 +43,9 @@ release.
   uncertain; no finding does not prove that nothing uses a table.
 - GitHub only. The private repository flow has not run against a real GitHub App. Scans are
   started by hand.
-- JavaScript migration builders (such as Knex) are not analysed. Entity Framework, Rails and
-  Laravel migrations show which tables they change, not their single operations.
+- JavaScript migration builders (such as Knex) are not analysed. In Rails, Laravel,
+  Doctrine and Entity Framework Core migrations, loops over records and computed names are reported
+  as not analysed.
 
 ## Evidence and predictions
 
@@ -59,7 +60,9 @@ release.
 
 ## Accounts and operation
 
-- No email verification or single sign-on. Two-factor authentication can be required per
+- Email addresses can be confirmed, and confirmation can be required for the installation; both are
+  off in effect until a mail server is set up. Tested with a local mail server only.
+- No single sign-on. Two-factor authentication can be required per
   organization, not for a whole installation. Password reset and invitations by email were tested with a local mail server only.
 - One host, short interruptions on upgrade, no high availability or point-in-time recovery.
 - No cloud platform has been tested. Alert rules exist, but nothing delivers alerts.
