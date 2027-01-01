@@ -71,6 +71,7 @@ function common(snapshots: unknown[], jobs: unknown[] = []) {
     http.get(`${PROJECT}/connections`, () =>
       HttpResponse.json({ items: [connection], next_cursor: null })),
     http.get(`${PROJECT}/snapshots`, () => HttpResponse.json({ items: snapshots, next_cursor: null })),
+    http.get(`${PROJECT}/connections/${CONN_ID}/schedule`, () => HttpResponse.json(null)),
     http.get(`*/api/v1/organizations/${ORG_ID}/jobs`, () =>
       HttpResponse.json({ items: jobs, next_cursor: null })),
   ];
@@ -108,6 +109,35 @@ describe("database explorer", () => {
 
     await user.type(screen.getByRole("searchbox", { name: "Search objects" }), "cust");
     expect(await screen.findByRole("button", { name: /public\.customers/ })).toBeInTheDocument();
+  });
+
+  it("turns automatic snapshots on and off", async () => {
+    const calls: unknown[] = [];
+    const url = `${PROJECT}/connections/${CONN_ID}/schedule`;
+    server.use(
+      ...signedIn(),
+      ...common([]),
+      http.put(url, async ({ request }) => {
+        calls.push(await request.json());
+        return HttpResponse.json({
+          connection_id: CONN_ID, interval_hours: 24,
+          next_run_at: "2026-01-01T00:00:00Z", last_run_at: null,
+        });
+      }),
+      http.delete(url, () => {
+        calls.push("off");
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderAt(`/orgs/${ORG_ID}/explorer`);
+    const user = userEvent.setup();
+    const picker = await screen.findByRole("combobox", { name: /Automatic snapshots/ });
+    await waitFor(() => expect(picker).toBeEnabled());
+    await user.selectOptions(picker, "24");
+    await waitFor(() => expect(picker).toHaveValue("24"));
+    await waitFor(() => expect(picker).toBeEnabled());
+    await user.selectOptions(picker, "");
+    await waitFor(() => expect(calls).toEqual([{ interval_hours: 24 }, "off"]));
   });
 
   it("captures a snapshot and shows job progress with cancel", async () => {

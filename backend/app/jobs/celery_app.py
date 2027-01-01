@@ -28,4 +28,8 @@ celery_app.conf.update(
     worker_hijack_root_logger=False,
     # Queues planned in the architecture: default, scan, experiment.
     task_routes={"app.jobs.tasks.*": {"queue": "default"}},
+    # Runs where the worker is started with -B; claiming makes several such workers safe.
+    beat_schedule={
+        "due-snapshots": {"task": "app.jobs.tasks.queue_due_snapshots", "schedule": 60.0}
+    },
 )

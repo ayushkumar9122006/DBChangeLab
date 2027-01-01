@@ -894,6 +894,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Schedule */
+        get: operations["get_schedule_api_v1_organizations__org_id__projects__project_id__connections__connection_id__schedule_get"];
+        /**
+         * Set Schedule
+         * @description Take a snapshot every ``interval_hours``, starting within a minute. One that differs from
+         *     the latest is stored and recorded as drift; one that does not is not stored.
+         */
+        put: operations["set_schedule_api_v1_organizations__org_id__projects__project_id__connections__connection_id__schedule_put"];
+        post?: never;
+        /** Delete Schedule */
+        delete: operations["delete_schedule_api_v1_organizations__org_id__projects__project_id__connections__connection_id__schedule_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}/snapshots": {
         parameters: {
             query?: never;
@@ -5344,6 +5367,28 @@ export interface components {
              */
             verdict: "breaks" | "risk" | "unknown" | "no_issue_found" | "not_evaluated";
         };
+        /** ScheduleOut */
+        ScheduleOut: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Interval Hours */
+            interval_hours: number;
+            /** Last Run At */
+            last_run_at: string | null;
+            /**
+             * Next Run At
+             * Format: date-time
+             */
+            next_run_at: string;
+        };
+        /** ScheduleRequest */
+        ScheduleRequest: {
+            /** Interval Hours */
+            interval_hours: number;
+        };
         /** SchemaObjectOut */
         SchemaObjectOut: {
             /** Children */
@@ -5420,6 +5465,8 @@ export interface components {
             adapter_version: string;
             /** Canonicalization */
             canonicalization: string[];
+            /** Changed From Previous */
+            changed_from_previous: boolean | null;
             /** Complete */
             complete: boolean;
             /**
@@ -7885,6 +7932,107 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PlanReport"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_schedule_api_v1_organizations__org_id__projects__project_id__connections__connection_id__schedule_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                connection_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_schedule_api_v1_organizations__org_id__projects__project_id__connections__connection_id__schedule_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                connection_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_schedule_api_v1_organizations__org_id__projects__project_id__connections__connection_id__schedule_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                connection_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

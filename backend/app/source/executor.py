@@ -195,6 +195,12 @@ async def _fetch_and_scan(
         if claim.access == "github_app":
             assert claim.installation is not None
             token = await client.installation_token(claim.installation, name)
+        else:
+            token = client.public_token()
+        # With the server's token, a repository made private since it was added is readable.
+        public_with_token = claim.access != "github_app" and token is not None
+        if public_with_token and (await client.repository(owner, name, token)).private:
+            raise GithubError("not_found", f"{claim.full_name} is not a public repository.")
         out.ref = validate_ref(claim.ref or claim.default_branch)
         shared.message = f"Resolving {out.ref}"
         out.sha = await client.resolve_commit(owner, name, out.ref, token)

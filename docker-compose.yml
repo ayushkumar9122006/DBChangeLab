@@ -23,6 +23,8 @@ x-backend-env: &backend-env
   # Optional AI questions; empty leaves the provider unconfigured.
   DBCL_ANTHROPIC_API_KEY: ${DBCL_ANTHROPIC_API_KEY:-}
   DBCL_AI_MODEL: ${DBCL_AI_MODEL:-claude-opus-5-6}
+  # Optional, for public repositories only: avoids GitHub's anonymous request limit.
+  DBCL_GITHUB_PUBLIC_TOKEN: ${DBCL_GITHUB_PUBLIC_TOKEN:-}
   # Directories SQLite connections may read (inside the container). Empty disables SQLite.
   DBCL_SQLITE_ALLOWED_DIRS: ${DBCL_SQLITE_ALLOWED_DIRS:-[]}
 
@@ -81,7 +83,8 @@ services:
 
   worker:
     image: dbchangelab/backend:dev
-    command: ["celery", "-A", "app.jobs.celery_app", "worker", "-Q", "default", "--loglevel=INFO", "--concurrency=2"]
+    # -B also runs the scheduler, which queues due snapshots.
+    command: ["celery", "-A", "app.jobs.celery_app", "worker", "-B", "-s", "/tmp/celerybeat-schedule", "-Q", "default", "--loglevel=INFO", "--concurrency=2"]
     environment: *backend-env
     depends_on:
       migrate: { condition: service_completed_successfully }

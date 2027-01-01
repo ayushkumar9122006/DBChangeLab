@@ -38,6 +38,7 @@ class SnapshotOut(BaseModel):
     fingerprint_algorithm: str
     format_version: int
     complete: bool
+    changed_from_previous: bool | None
     object_count: int
     kinds: dict[str, int]
     server: dict[str, Any]
@@ -124,3 +125,18 @@ class DiffOut(BaseModel):
     total_changes: int
     truncated: bool
     changes: list[ObjectChangeOut]
+
+
+class ScheduleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    interval_hours: int = Field(ge=1, le=720)
+
+
+class ScheduleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    connection_id: uuid.UUID
+    interval_hours: int
+    next_run_at: datetime
+    last_run_at: datetime | None

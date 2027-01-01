@@ -10,6 +10,7 @@ import {
   useCancelJob,
   useCaptureSnapshot,
   useLatestJob,
+  useSchedule,
   type Snapshot,
 } from "./hooks";
 
@@ -167,6 +168,12 @@ export function CapturePanel({ orgId, projectId, connection }: Selection) {
           ) : null}
         </div>
       </div>
+      <SchedulePicker
+        orgId={orgId}
+        projectId={projectId}
+        connection={connection}
+        canChange={canCapture}
+      />
       {capture.error ? (
         <div className="mt-3">
           <ErrorBanner message={errorMessage(capture.error)} />
@@ -176,10 +183,69 @@ export function CapturePanel({ orgId, projectId, connection }: Selection) {
   );
 }
 
+const INTERVALS: [number, string][] = [
+  [1, "Every hour"],
+  [6, "Every 6 hours"],
+  [24, "Every day"],
+  [168, "Every week"],
+];
+
+function SchedulePicker({
+  orgId,
+  projectId,
+  connection,
+  canChange,
+}: Selection & { canChange: boolean }) {
+  const { query, save } = useSchedule(orgId, projectId, connection.id);
+  const hours = query.data?.interval_hours;
+  const known = hours === undefined || INTERVALS.some(([h]) => h === hours);
+  return (
+    <div className="mt-3 border-t border-slate-800 pt-3">
+      <label className="flex flex-wrap items-center gap-2 text-sm text-slate-400">
+        Automatic snapshots
+        <select
+          className={selectClass}
+          value={hours ?? ""}
+          disabled={!canChange || query.isPending || save.isPending}
+          onChange={(e) => save.mutate(e.target.value === "" ? null : Number(e.target.value))}
+        >
+          <option value="">Off</option>
+          {INTERVALS.map(([h, label]) => (
+            <option key={h} value={h}>
+              {label}
+            </option>
+          ))}
+          {known ? null : <option value={hours}>Every {hours} hours</option>}
+        </select>
+        <span className="text-xs text-slate-500">
+          A new version is kept only when the schema changed.
+        </span>
+      </label>
+      {save.error || query.error ? (
+        <div className="mt-2">
+          <ErrorBanner message={errorMessage(save.error ?? query.error)} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function JobOutcome({ job }: { job: NonNullable<ReturnType<typeof useLatestJob>["data"]> }) {
   const when = job.finished_at ? new Date(job.finished_at).toLocaleString() : "";
   if (job.status === "succeeded") {
-    const r = job.result as { version?: number; object_count?: number } | null;
+    const r = job.result as {
+      version?: number;
+      object_count?: number;
+      unchanged?: boolean;
+    } | null;
+    if (r?.unchanged) {
+      return (
+        <p>
+          <Badge tone="emerald">succeeded</Badge> No change since snapshot v{r.version}, checked{" "}
+          {when}.
+        </p>
+      );
+    }
     return (
       <p>
         <Badge tone="emerald">succeeded</Badge> Snapshot v{r?.version} with {r?.object_count}{" "}

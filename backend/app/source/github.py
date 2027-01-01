@@ -122,6 +122,11 @@ class GithubClient:
             follow_redirects=False,
         )
 
+    def public_token(self) -> str | None:
+        """For public repositories only: the caller must refuse one that is private."""
+        secret = self.settings.github_public_token
+        return (secret.get_secret_value() or None) if secret else None
+
     # -- errors --------------------------------------------------------------------------
     @staticmethod
     def _raise_for(response: httpx.Response, what: str) -> None:

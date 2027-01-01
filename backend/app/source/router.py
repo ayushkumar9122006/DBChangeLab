@@ -228,9 +228,11 @@ async def add_repository(
             inst = await service.get_installation(db, org_id, body.installation_id)
             installation_github_id = inst.installation_id
     try:
-        token = None
+        token: str | None
         if installation_github_id is not None:
             token = await github.installation_token(installation_github_id, name)
+        else:
+            token = github.public_token()
         info = await github.repository(owner, name, token)
     except GithubError as exc:
         if body.access == "public" and exc.category in ("not_found", "access_denied"):
@@ -240,7 +242,11 @@ async def add_repository(
             ) from exc
         raise _github_failure(exc) from exc
     if body.access == "public" and info.private:
-        raise InvalidInput("This repository is private; use a GitHub App installation.")
+        # The same answer as for a missing one: the server's token must reveal nothing.
+        raise InvalidInput(
+            f"{owner}/{name} is not a public GitHub repository. Private repositories "
+            "need a GitHub App installation."
+        )
     async with database.sessionmaker() as db, db.begin():
         await set_tenant_context(db, user_id=user_id, org_id=org_id)
         repo = await service.add_repository(

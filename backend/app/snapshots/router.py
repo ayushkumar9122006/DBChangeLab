@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Query, Response, status
@@ -20,10 +21,12 @@ from app.jobs.schemas import JobOut
 from app.organizations.deps import OrgContext, require_permission
 from app.projects.service import get_project
 from app.snapshots import service
-from app.snapshots.models import SchemaSnapshot
+from app.snapshots.models import SchemaSnapshot, SnapshotSchedule
 from app.snapshots.schemas import (
     DiffOut,
     ObjectPage,
+    ScheduleOut,
+    ScheduleRequest,
     SchemaObjectOut,
     SnapshotOut,
     SnapshotRequest,
@@ -175,6 +178,82 @@ async def diff_snapshot(
     target = await _snapshot(db, ctx, project_id, snapshot_id)
     base_snap = await _snapshot(db, ctx, project_id, base)
     return await service.diff_snapshots(db, base_snap, target, max_changes=max_changes)
+
+
+SCHEDULE = PROJECT + "/connections/{connection_id}/schedule"
+ManageSchedules = Annotated[OrgContext, Depends(require_permission(Permission.SCHEMA_SNAPSHOT))]
+
+
+@router.get(SCHEDULE, response_model=ScheduleOut | None)
+async def get_schedule(
+    project_id: uuid.UUID, connection_id: uuid.UUID, ctx: ReadSchemas, db: DbSession
+) -> ScheduleOut | None:
+    await connections.get_connection(db, ctx.organization.id, project_id, connection_id)
+    schedule = await db.get(SnapshotSchedule, connection_id)
+    return ScheduleOut.model_validate(schedule) if schedule else None
+
+
+@router.put(SCHEDULE, response_model=ScheduleOut)
+async def set_schedule(
+    project_id: uuid.UUID,
+    connection_id: uuid.UUID,
+    body: ScheduleRequest,
+    ctx: ManageSchedules,
+    db: DbSession,
+    runtime: RuntimeDep,
+    meta: RequestMetaDep,
+) -> ScheduleOut:
+    """Take a snapshot every ``interval_hours``, starting within a minute. One that differs from
+    the latest is stored and recorded as drift; one that does not is not stored."""
+    org_id, user_id = ctx.organization.id, ctx.principal.user.id
+    conn = await connections.get_connection(db, org_id, project_id, connection_id)
+    adapter = connections.resolve_adapter(runtime, conn.adapter_id)
+    if adapter.declared_capabilities.level("metadata.discovery").value == "unsupported":
+        raise InvalidInput(f"The {conn.adapter_id} adapter does not support discovery.")
+    schedule = await db.get(SnapshotSchedule, connection_id)
+    if schedule is None:
+        schedule = SnapshotSchedule(
+            connection_id=conn.id, org_id=org_id, project_id=project_id, created_by=user_id
+        )
+        db.add(schedule)
+    schedule.interval_hours = body.interval_hours
+    schedule.next_run_at = datetime.now(UTC)
+    await db.flush()
+    await record(
+        db,
+        "schema.schedule.set",
+        meta=meta,
+        org_id=org_id,
+        actor_user_id=user_id,
+        resource_type="connection",
+        resource_id=conn.id,
+        details={"interval_hours": body.interval_hours},
+    )
+    return ScheduleOut.model_validate(schedule)
+
+
+@router.delete(SCHEDULE, status_code=status.HTTP_204_NO_CONTENT)
+async def delete_schedule(
+    project_id: uuid.UUID,
+    connection_id: uuid.UUID,
+    ctx: ManageSchedules,
+    db: DbSession,
+    meta: RequestMetaDep,
+) -> Response:
+    await connections.get_connection(db, ctx.organization.id, project_id, connection_id)
+    schedule = await db.get(SnapshotSchedule, connection_id)
+    if schedule is not None:
+        await db.delete(schedule)
+        await record(
+            db,
+            "schema.schedule.delete",
+            meta=meta,
+            org_id=ctx.organization.id,
+            actor_user_id=ctx.principal.user.id,
+            resource_type="connection",
+            resource_id=connection_id,
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete(SNAPSHOT, status_code=status.HTTP_204_NO_CONTENT)

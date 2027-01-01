@@ -183,3 +183,30 @@ export function useDeleteSnapshot(orgId: string, projectId: string, connectionId
 }
 
 export const shortHash = (hash: string) => hash.slice(0, 12);
+
+const SCHEDULE = "/api/v1/organizations/{org_id}/projects/{project_id}/connections/{connection_id}/schedule";
+
+/** How often a connection is snapshotted automatically; ``null`` when it is not. */
+export function useSchedule(orgId: string, projectId: string, connectionId: string) {
+  const qc = useQueryClient();
+  const key = ["schedule", orgId, connectionId];
+  const params = {
+    path: { org_id: orgId, project_id: projectId, connection_id: connectionId },
+  };
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async () => (await unwrap(api.GET(SCHEDULE, { params }))) ?? null,
+  });
+  const save = useMutation({
+    mutationFn: async (hours: number | null) => {
+      if (hours === null) {
+        const { error } = await api.DELETE(SCHEDULE, { params });
+        if (error) throw error;
+        return null;
+      }
+      return unwrap(api.PUT(SCHEDULE, { params, body: { interval_hours: hours } }));
+    },
+    onSuccess: (schedule) => qc.setQueryData(key, schedule),
+  });
+  return { query, save };
+}

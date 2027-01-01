@@ -95,12 +95,13 @@ jobs:
       - name: Graph benchmark script still runs (small synthetic graph; timings not checked)
         run: uv run python scripts/bench_graph.py --tables 100 --components 200 --runs 1
       - name: Live source scan of this repository through the real GitHub API
-        # One matrix leg only: anonymous GitHub access allows 60 requests an hour per IP.
         if: matrix.python == '3.12'
         env:
           DBCL_LIVE_GITHUB: "1"
           DBCL_LIVE_GITHUB_REPO: ${{ github.repository }}
           DBCL_LIVE_GITHUB_REF: ${{ github.sha }}
+          # Anonymous access allows 60 requests an hour per IP, which shared runners use up.
+          DBCL_GITHUB_PUBLIC_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: uv run pytest -q tests/test_source.py -k live
 
   connectors:
@@ -255,6 +256,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and start the stack
+        env:
+          DBCL_GITHUB_PUBLIC_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Exercise the stack through the reverse proxy
         env:

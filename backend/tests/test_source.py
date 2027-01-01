@@ -121,7 +121,7 @@ class FakeGithub:
         repo = self.repos.get(full)
         if repo is None:
             return httpx.Response(404)
-        if repo["private"]:
+        if repo["private"] and token != "server-token":
             grant = self.tokens.get(token or "")
             if grant is None or grant.get("repositories") != [parts[2]]:
                 return httpx.Response(404)  # GitHub hides private repositories
@@ -605,9 +605,35 @@ async def test_github_app_not_configured(setup: dict[str, Any], app: Any) -> Non
     assert (await setup["owner"].post(f"{org_url}/github/install")).status_code == 503
 
 
+async def test_server_token_never_reads_a_private_repository(
+    src: dict[str, Any], fake: FakeGithub
+) -> None:
+    tokened = GITHUB_SETTINGS | {"github_public_token": SecretStr("server-token")}
+    settings = src["app"].state.settings.model_copy(update=tokened)
+    src["app"].state.settings = settings
+    executor.github_client_factory = lambda s: GithubClient(
+        s.model_copy(update=tokened), transport=httpx.MockTransport(fake.handle)
+    )
+    resp = await _add(src, repository="acme/secret-shop")
+    assert resp.status_code == 422
+    assert "not a public GitHub repository" in resp.json()["detail"]
+
+    repo = (await _add(src)).json()
+    assert (await _scan(src, repo))["status"] == "succeeded"
+    assert {fake._auth(r) for r in fake.requests if r.url.host != "codeload.test"} == {
+        "server-token"
+    }
+    # Made private after it was added: nothing more is fetched.
+    fake.repos["acme/shop"]["private"] = True
+    fake.requests.clear()
+    job = await _scan(src, repo)
+    assert job["status"] == "failed" and job["error"]["category"] == "not_found"
+    assert not any("tarball" in r.url.path for r in fake.requests)
+
+
 @pytest.mark.skipif(os.environ.get("DBCL_LIVE_GITHUB") != "1", reason="set DBCL_LIVE_GITHUB=1")
 async def test_live_public_github_scan(setup: dict[str, Any], app: Any) -> None:
-    """Fetches this repository from the real GitHub API (anonymous) and analyses it."""
+    """Fetches this repository from the real GitHub API and analyses it."""
     repo_name = os.environ.get("DBCL_LIVE_GITHUB_REPO", "ayushkumar9122006/DBChangeLab")
     org_id, project_id = setup["org"]["id"], setup["project"]["id"]
     repos = f"{ORGS}/{org_id}/projects/{project_id}/repositories"

@@ -146,6 +146,11 @@ class Settings(BaseSettings):
         "https://api.github.com",
         description="GitHub REST API base URL (GitHub Enterprise: <host>/api/v3).",
     )
+    github_public_token: SecretStr | None = Field(
+        None,
+        description="Optional token for reading public repositories, which raises GitHub's "
+        "anonymous limit of 60 requests an hour. Give it no access to private repositories.",
+    )
     github_web_url: str = Field("https://github.com", description="GitHub web URL (OAuth, links).")
     github_app_id: str | None = Field(
         None, description="GitHub App id; enables private repositories."

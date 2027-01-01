@@ -112,7 +112,8 @@ services:
 
   worker:
     <<: [*backend, *hardening]
-    command: ["celery", "-A", "app.jobs.celery_app", "worker", "-Q", "default",
+    command: ["celery", "-A", "app.jobs.celery_app", "worker", "-B", "-s", "/tmp/celerybeat-schedule",
+              "-Q", "default",
               "--loglevel=INFO", "--concurrency=${WORKER_CONCURRENCY:-2}"]
     volumes: [/tmp]  # repository archives are unpacked here: disk, not memory
     depends_on:

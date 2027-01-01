@@ -14,6 +14,7 @@ from app.models import load_all_models
 from app.observability.logging import get_logger
 from app.observability.metrics import record_job
 from app.snapshots.executor import JobOutcome
+from app.snapshots.scheduler import queue_due_snapshots
 from app.vault.service import Vault, vault_from_settings
 
 log = get_logger(__name__)
@@ -46,6 +47,22 @@ async def _run(job_id: uuid.UUID, org_id: uuid.UUID) -> JobOutcome:
     finally:
         await database.dispose()
     return outcome
+
+
+async def _due() -> list[tuple[uuid.UUID, uuid.UUID]]:
+    runtime, _ = _runtime()
+    database = Database(runtime.settings)
+    try:
+        return await queue_due_snapshots(database, runtime.settings)
+    finally:
+        await database.dispose()
+
+
+@celery_app.task(name="app.jobs.tasks.queue_due_snapshots")
+def queue_due() -> None:
+    """Queue the snapshots whose schedule is due."""
+    for job_id, org_id in asyncio.run(_due()):
+        run_job.delay(str(job_id), str(org_id))
 
 
 @celery_app.task(name="app.jobs.tasks.run_job")

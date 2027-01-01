@@ -36,7 +36,7 @@ from app.core.errors import AppError
 from app.jobs.models import FINAL_STATUSES, BackgroundJob, JobStatus
 from app.jobs.service import finish, utcnow
 from app.observability.logging import get_logger
-from app.snapshots.service import store_snapshot
+from app.snapshots.service import latest_snapshot, store_snapshot
 from app.vault.service import Vault
 
 log = get_logger(__name__)
@@ -225,6 +225,26 @@ async def _discover(
 async def _succeed(
     db: AsyncSession, job: BackgroundJob, claim: _Claim, org_id: uuid.UUID, snapshot: Snapshot
 ) -> None:
+    if job.params.get("scheduled"):
+        previous = await latest_snapshot(db, claim.connection_id)
+        if (
+            previous is not None
+            and previous.complete
+            and snapshot.complete
+            and previous.fingerprint == snapshot.fingerprint
+        ):
+            # Nothing changed: a scheduled look does not add a version.
+            finish(
+                job,
+                JobStatus.SUCCEEDED,
+                result={
+                    "unchanged": True,
+                    "snapshot_id": str(previous.id),
+                    "version": previous.version,
+                    "fingerprint": previous.fingerprint,
+                },
+            )
+            return
     stored = await store_snapshot(
         db,
         org_id=org_id,
@@ -260,6 +280,16 @@ async def _succeed(
             "job_id": str(job.id),
         },
     )
+    if stored.changed_from_previous:
+        await record(
+            db,
+            "schema.drift_detected",
+            org_id=org_id,
+            actor_user_id=claim.created_by,
+            resource_type="connection",
+            resource_id=claim.connection_id,
+            details={"snapshot_id": str(stored.id), "version": stored.version},
+        )
 
 
 async def _fail(

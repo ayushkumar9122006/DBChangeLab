@@ -45,7 +45,12 @@ async def store_snapshot(
             SchemaSnapshot.connection_id == connection_id
         )
     )
+    previous = await latest_snapshot(db, connection_id)
+    comparable = previous is not None and previous.complete and snapshot.complete
     record = SchemaSnapshot(
+        changed_from_previous=(previous.fingerprint != snapshot.fingerprint)
+        if previous is not None and comparable
+        else None,
         org_id=org_id,
         project_id=project_id,
         connection_id=connection_id,
@@ -94,6 +99,15 @@ async def store_snapshot(
     for start in range(0, len(rows), INSERT_BATCH):
         await db.execute(insert(SchemaObjectRecord), rows[start : start + INSERT_BATCH])
     return record
+
+
+async def latest_snapshot(db: AsyncSession, connection_id: uuid.UUID) -> SchemaSnapshot | None:
+    return await db.scalar(
+        select(SchemaSnapshot)
+        .where(SchemaSnapshot.connection_id == connection_id)
+        .order_by(SchemaSnapshot.version.desc())
+        .limit(1)
+    )
 
 
 async def list_snapshots(

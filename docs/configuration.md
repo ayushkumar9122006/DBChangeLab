@@ -75,6 +75,7 @@ during installation**, and set the five `DBCL_GITHUB_APP_*` values. See
 |---|---|---|
 | `DBCL_GITHUB_API_URL` | `https://api.github.com` | REST API base (GitHub Enterprise Server: `https://<host>/api/v3`). |
 | `DBCL_GITHUB_WEB_URL` | `https://github.com` | Web base for installation, OAuth and code links. |
+| `DBCL_GITHUB_PUBLIC_TOKEN` | — | Token for reading public repositories (60 anonymous requests an hour otherwise). Give it no private access. |
 | `DBCL_GITHUB_APP_ID` | — | GitHub App id. |
 | `DBCL_GITHUB_APP_SLUG` | — | App URL name, used for the installation link. |
 | `DBCL_GITHUB_APP_PRIVATE_KEY` | — | App private key (PEM). Secret: provide through the environment or a secret store. |

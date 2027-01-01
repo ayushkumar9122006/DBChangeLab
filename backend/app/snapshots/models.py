@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -37,6 +37,8 @@ class SchemaSnapshot(IdMixin, Base):
     fingerprint_algorithm: Mapped[str] = mapped_column(String(64))
     format_version: Mapped[int]
     complete: Mapped[bool]
+    # None: the first one, or one that was not read completely and so cannot be compared.
+    changed_from_previous: Mapped[bool | None]
     object_count: Mapped[int]
     kinds: Mapped[dict[str, int]] = mapped_column(JSONB)
     server: Mapped[dict[str, Any]] = mapped_column(JSONB)
@@ -76,3 +78,25 @@ class SchemaObjectRecord(Base):
     definition: Mapped[dict[str, Any]] = mapped_column(JSONB)
     details: Mapped[dict[str, Any]] = mapped_column(JSONB)
     statistics: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class SnapshotSchedule(Base):
+    """Take a snapshot of a connection every so often, to notice drift."""
+
+    __tablename__ = "snapshot_schedules"
+    __table_args__ = (CheckConstraint("interval_hours BETWEEN 1 AND 720", name="interval_range"),)
+
+    connection_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("database_connections.id", ondelete="CASCADE"), primary_key=True
+    )
+    org_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    interval_hours: Mapped[int]
+    next_run_at: Mapped[datetime] = mapped_column(index=True)
+    last_run_at: Mapped[datetime | None]
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -139,6 +139,9 @@ class ApiUser:
     async def post(self, url: str, json: Any = None, **kw: Any) -> httpx.Response:
         return await self.client.post(url, json=json, headers=self._csrf(), **kw)
 
+    async def put(self, url: str, json: Any = None, **kw: Any) -> httpx.Response:
+        return await self.client.put(url, json=json, headers=self._csrf(), **kw)
+
     async def patch(self, url: str, json: Any = None, **kw: Any) -> httpx.Response:
         return await self.client.patch(url, json=json, headers=self._csrf(), **kw)
 
