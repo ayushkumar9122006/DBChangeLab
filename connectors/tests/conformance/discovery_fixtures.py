@@ -1025,6 +1025,7 @@ def _presto(_: Target) -> DiscoveryFixture:
             "create schema if not exists memory.inventory",
             "drop view if exists memory.inventory.open_orders",
             "drop table if exists memory.inventory.orders",
+            "drop table if exists memory.inventory.added",
             "create table memory.inventory.orders (id bigint, status varchar(20), "
             "price decimal(12,2), tags array(varchar), at timestamp)",
             f"insert into memory.inventory.orders values (1, '{SECRET_VALUE}', 1, null, null)",  # noqa: S608
@@ -1092,6 +1093,7 @@ def _druid(_: Target) -> DiscoveryFixture:
 MEMGRAPH_SEED = [
     "MATCH (n:Person|City) DETACH DELETE n",
     "DROP INDEX ON :Person(last)",
+    "DROP INDEX ON :Person(age)",  # left by an interrupted run
     "DROP TRIGGER stamp_city",
     "DROP CONSTRAINT ON (p:Person) ASSERT p.email IS UNIQUE",
     "CREATE CONSTRAINT ON (p:Person) ASSERT p.email IS UNIQUE",

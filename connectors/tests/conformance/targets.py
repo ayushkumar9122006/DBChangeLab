@@ -15,6 +15,7 @@ import sqlite3
 import threading
 import time
 import urllib.error
+import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -408,6 +409,24 @@ def _druid_reader() -> None:
     create(access + "/roles/reader/permissions",
            [{"resource": {"name": ".*", "type": kind}, "action": "READ"}
             for kind in ("DATASOURCE", "CONFIG", "STATE")])  # fmt: skip
+
+    # The other services learn of a new account a little later.
+    credentials = base64.b64encode(f"dbcl_ro:{RO_PASSWORD}".encode()).decode()
+    request = urllib.request.Request(  # noqa: S310
+        DRUID + "/druid/v2/sql",
+        method="POST",
+        data=json.dumps({"query": "select count(*) from customers"}).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Basic {credentials}"},
+    )
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            with urllib.request.urlopen(request, timeout=10):  # noqa: S310
+                return
+        except OSError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(1)
 
 
 def _druid() -> Target:
