@@ -31,7 +31,8 @@ The owner asked for this as the last round. The original plan is **not** complet
 
 Backend: ruff, mypy and import contracts clean; 264 passed, 47 skipped. Migration 0021 upgraded,
 downgraded, upgraded and `alembic check` clean. Frontend: 72 passed, types, lint and build clean.
-Compose smoke test passed. CI results are on GitHub Actions for each pushed commit.
+Compose smoke test and production drill passed (the drill does not check that the scheduler
+fires in the production stack). CI results are on GitHub Actions for each pushed commit.
 
 ## Real integrations verified
 
