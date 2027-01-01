@@ -30,10 +30,12 @@ analytical, graph and time-series), without forcing them into a single relationa
 
 ## Screenshots
 
-Screenshots are being added.
-
 All data shown is demonstration data: a fictional shop ("Demo Shop"), with this repository's
 [`demo/`](demo/) services as its application code.
+
+**Drift found by the scheduler:** a column and an index were added behind the platform's back.
+
+![Snapshot history and the difference between two versions](docs/images/drift.png)
 
 ## How it works
 

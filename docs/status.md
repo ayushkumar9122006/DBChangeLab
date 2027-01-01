@@ -24,6 +24,15 @@ Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** 
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
+## After release 0.1.0, ninth and final round
+
+[Report](reports/post-0.1.0-round-9-report.md).
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Scheduled snapshots and drift detection (no alert is sent) | ✅ | ✅ | ✅ real PostgreSQL; seen firing in the Compose stack |
+| Optional token for reading public GitHub repositories | ✅ | — | ✅ unit; live in CI |
+
 ## After release 0.1.0, eighth round
 
 [Report](reports/post-0.1.0-round-8-report.md). Approved.
