@@ -532,7 +532,8 @@ def pinot_load(name: str, rows: str) -> None:
 
 
 def _pinot() -> Target:
-    base = {"host": HOST, "port": 39443, "tls_mode": "require", "operation_timeout_s": 2}
+    # Longer than elsewhere: the first queries of a cold server take seconds.
+    base = {"host": HOST, "port": 39443, "tls_mode": "require", "operation_timeout_s": 6}
 
     def count() -> int:
         table = pinot_admin("/sql", "POST", {"sql": "select count(*) from customers"})
