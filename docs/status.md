@@ -26,7 +26,7 @@ Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** 
 
 ## After release 0.1.0, fifth round
 
-[Report](reports/post-0.1.0-round-5-report.md). Waiting for approval.
+[Report](reports/post-0.1.0-round-5-report.md). Approved.
 
 | Capability | Backend | Frontend | Tests |
 |---|---|---|---|
