@@ -33,7 +33,7 @@ discovery files. Test servers in `connectors/tests/containers/compose.yml`; CI g
 | Full project checks | passed: backend 259 passed and 47 skipped, analysis 119, frontend 71, migration up and down; production drill passed |
 | Smoke test on the Compose stack | passed, without its GitHub scan step |
 | The five connectors through the running product | all five connected and took a snapshot |
-| CI | not yet confirmed for this round |
+| CI on `fc0546c` | all 16 jobs passed, after one failed run: a formatting error, and a Pinot test timeout too short for a cold server |
 
 ## Real integrations verified
 
@@ -43,7 +43,8 @@ Aerospike Community have none.
 
 ## Not implemented
 
-- **OpenTSDB.** It has no official container image; testing it means running a third-party one.
+- **OpenTSDB.** It has no official container image. The third-party one (`petergrace/opentsdb-docker`,
+  built in 2020) starts and reports 2.4.0; no connector has been built on it.
 - Needs the owner: licences for SQL Server, Oracle and DynamoDB Local (also Db2, SAP HANA,
   Couchbase), paid cloud databases, a GitHub App, Claude API key, mail and single sign-on providers,
   an independent security review, creating the `v0.1.0` tag.
