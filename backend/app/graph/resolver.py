@@ -44,6 +44,7 @@ ENGINE_ALIASES = {
     "tidb": "mysql",
     "cockroachdb": "postgresql",
     "postgres": "postgresql",
+    "questdb": "postgresql",
     "timescaledb": "postgresql",
     "yugabytedb": "postgresql",
     "valkey": "redis",

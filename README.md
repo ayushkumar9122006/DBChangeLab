@@ -9,9 +9,9 @@ into one workflow, across many database engines (relational, document, key-value
 analytical, graph and time-series), without forcing them into a single relational model.
 
 > **Status: release 0.1.0.**
-> Twenty-three real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, YugabyteDB, TiDB,
+> Twenty-six real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, YugabyteDB, TiDB,
 > SQLite, DuckDB, ClickHouse, TimescaleDB, MongoDB, CouchDB, Redis, Valkey, Elasticsearch,
-> OpenSearch, Neo4j, Cassandra, ScyllaDB, Trino, ArangoDB, InfluxDB, Firebird) for connecting, testing,
+> OpenSearch, Neo4j, Cassandra, ScyllaDB, Trino, ArangoDB, InfluxDB, Firebird, QuestDB, Prometheus, Solr) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
 > JavaScript, TypeScript, Java, Kotlin, Go, C#, Ruby and PHP code from GitHub can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.
@@ -60,7 +60,7 @@ analytical, graph and time-series), without forcing them into a single relationa
   blast radius ("what may break if `orders.status` changes"), dependencies and paths, with
   confirmed / inferred / uncertain edges and the evidence behind each one, drawn with React
   Flow. See [docs/dependency-graph.md](docs/dependency-graph.md).
-- Migration intelligence: static analysis of SQL, Alembic, Django, Rails, Laravel, Doctrine and EF Core migrations (or proposed
+- Migration intelligence: static analysis of SQL, Alembic, Django, Rails, Laravel, Doctrine, EF Core, Knex, Sequelize and TypeORM migrations (or proposed
   SQL) against a schema snapshot: data loss, breaking renames and type changes, lock and
   rewrite behaviour, and the code that depends on what changes. Nothing is executed. See
   [docs/migration-analysis.md](docs/migration-analysis.md).

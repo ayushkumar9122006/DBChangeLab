@@ -12,7 +12,7 @@ def test_every_database_is_in_exactly_one_ci_group() -> None:
     compose = (ROOT / "connectors/tests/containers/compose.yml").read_text()
 
     services = " ".join(re.findall(r"^ +services: (.+)$", workflow, re.M)).split()
-    declared = re.findall(r"^  (\w+):$", compose.split("\nservices:\n")[1], re.M)
+    declared = re.findall(r"^  (\w+):(?: +#.*)?$", compose.split("\nservices:\n")[1], re.M)
     assert sorted(services) == sorted(declared)
 
     prefixes = ",".join(re.findall(r"^ +targets: (.+)$", workflow, re.M)).split(",")

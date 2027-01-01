@@ -28,4 +28,5 @@ secrets/
 .vscode/
 .DS_Store
 connectors/tests/containers/.certs/
+connectors/tests/containers/init/prometheus/rules/mutated.yml
 connectors/build/

@@ -22,22 +22,30 @@ and the target database is not contacted.**
 | Rails | `change` or `up`, with the defaults of the stated `Migration[x.y]` version |
 | Laravel, Doctrine | `up()`: `Schema` and `Blueprint` calls, `DB::statement`; Doctrine `addSql` |
 | Entity Framework Core | `Up()`: `MigrationBuilder` calls and `Sql(...)` |
+| Knex, Sequelize, TypeORM | `up`: schema builder, `queryInterface` and `queryRunner` calls, and the SQL given to `raw` and `query`; helpers in the same file are followed |
 
 Code is never imported or run. Anything not understood (other statements, helper
-functions, `RunPython`, loops over records, computed names) becomes an **opaque** operation. JavaScript migration
-builders (Knex, Sequelize, TypeORM) are listed but not analysed.
+functions, `RunPython`, loops over records, computed names) becomes an **opaque** operation.
+Operations inside an `if`, a loop or a `catch` are marked as conditional.
+
+Redefining a column (Knex `.alter()`, Sequelize `changeColumn`) states the whole new definition, so
+the analysis compares it with the snapshot. TypeORM's `changeColumn` drops and re-adds a column
+whose type or length changes; the migration alone does not show whether it will, so both operations are
+listed as conditional.
 
 Migrations are ordered into chains by revision/parent or version number. Multiple heads,
 missing parents, cycles and duplicate versions are reported.
 
-Scans made before analyser 0.6.0 have no operations, and those before 0.9.0 have none for Rails,
-Laravel, Doctrine and Entity Framework Core: scan the repository again.
+Scans made before analyser 0.6.0 have no operations, those before 0.9.0 have none for Rails,
+Laravel, Doctrine and Entity Framework Core, and those before 0.10.0 have none for Knex, Sequelize
+and TypeORM: scan the repository again.
 
 ### How the framework readers are verified
 
 Each framework ran the test migrations itself and the SQL it produced was recorded
 (`analysis/tests/frameworks/`). The tests require our reading of the migration to equal our reading
-of that SQL: Active Record 7.2.2 and illuminate/database 13.49.0 on PostgreSQL 16 and MySQL 8.4, and
+of that SQL: Active Record 7.2.2, illuminate/database 13.49.0, Knex 3.3.0, Sequelize 6.37.8 and TypeORM 0.3.31 on
+PostgreSQL 16 and MySQL 8.4, and
 the script `dotnet ef` 9.0.4 generates for PostgreSQL. Other framework versions follow their
 documentation. Doctrine was not run; its migrations are SQL strings.
 

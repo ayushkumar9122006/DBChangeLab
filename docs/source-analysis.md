@@ -48,8 +48,8 @@ For SQLAlchemy statement chains (`select(Order).where(Order.status == ...)`) and
 
 ### Migration operations (analyser 0.6.0)
 
-SQL, Alembic, Django and, from analyser 0.9.0, Rails, Laravel, Doctrine and Entity Framework Core
-migrations are also read into ordered operations, with revision and
+SQL, Alembic, Django, from analyser 0.9.0 Rails, Laravel, Doctrine and Entity Framework Core, and
+from 0.10.0 Knex, Sequelize and TypeORM migrations are also read into ordered operations, with revision and
 parent where the tool has them. See [migration analysis](migration-analysis.md).
 
 ## Supported languages and libraries

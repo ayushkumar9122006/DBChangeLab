@@ -1,0 +1,58 @@
+{
+  "authentication": {
+    "blockUnknown": true,
+    "class": "solr.BasicAuthPlugin",
+    "credentials": {
+      "admin": "Y2uJb1kUh0tuMj7TGx0uHYvABOlSm2BINkX6rJpSMRk= c3ludGhldGljLXNhbHQtMDEyMzQ1Njc4OWFiY2RlZiE=",
+      "dbcl_ro": "KHnSOzUNhhML2sKckuyhBCJsVXYG3nvKNQ6GlHdDydQ= c3ludGhldGljLXNhbHQtMDEyMzQ1Njc4OWFiY2RlZiE="
+    }
+  },
+  "authorization": {
+    "class": "solr.RuleBasedAuthorizationPlugin",
+    "user-role": {
+      "admin": "admin",
+      "dbcl_ro": "reader"
+    },
+    "permissions": [
+      {
+        "name": "read",
+        "role": [
+          "reader",
+          "admin"
+        ]
+      },
+      {
+        "name": "schema-read",
+        "role": [
+          "reader",
+          "admin"
+        ]
+      },
+      {
+        "name": "config-read",
+        "role": [
+          "reader",
+          "admin"
+        ]
+      },
+      {
+        "name": "core-admin-read",
+        "role": [
+          "reader",
+          "admin"
+        ]
+      },
+      {
+        "name": "collection-admin-read",
+        "role": [
+          "reader",
+          "admin"
+        ]
+      },
+      {
+        "name": "all",
+        "role": "admin"
+      }
+    ]
+  }
+}

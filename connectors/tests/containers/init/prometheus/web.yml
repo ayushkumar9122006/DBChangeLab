@@ -1,0 +1,6 @@
+tls_server_config:
+  cert_file: /certs/server.pem
+  key_file: /certs/server.key
+basic_auth_users:  # synthetic passwords of a disposable container
+  admin: $2b$04$4raujFCZvpL7YO6QJra/euzqZ6PxtiulDRGw11GJJyJOqZSerZ8WK  # gitleaks:allow
+  dbcl_ro: $2b$04$EimxRTFIV/Ve9lwU1ONwIuBXrsIOS4sSRjexOwAjBIc.qYxre8NOG  # gitleaks:allow

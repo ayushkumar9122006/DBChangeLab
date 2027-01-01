@@ -176,6 +176,9 @@ jobs:
           - group: federated, multi-model and time-series
             targets: trino,arangodb,influxdb,firebird
             services: trino476 arangodb311 influxdb27 firebird40 firebird50
+          - group: metrics, time-series and search
+            targets: questdb,prometheus,solr
+            services: questdb94 questdb104 prometheus31 prometheus31admin prometheus317 prometheus317admin solr911 solr101
           - group: analytical, search, graph and wide-column
             targets: clickhouse,elasticsearch,opensearch,neo4j,cassandra,scylladb
             services: clickhouse248 clickhouse258 elasticsearch817 elasticsearch91 opensearch219 opensearch30 neo4j526 neo4j2025 cassandra41 cassandra50 scylla20251

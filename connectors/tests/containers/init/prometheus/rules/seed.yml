@@ -1,0 +1,40 @@
+# The 25 synthetic customers, and the rules the discovery test expects.
+groups:
+  - name: customers
+    rules:
+      - {record: customers, expr: vector(1), labels: {id: "1"}}
+      - {record: customers, expr: vector(1), labels: {id: "2"}}
+      - {record: customers, expr: vector(1), labels: {id: "3"}}
+      - {record: customers, expr: vector(1), labels: {id: "4"}}
+      - {record: customers, expr: vector(1), labels: {id: "5"}}
+      - {record: customers, expr: vector(1), labels: {id: "6"}}
+      - {record: customers, expr: vector(1), labels: {id: "7"}}
+      - {record: customers, expr: vector(1), labels: {id: "8"}}
+      - {record: customers, expr: vector(1), labels: {id: "9"}}
+      - {record: customers, expr: vector(1), labels: {id: "10"}}
+      - {record: customers, expr: vector(1), labels: {id: "11"}}
+      - {record: customers, expr: vector(1), labels: {id: "12"}}
+      - {record: customers, expr: vector(1), labels: {id: "13"}}
+      - {record: customers, expr: vector(1), labels: {id: "14"}}
+      - {record: customers, expr: vector(1), labels: {id: "15"}}
+      - {record: customers, expr: vector(1), labels: {id: "16"}}
+      - {record: customers, expr: vector(1), labels: {id: "17"}}
+      - {record: customers, expr: vector(1), labels: {id: "18"}}
+      - {record: customers, expr: vector(1), labels: {id: "19"}}
+      - {record: customers, expr: vector(1), labels: {id: "20"}}
+      - {record: customers, expr: vector(1), labels: {id: "21"}}
+      - {record: customers, expr: vector(1), labels: {id: "22"}}
+      - {record: customers, expr: vector(1), labels: {id: "23"}}
+      - {record: customers, expr: vector(1), labels: {id: "24"}}
+      - {record: customers, expr: vector(1), labels: {id: "25"}}
+  - name: shop
+    interval: 5s
+    limit: 10
+    rules:
+      - {record: "job:up:sum", expr: sum by (job) (up)}
+      - alert: Down
+        expr: up == 0
+        for: 5m
+        keep_firing_for: 1m
+        labels: {severity: page}
+        annotations: {summary: "secret-value-7d1c"}

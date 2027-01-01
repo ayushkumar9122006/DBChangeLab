@@ -24,6 +24,16 @@ Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** 
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
+## After release 0.1.0, sixth round
+
+[Report](reports/post-0.1.0-round-6-report.md). Waiting for approval.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Change analysis of Knex, Sequelize and TypeORM migrations (analyser 0.10.0) | ✅ | ✅ existing pages | ✅ compared with the SQL of the real libraries |
+| A redefined column that becomes NOT NULL is reported (also Django and MySQL `MODIFY`) | ✅ | ✅ existing pages | ✅ |
+| QuestDB, Prometheus, Apache Solr: connect, permissions, discovery, snapshots, diffs | ✅ | ✅ | ✅ conformance against real containers |
+
 ## After release 0.1.0, fifth round
 
 [Report](reports/post-0.1.0-round-5-report.md). Approved.
@@ -148,7 +158,7 @@ See [migration-analysis.md](migration-analysis.md).
 | Capability | Backend | Frontend | Tests |
 |---|---|---|---|
 | Migration discovery and ordering into chains, with chain problems | ✅ | ✅ | ✅ unit + demo scan |
-| Static operations from SQL, Alembic and Django migrations (analyser 0.6.0) | ✅ | ✅ | ✅ unit + golden (JavaScript builders: not analysed) |
+| Static operations from SQL, Alembic and Django migrations (analyser 0.6.0) | ✅ | ✅ | ✅ unit + golden (JavaScript builders: since the sixth round) |
 | Schema impact against the latest snapshot (PostgreSQL, MySQL, MariaDB, SQLite) | ✅ | ✅ | ✅ end to end on PostgreSQL; MySQL and SQLite rules only |
 | Lock, rewrite and refusal rules | ✅ | ✅ | ✅ verified on PostgreSQL 16, MySQL 8.0/8.4, SQLite |
 | Destructive and breaking change detection, risk level, recommendations | ✅ | ✅ | ✅ |
@@ -285,7 +295,7 @@ snapshot export/retention policies, SSH tunnels, cloud IAM authentication, clien
 certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, cloud KMS, GitHub
 webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
 finder in the UI, cross-repository call resolution,
-analysis of JavaScript migration builders and of
+analysis of
 MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, disk and server failure injection,
 server-side PDF export and signing of passports, ML models beyond the duration ratio, single sign-on,
 GitHub/OIDC sign-in, object storage,

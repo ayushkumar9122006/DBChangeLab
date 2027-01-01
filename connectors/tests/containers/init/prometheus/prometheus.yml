@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 2s
+  evaluation_interval: 1s
+# Relative: 3.1 does not notice changes of files named by an absolute path.
+rule_files: [rules/*.yml]
+scrape_configs:
+  - job_name: self
+    scheme: https
+    tls_config: {ca_file: /certs/ca.pem}
+    basic_auth: {username: dbcl_ro, password: ro-test-password}  # gitleaks:allow
+    static_configs: [{targets: ["127.0.0.1:9090"]}]
+    metric_relabel_configs:
+      - {source_labels: [__name__], regex: "(up|prometheus_http_requests_total|prometheus_build_info)", action: keep}

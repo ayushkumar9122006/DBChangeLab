@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import contextlib
 import sqlite3
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 
 from dbchangelab_connectors.sdk.metadata import object_key as K
@@ -23,8 +25,11 @@ from tests.conformance.targets import (
     arango,
     couch,
     firebird_admin,
+    http_admin,
     influx,
     influx_write,
+    questdb_admin,
+    solr,
     trino,
 )
 
@@ -1143,6 +1148,181 @@ def _influxdb(_: Target) -> DiscoveryFixture:
     )
 
 
+# --- QuestDB ----------------------------------------------------------------------------
+QUESTDB_SEED = [
+    "drop materialized view if exists trades_1h", "drop view if exists top_trades",
+    "drop table if exists trades", "drop table if exists plain",
+    "create table trades (ts timestamp, sym symbol capacity 128 index, price double, "
+    "qty decimal(18,3), book double[][], place geohash(8c), ip ipv4, note varchar) "
+    "timestamp(ts) partition by day ttl 3 weeks wal dedup upsert keys(ts, sym)",
+    "create table plain (id int, \"two words\" string)",
+    "create materialized view trades_1h refresh immediate as "
+    "(select ts, sym, avg(price) p from trades sample by 1h) partition by week ttl 8 weeks",
+    "create view top_trades as (select sym, max(price) m from trades)",
+]  # fmt: skip
+
+
+def _questdb(target: Target) -> DiscoveryFixture:
+    def run(*statements: str) -> None:
+        with questdb_admin(target.port) as conn:
+            for sql in statements:
+                conn.execute(sql)
+
+    def revert() -> None:
+        with questdb_admin(target.port) as conn:
+            columns = conn.execute("select \"column\" from table_columns('plain')").fetchall()
+        if ("added",) in columns:
+            run("alter table plain drop column added")
+
+    return DiscoveryFixture(
+        seed=lambda: run(*QUESTDB_SEED),
+        expected={
+            K("table", ["trades"]): {
+                "designated_timestamp": "ts", "partition_by": "DAY", "wal": True,
+                "deduplicated": True, "ttl": "3 WEEK",
+            },
+            K("table", ["plain"]): {"designated_timestamp": None, "partition_by": "NONE"},
+            K("column", ["trades", "ts"]): {"type": "TIMESTAMP", "upsert_key": True},
+            K("column", ["trades", "sym"]): {"type": "SYMBOL", "symbol_capacity": 128},
+            K("column", ["trades", "qty"]): {"type": "DECIMAL(18,3)", "upsert_key": False},
+            K("column", ["trades", "book"]): {"type": "DOUBLE[][]"},
+            K("column", ["trades", "place"]): {"type": "GEOHASH(8c)"},
+            K("column", ["plain", "two words"]): {"type": "STRING", "position": 2},
+            K("index", ["trades", "sym"]): {"columns": ["sym"], "type": "BITMAP"},
+            K("materialized_view", ["trades_1h"]): {
+                "base_table": "trades", "refresh_type": "immediate", "partition_by": "WEEK",
+                "ttl": "8 WEEK", "definition_sha256": ANY,
+            },
+            K("column", ["trades_1h", "p"]): {"type": "DOUBLE"},
+            K("view", ["top_trades"]): {"definition_sha256": ANY},
+            K("column", ["top_trades", "m"]): {"type": "DOUBLE"},
+        },
+        mutate=lambda: run("alter table plain add column added long"),
+        revert=revert,
+        mutation=(K("column", ["plain", "added"]), "added"),
+    )  # fmt: skip
+
+
+# --- Prometheus -------------------------------------------------------------------------
+RULES = Path(__file__).parents[1] / "containers/init/prometheus/rules"
+
+
+def _prometheus(target: Target) -> DiscoveryFixture:
+    extra = RULES / "mutated.yml"
+
+    def wait(present: bool) -> None:
+        url = f"https://127.0.0.1:{target.port}/api/v1/rules"
+        deadline = time.monotonic() + 30
+        while present != any(
+            g["name"] == "added" for g in http_admin(url, "GET")["data"]["groups"]
+        ):
+            if time.monotonic() > deadline:
+                raise RuntimeError("Prometheus did not reload its rules")
+            time.sleep(0.3)
+
+    def mutate() -> None:
+        extra.write_text("groups: [{name: added, rules: [{record: x, expr: vector(1)}]}]\n")
+        extra.chmod(0o644)
+        wait(True)
+
+    def revert() -> None:
+        extra.unlink(missing_ok=True)
+        wait(False)
+
+    # All versions read the same folder: this one may still hold what the last test changed.
+    wait(extra.exists())
+    seed = "/etc/prometheus/rules/seed.yml"
+    return DiscoveryFixture(
+        seed=revert,
+        expected={
+            K("rule_group", [seed, "shop"]): {"interval_s": 5, "limit": 10},
+            K("recording_rule", [seed, "shop", "job:up:sum"]): {"expression_sha256": ANY},
+            K("recording_rule", [seed, "customers", 'customers{"id": "7"}']): {},
+            K("alerting_rule", [seed, "shop", "Down"]): {
+                "for_s": 300, "keep_firing_for_s": 60, "labels": [["severity", "page"]],
+            },
+            K("scrape_job", ["self"]): {
+                "scheme": "https", "scrape_interval": "2s", "target_sources": ["static_configs"],
+            },
+            K("configuration", ["global"]): {"evaluation_interval": "1s", "retention_time": ANY},
+        },
+        inferred={
+            K("metric", ["prometheus_http_requests_total"]): {"types": ["counter"]},
+            K("label", ["prometheus_http_requests_total", "handler"]): {},
+            K("metric", ["customers"]): {"types": []},
+            K("label", ["customers", "id"]): {},
+        },
+        mutate=mutate,
+        revert=revert,
+        mutation=(K("rule_group", ["/etc/prometheus/rules/mutated.yml", "added"]), "added"),
+    )  # fmt: skip
+
+
+# --- Solr -------------------------------------------------------------------------------
+def _solr(target: Target) -> DiscoveryFixture:
+    cloud = target.id == "solr-10.1"
+
+    def schema(*commands: dict[str, Any]) -> None:
+        for command in commands:
+            solr(target.port, "/conformance/schema", command)
+
+    def names(what: str, key: str) -> set[str]:
+        found = solr(target.port, f"/conformance/schema/{what.lower()}")[what]
+        return {f[key] for f in found}
+
+    def drop() -> None:
+        if "added" in names("fields", "name"):
+            schema({"delete-field": {"name": "added"}})
+
+    def seed() -> None:
+        drop()
+        if "title" not in names("fields", "name"):
+            schema(
+                {"add-field": {"name": "title", "type": "text_general", "required": False}},
+                {"add-field": {"name": "title_sort", "type": "string", "docValues": True}},
+                {"add-dynamic-field": {"name": "*_odd", "type": "pint", "stored": False}},
+                {"add-copy-field": {"source": "title", "dest": "title_sort"}},
+            )
+        handler = {"name": "/shop", "class": "solr.SearchHandler", "defaults": {"x": SECRET_VALUE}}
+        known = solr(target.port, "/conformance/config/overlay")["overlay"].get("requestHandler")
+        if not known:
+            solr(target.port, "/conformance/config", {"add-requesthandler": handler})
+        if cloud:
+            solr(
+                target.port,
+                "/admin/collections?action=CREATEALIAS&name=shop&collections=conformance",
+            )
+
+    name = "conformance"
+    top: dict[str, dict[str, Any]] = (
+        {
+            K("collection", [name]): {
+                "unique_key": "id", "router": "compositeId", "config_set": ANY, "shards": ANY,
+            },
+            K("alias", ["shop"]): {"collections": [name]},
+        }
+        if cloud
+        else {K("core", [name]): {"unique_key": "id"}}
+    )  # fmt: skip
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            **top,
+            K("field", [name, "title"]): {"type": "text_general"},
+            K("field", [name, "title_sort"]): {"type": "string", "docValues": True},
+            K("dynamic_field", [name, "*_odd"]): {"type": "pint", "stored": False},
+            K("copy_field", [name, "title", "title_sort"]): {},
+            K("field_type", [name, "text_general"]): {"class": "solr.TextField"},
+            K("request_handler", [name, "/select"]): {"class": "solr.SearchHandler"},
+            K("request_handler", [name, "/shop"]): {"configuration_sha256": ANY},
+            K("update_chain", [name, "add-unknown-fields-to-the-schema"]): {"default": True},
+        },
+        mutate=lambda: schema({"add-field": {"name": "added", "type": "string"}}),
+        revert=drop,
+        mutation=(K("field", [name, "added"]), "added"),
+    )
+
+
 # --- Firebird ---------------------------------------------------------------------------
 FIREBIRD_DROP = [
     "drop view open_orders", "drop trigger orders_bi", "drop trigger on_connect_log",
@@ -1406,6 +1586,9 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "arangodb": _arangodb,
     "influxdb": _influxdb,
     "firebird": _firebird,
+    "questdb": _questdb,
+    "prometheus": _prometheus,
+    "solr": _solr,
     "tidb": _tidb,
     "yugabytedb": _yugabyte,
     "timescaledb": _timescale,

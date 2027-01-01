@@ -699,6 +699,137 @@ def _influxdb() -> Target:
     )
 
 
+# --- QuestDB ----------------------------------------------------------------------------
+def questdb_admin(port: int | None) -> Any:
+    import psycopg
+
+    return psycopg.connect(
+        host=HOST,
+        port=port,
+        dbname="qdb",
+        user="admin",
+        password=ADMIN_PASSWORD,
+        autocommit=True,
+    )
+
+
+def _questdb(version: str, port: int) -> Target:
+    base = {"host": HOST, "port": port, "statement_timeout_s": 1}
+
+    def setup() -> None:
+        with questdb_admin(port) as conn:
+            conn.execute("drop table if exists customers")
+            conn.execute("create table customers (id int, email varchar)")
+            conn.execute(
+                "insert into customers select x::int, 'user' || x || '@example.test' "  # noqa: S608
+                f"from long_sequence({SEEDED_ROWS})"
+            )
+
+    return Target(
+        id=f"questdb-{version}",
+        adapter_id="questdb",
+        version_prefix=f"{version}.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls=None,  # the open-source edition has none for this protocol
+        port=port,
+        count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+        guarded_write=lambda s: s.query("drop table customers"),
+        raw_write=lambda s: s._run_read("drop table customers", None, 1),
+        server_read_only_for_admin=False,
+        slow_operation=lambda s: s.query(
+            "select count(*) from (select a.x * b.x as y from long_sequence(1000000) a "
+            "cross join long_sequence(100000) b) t where y % 7 = 3"
+        ),
+        setup=setup,
+    )
+
+
+# --- Prometheus -------------------------------------------------------------------------
+def _prometheus(version: str, port: int, admin_port: int) -> Target:
+    base = {"host": HOST, "port": port, "tls_mode": "require", "operation_timeout_s": 2}
+
+    def setup() -> None:
+        # The seeded series come from recording rules, evaluated every second.
+        deadline = time.monotonic() + 60
+        for each in (port, admin_port):
+            url = f"https://{HOST}:{each}/api/v1/query?query=count(customers)%20and%20count(up)"
+            while not http_admin(url, "GET")["data"]["result"]:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("Prometheus did not evaluate its rules")
+                time.sleep(0.5)
+
+    return Target(
+        id=f"prometheus-{version}",
+        adapter_id="prometheus",
+        version_prefix=f"{version}.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        # No rights per account: this server runs with its admin API enabled.
+        admin=({**base, "port": admin_port, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=port,
+        count_seeded=lambda s: len(s.promql("customers").rows),  # type: ignore[attr-defined]
+        guarded_write=lambda s: s._read(  # type: ignore[attr-defined]
+            "/admin/tsdb/delete_series", {"match[]": "customers"}
+        ),
+        raw_write=lambda s: s._send(  # type: ignore[attr-defined]
+            "POST", "/api/v1/admin/tsdb/delete_series?match[]=customers"
+        ),
+        server_read_only_for_admin=False,
+        slow_operation=lambda s: s.promql(  # type: ignore[attr-defined]
+            "max_over_time(sum_over_time(vector(1)[8h:1s])[20h:1s])"
+        ),
+        setup=setup,
+    )
+
+
+# --- Solr -------------------------------------------------------------------------------
+def solr(port: int | None, path: str, body: Any = None) -> Any:
+    method = "GET" if body is None else "POST"
+    return http_admin(f"https://{HOST}:{port}/solr{path}", method, body)
+
+
+def _solr(version: str, port: int, *, cloud: bool) -> Target:
+    base = {"host": HOST, "port": port, "tls_mode": "require", "operation_timeout_s": 2}
+
+    def setup() -> None:
+        if (
+            cloud
+            and "conformance" not in solr(port, "/admin/collections?action=LIST")["collections"]
+        ):
+            solr(
+                port,
+                "/admin/collections?action=CREATE&name=conformance&numShards=2&replicationFactor=1",
+            )
+        documents = [
+            {"id": str(i), "email_s": f"user{i}@example.test"} for i in range(1, SEEDED_ROWS + 1)
+        ]
+        solr(port, "/conformance/update", {"delete": {"query": "*:*"}})
+        solr(port, "/conformance/update?commit=true", documents)
+
+    return Target(
+        id=f"solr-{version}",
+        adapter_id="solr",
+        version_prefix=f"{version}.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=port,
+        count_seeded=lambda s: s.count("conformance"),  # type: ignore[attr-defined]
+        guarded_write=lambda s: s.search(  # type: ignore[attr-defined]
+            "conformance", {"qt": "/update", "stream.body": "<delete><query>*:*</query></delete>"}
+        ),
+        raw_write=lambda s: s._send(  # type: ignore[attr-defined]
+            "POST", "/solr/conformance/update?commit=true", {"delete": {"query": "*:*"}}
+        ),
+        server_read_only_for_admin=False,
+        slow_operation=lambda s: s.search(  # type: ignore[attr-defined]
+            "conformance", {"q": "{!func}sleep(5000,1)"}
+        ),
+        setup=setup,
+    )
+
+
 # --- Firebird ---------------------------------------------------------------------------
 FIREBIRD_FILE = "/var/lib/firebird/data/conformance.fdb"
 
@@ -913,6 +1044,12 @@ ALL_TARGETS: list[Target] = [
     _influxdb(),
     _firebird("4.0", 33040),
     _firebird("5.0", 33050),
+    _questdb("9.4", 38812),
+    _questdb("10.4", 38813),
+    _prometheus("3.1", 39031, 39131),
+    _prometheus("3.17", 39317, 39417),
+    _solr("9.11", 38983, cloud=False),
+    _solr("10.1", 38984, cloud=True),
     _tidb(),
     _pg_family("yugabytedb", "2024.2", 55424, ("yugabyte", "yugabyte")),
     _pg_family("yugabytedb", "2025.1", 55425, ("yugabyte", "yugabyte")),

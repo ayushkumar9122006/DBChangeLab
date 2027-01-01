@@ -30,8 +30,9 @@ group2 = [
     "dbchangelab-connectors[postgresql,mysql,duckdb,clickhouse,elasticsearch,opensearch]",
 ]
 firebird = ["firebirdsql>=1.5"]
+prometheus = ["pyyaml>=6"]  # reads the configuration the server shows
 
-group3 = ["dbchangelab-connectors[neo4j,cassandra,firebird]"]
+group3 = ["dbchangelab-connectors[neo4j,cassandra,firebird,prometheus]"]
 
 [project.entry-points."dbchangelab.adapters"]
 postgresql = "dbchangelab_connectors.relational.postgresql:PostgresAdapter"
@@ -53,6 +54,9 @@ valkey = "dbchangelab_connectors.key_value.valkey:ValkeyAdapter"
 couchdb = "dbchangelab_connectors.document.couchdb:CouchDBAdapter"
 tidb = "dbchangelab_connectors.relational.tidb:TiDBAdapter"
 yugabytedb = "dbchangelab_connectors.relational.yugabytedb:YugabyteAdapter"
+questdb = "dbchangelab_connectors.time_series.questdb:QuestDBAdapter"
+prometheus = "dbchangelab_connectors.time_series.prometheus:PrometheusAdapter"
+solr = "dbchangelab_connectors.search.solr:SolrAdapter"
 timescaledb = "dbchangelab_connectors.time_series.timescaledb:TimescaleAdapter"
 neo4j = "dbchangelab_connectors.graph.neo4j:Neo4jAdapter"
 cassandra = "dbchangelab_connectors.wide_column.cassandra:CassandraAdapter"
@@ -63,6 +67,7 @@ dev = [
     "pytest>=8.2",
     "ruff>=0.6",
     "mypy>=1.11",
+    "types-PyYAML>=6",
 ]
 
 [build-system]

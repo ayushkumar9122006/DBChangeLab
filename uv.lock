@@ -1034,6 +1034,7 @@ group3 = [
     { name = "cassandra-driver" },
     { name = "firebirdsql" },
     { name = "neo4j" },
+    { name = "pyyaml" },
 ]
 mongodb = [
     { name = "pymongo" },
@@ -1050,6 +1051,9 @@ opensearch = [
 postgresql = [
     { name = "psycopg", extra = ["binary"] },
 ]
+prometheus = [
+    { name = "pyyaml" },
+]
 redis = [
     { name = "redis" },
 ]
@@ -1059,13 +1063,14 @@ dev = [
     { name = "mypy" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "types-pyyaml" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "cassandra-driver", marker = "extra == 'cassandra'", specifier = ">=3.29" },
     { name = "clickhouse-connect", marker = "extra == 'clickhouse'", specifier = ">=0.8" },
-    { name = "dbchangelab-connectors", extras = ["neo4j", "cassandra", "firebird"], marker = "extra == 'group3'" },
+    { name = "dbchangelab-connectors", extras = ["neo4j", "cassandra", "firebird", "prometheus"], marker = "extra == 'group3'" },
     { name = "dbchangelab-connectors", extras = ["postgresql", "mysql", "duckdb", "clickhouse", "elasticsearch", "opensearch"], marker = "extra == 'group2'" },
     { name = "dbchangelab-connectors", extras = ["postgresql", "mysql", "mongodb", "redis"], marker = "extra == 'group1'" },
     { name = "duckdb", marker = "extra == 'duckdb'", specifier = ">=1.4" },
@@ -1077,16 +1082,18 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.8" },
     { name = "pymongo", marker = "extra == 'mongodb'", specifier = ">=4.8" },
     { name = "pymysql", marker = "extra == 'mysql'", specifier = ">=1.1" },
+    { name = "pyyaml", marker = "extra == 'prometheus'", specifier = ">=6" },
     { name = "redis", marker = "extra == 'redis'", specifier = ">=5.0" },
     { name = "sqlglot", specifier = ">=25" },
 ]
-provides-extras = ["postgresql", "mysql", "mongodb", "redis", "duckdb", "clickhouse", "elasticsearch", "opensearch", "neo4j", "cassandra", "group1", "group2", "firebird", "group3"]
+provides-extras = ["postgresql", "mysql", "mongodb", "redis", "duckdb", "clickhouse", "elasticsearch", "opensearch", "neo4j", "cassandra", "group1", "group2", "firebird", "prometheus", "group3"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "mypy", specifier = ">=1.11" },
     { name = "pytest", specifier = ">=8.2" },
     { name = "ruff", specifier = ">=0.6" },
+    { name = "types-pyyaml", specifier = ">=6" },
 ]
 
 [[package]]
@@ -3118,6 +3125,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/ee/9f/c5201d42a484c061e528825fc8e2d565f5abd50a4ced6fb7d29c4ec99b2b/truststore-0.10.5.tar.gz", hash = "sha256:30d36967ccaded5cbb38d602c433f53600036c79d502f4533a49b60a03bbefcd", size = 28091, upload-time = "2026-10-12T22:27:31.808Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl", hash = "sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c", size = 19017, upload-time = "2026-10-12T22:27:30.377Z" },
+]
+
+[[package]]
+name = "types-pyyaml"
+version = "6.0.12.20261230"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b8/e7/e15810d3b3934c3a971f2a3c567a4a72219ce0f64343444b0815d52d6764/types_pyyaml-6.0.12.20261230.tar.gz", hash = "sha256:690937b910b5bf94abf430304c6143fd45d1e8e0a0464b9a3c83f51c8a502dae", size = 20463, upload-time = "2026-12-30T08:45:55.927Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f3/9c/5a8404733994eae264c8dc64e00bc57c4b58ba4e643d9a02a7c176d7e8a5/types_pyyaml-6.0.12.20261230-py3-none-any.whl", hash = "sha256:a9947e0a80fdae5b4baa06f742d9d1d3d5642f8a731a5c70906e093fa5351206", size = 22057, upload-time = "2026-12-30T08:45:54.91Z" },
 ]
 
 [[package]]

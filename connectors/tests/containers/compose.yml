@@ -187,6 +187,61 @@ x-firebird: &firebird
     interval: 3s
     retries: 60
 
+x-questdb: &questdb
+  environment:
+    QDB_PG_USER: admin
+    QDB_PG_PASSWORD: admin-test-password  # gitleaks:allow
+    QDB_PG_READONLY_USER_ENABLED: "true"
+    QDB_PG_READONLY_USER: dbcl_ro
+    QDB_PG_READONLY_PASSWORD: ro-test-password  # gitleaks:allow
+    QDB_TELEMETRY_ENABLED: "false"
+  healthcheck:
+    test: ["CMD-SHELL", "curl -fsG http://127.0.0.1:9000/exec --data-urlencode 'query=select 1'"]
+    interval: 3s
+    retries: 60
+
+# Each version twice: Prometheus has no rights per account, so the server that accepts writes
+# stands for the privileged account.
+x-prometheus: &prometheus
+  volumes:
+    - ./init/prometheus:/etc/prometheus:ro
+    - ./.certs:/certs:ro
+  healthcheck:
+    test: ["CMD", "promtool", "check", "ready", "--url=https://127.0.0.1:9090", "--http.config.file=/etc/prometheus/client.yml"]
+    interval: 2s
+    retries: 60
+x-prometheus-ro: &prometheus-ro
+  command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --web.config.file=/etc/prometheus/web.yml
+    - --storage.tsdb.retention.time=7d
+    - --enable-feature=auto-reload-config
+    - --config.auto-reload-interval=1s
+x-prometheus-admin: &prometheus-admin
+  command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --web.config.file=/etc/prometheus/web.yml
+    - --storage.tsdb.retention.time=7d
+    - --enable-feature=auto-reload-config
+    - --config.auto-reload-interval=1s
+    - --web.enable-admin-api
+
+x-solr: &solr
+  environment:
+    SOLR_HOST_ADVERTISE: localhost  # the name in the test certificate
+    SOLR_SSL_ENABLED: "true"
+    SOLR_SSL_KEY_STORE: /certs/keystore.p12
+    SOLR_SSL_KEY_STORE_PASSWORD: test-keystore  # gitleaks:allow
+    SOLR_SSL_TRUST_STORE: /tmp/trust.p12
+    SOLR_SSL_TRUST_STORE_PASSWORD: test-keystore  # gitleaks:allow
+  volumes:
+    - ./init/solr:/init:ro
+    - ./.certs:/certs:ro
+  healthcheck:
+    test: ["CMD-SHELL", "curl -fsku admin:admin-test-password https://127.0.0.1:8983/solr/admin/info/system"]
+    interval: 3s
+    retries: 60
+
 services:
   postgres13:
     image: postgres:13-alpine
@@ -415,3 +470,41 @@ services:
     image: firebirdsql/firebird:5
     <<: *firebird
     ports: ["127.0.0.1:33050:3050"]
+  questdb94:
+    image: questdb/questdb:9.4.3
+    <<: *questdb
+    ports: ["127.0.0.1:38812:8812"]
+  questdb104:
+    image: questdb/questdb:10.4.0
+    <<: *questdb
+    ports: ["127.0.0.1:38813:8812"]
+  prometheus31:
+    image: prom/prometheus:v3.1.0
+    <<: [*prometheus, *prometheus-ro]
+    ports: ["127.0.0.1:39031:9090"]
+  prometheus31admin:
+    image: prom/prometheus:v3.1.0
+    <<: [*prometheus, *prometheus-admin]
+    ports: ["127.0.0.1:39131:9090"]
+  prometheus317:
+    image: prom/prometheus:v3.17.0
+    <<: [*prometheus, *prometheus-ro]
+    ports: ["127.0.0.1:39317:9090"]
+  prometheus317admin:
+    image: prom/prometheus:v3.17.0
+    <<: [*prometheus, *prometheus-admin]
+    ports: ["127.0.0.1:39417:9090"]
+  solr911:  # standalone
+    image: solr:9.11-slim
+    <<: *solr
+    entrypoint: ["sh", "-c", "keytool -importcert -noprompt -alias ca -file /certs/ca.pem -keystore /tmp/trust.p12 -storepass test-keystore; mkdir -p /var/solr/data && cp /init/security.json /var/solr/data/ && exec docker-entrypoint.sh solr-precreate conformance"]
+    ports: ["127.0.0.1:38983:8983"]
+  solr101:  # SolrCloud, which keeps its security settings in ZooKeeper
+    image: solr:10.1-slim
+    <<: *solr
+    entrypoint: ["sh", "-c", "keytool -importcert -noprompt -alias ca -file /certs/ca.pem -keystore /tmp/trust.p12 -storepass test-keystore; (until solr zk cp /init/security.json zk:/security.json -z localhost:9983; do sleep 1; done) >/dev/null 2>&1 & exec docker-entrypoint.sh solr-foreground"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsku admin:admin-test-password https://127.0.0.1:8983/solr/admin/info/system | grep -q BasicAuth"]
+      interval: 3s
+      retries: 60
+    ports: ["127.0.0.1:38984:8983"]

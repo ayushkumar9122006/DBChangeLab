@@ -29,6 +29,17 @@ release.
     data. A token usually cannot see its own rights, so "can it write?" stays unknown.
   - Firebird: no TLS, only its own wire encryption. Reading a sequence advances it even in a
     read-only transaction; the adapter refuses that directly, but not inside a view or function.
+- QuestDB, Prometheus and Solr offer connection, permission checks, discovery, snapshots and diffs.
+  Each was tested as one node.
+  - QuestDB: its open-source edition does not encrypt connections, so the password crosses the
+    network unencrypted. SAMPLE BY, LATEST ON and ASOF JOIN are refused in queries. Live views are
+    listed without their definition. Discovery needs catalog functions that QuestDB 8 does not have.
+    The Enterprise edition was not tested.
+  - Prometheus: no accounts with rights, so "can it write?" describes the server, not the account.
+    Basic authentication only. Compatible servers (Thanos, Mimir, VictoriaMetrics) were not tested.
+  - Solr: synonyms, stop words and other files of a config set are not read. To see whether the
+    account can write, empty requests are sent to the update, schema and configuration endpoints.
+- None of these three has a read-only session: the account or the server's settings must do the rest.
 - ArangoDB and InfluxDB have no read-only session either: the adapter checks each query on the
   server's own syntax tree, and the account's rights must do the rest.
 - Workload capture needs PostgreSQL or MySQL.
@@ -43,9 +54,9 @@ release.
   uncertain; no finding does not prove that nothing uses a table.
 - GitHub only. The private repository flow has not run against a real GitHub App. Scans are
   started by hand.
-- JavaScript migration builders (such as Knex) are not analysed. In Rails, Laravel,
-  Doctrine and Entity Framework Core migrations, loops over records and computed names are reported
-  as not analysed.
+- In framework migrations, loops over records, computed names and helpers in other files are
+  reported as not analysed. Projects that write their migrations through helpers of their own (Ghost
+  and n8n, for example) therefore get little from migration analysis.
 
 ## Evidence and predictions
 

@@ -327,3 +327,51 @@ def test_influxdb_refuses_indirect_writes(target: Target, admin_session: Session
     ):
         with pytest.raises(ReadOnlyViolation):
             admin_session.flux(query)  # type: ignore[attr-defined]
+
+
+@pytest.mark.proves("connection.read_only_guard", "query.read")
+def test_questdb_refuses_server_functions(target: Target, admin_session: Session) -> None:
+    if target.adapter_id != "questdb":
+        pytest.skip("QuestDB functions")
+    query = admin_session.query  # type: ignore[attr-defined]
+    for sql in (
+        "select simulate_crash('0')",
+        "select \"simulate_crash\" /* x */ ('0')",
+        "select * from READ_PARQUET('x.parquet')",
+        "select reload_config()",
+        "vacuum table customers",  # QuestDB allows this one to its read-only user
+    ):
+        with pytest.raises(ReadOnlyViolation):
+            query(sql)
+    # A long answer is cut off and leaves the session usable.
+    cut = query("select x from long_sequence(100000000)", max_rows=3)
+    assert cut.truncated and cut.rows == [[1], [2], [3]] and cut.columns == ["x"]
+    assert query("select count(*) from customers").rows == [[SEEDED_ROWS]]
+    assert query("select id from customers where id = %s", (7,)).rows == [[7]]
+
+
+@pytest.mark.proves("connection.read_only_guard")
+def test_solr_passes_on_only_known_parameters(target: Target, admin_session: Session) -> None:
+    if target.adapter_id != "solr":
+        pytest.skip("Solr parameters")
+    search = admin_session.search  # type: ignore[attr-defined]
+    for name in ("qt", "stream.body", "stream.url", "shards", "json", "expr", "commit", "wt"):
+        with pytest.raises(ReadOnlyViolation):
+            search("conformance", {"q": "*:*", name: "x"})
+    with pytest.raises(AdapterError):
+        search("conformance/update", {"q": "*:*"})
+    some = search("conformance", {"q": "*:*", "fl": ["id"], "sort": "id asc"}, rows=2)
+    assert some.columns == ["id"] and some.rows == [["1"], ["10"]] and some.truncated
+
+
+@pytest.mark.proves("query.read")
+def test_prometheus_answers(target: Target, ro_session: Session) -> None:
+    if target.adapter_id != "prometheus":
+        pytest.skip("PromQL")
+    promql = ro_session.promql  # type: ignore[attr-defined]
+    assert promql("count(customers)").rows == [[str(SEEDED_ROWS)]]
+    assert promql("scalar(vector(3))").rows == [["3"]]
+    assert promql("customers", max_rows=2).truncated
+    for wrong in ("customers[5m]", "sum("):
+        with pytest.raises(AdapterError):
+            promql(wrong)
