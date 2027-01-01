@@ -62,6 +62,14 @@ The original plan is **still not finished**: see "Not implemented".
   helper code at run time, and Ghost and n8n reach theirs through objects. It is verified only on
   our own test cases. The counts were not checked one by one.
 
+## CI
+
+- The first run failed in the new Druid job: a new account takes a moment to reach every Druid
+  service, and the local server already had it. The test setup now waits for it.
+- The next run failed in one backend job: the live public GitHub scan hit GitHub's anonymous request
+  limit on the shared runner. The smoke test and production drill were skipped because of it. The
+  connector jobs, the new one included, passed in that run.
+
 ## Not implemented
 
 - Needs the owner: licences for SQL Server, DynamoDB Local and Oracle; paid cloud databases; a GitHub
