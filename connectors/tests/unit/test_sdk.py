@@ -81,6 +81,7 @@ def test_entry_points_discover_every_adapter() -> None:
             "pinot",
             "janusgraph",
             "h2",
+            "aerospike",
             "solr",
             "presto",
             "druid",

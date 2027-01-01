@@ -41,6 +41,7 @@ mysql = "dbchangelab_connectors.relational.mysql:MySQLAdapter"
 sqlite = "dbchangelab_connectors.relational.sqlite:SQLiteAdapter"
 mongodb = "dbchangelab_connectors.document.mongodb:MongoDBAdapter"
 redis = "dbchangelab_connectors.key_value.redis:RedisAdapter"
+aerospike = "dbchangelab_connectors.key_value.aerospike:AerospikeAdapter"
 elasticsearch = "dbchangelab_connectors.search.elasticsearch:ElasticsearchAdapter"
 opensearch = "dbchangelab_connectors.search.opensearch:OpenSearchAdapter"
 clickhouse = "dbchangelab_connectors.analytical.clickhouse:ClickHouseAdapter"
@@ -76,6 +77,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "types-PyYAML>=6",
+    "aerospike>=16",  # seeds the conformance server
 ]
 
 [build-system]

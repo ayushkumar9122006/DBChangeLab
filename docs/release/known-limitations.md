@@ -50,6 +50,18 @@ release.
   - Druid: data contracts are not run (no `EXISTS`). A datasource without loaded data is not listed.
     Only `druid-basic-security` permissions are read. Supervisors and lookups had nothing to list in
     the tests.
+- VictoriaMetrics, Apache Pinot, JanusGraph, H2 and Aerospike offer connection, permission checks,
+  discovery, snapshots and diffs, no data contracts or workload analysis. Each was tested as one
+  node on one version.
+  - VictoriaMetrics (single node): every account can write. Rules are seen only through vmalert.
+  - Pinot: tables of the default database. It does not tell an account its rights, so the
+    permission check answers "unknown".
+  - JanusGraph: Gremlin Server runs any code it is sent and has no read-only accounts. The adapter
+    sends only its own scripts and offers no free queries. Use it only where that account's power
+    is acceptable.
+  - H2: PostgreSQL server mode only, which does not encrypt. A wrong password shows as the server
+    hanging up. Triggers, user-defined functions and rights are not read.
+  - Aerospike: the Community edition only, so no accounts and no TLS. Records are never read.
 - ArangoDB and InfluxDB have no read-only session either: the adapter checks each query on the
   server's own syntax tree, and the account's rights must do the rest.
 - Workload capture needs PostgreSQL or MySQL.

@@ -571,25 +571,27 @@ services:
       interval: 3s
       retries: 100
   # H2 has no official image: the jar comes from Maven Central and is checked before it runs.
-  h2jar:
+  h2:
     image: eclipse-temurin:21-jre
     command:
       - sh
       - -c
       - >-
-        curl -fsS --retry 8 --retry-all-errors --retry-delay 15 -o /jar/h2.jar
+        curl -fsS --retry 8 --retry-all-errors --retry-delay 15 -o /tmp/h2.jar
         https://repo1.maven.org/maven2/com/h2database/h2/2.3.232/h2-2.3.232.jar
-        && echo "4fcc05d966ccdb2812ae8b9a718f69226c0cf4e2  /jar/h2.jar" | sha1sum -c
-    volumes: ["h2jar:/jar"]
-  h2:
-    image: eclipse-temurin:21-jre
-    command: ["java", "-cp", "/jar/h2.jar", "org.h2.tools.Server", "-pg", "-pgAllowOthers", "-pgPort", "5435", "-ifNotExists", "-baseDir", "/tmp/h2"]
-    volumes: ["h2jar:/jar:ro"]
-    depends_on:
-      h2jar: {condition: service_completed_successfully}
+        && echo "4fcc05d966ccdb2812ae8b9a718f69226c0cf4e2  /tmp/h2.jar" | sha1sum -c
+        && exec java -cp /tmp/h2.jar org.h2.tools.Server -pg -pgAllowOthers -pgPort 5435
+        -ifNotExists -baseDir /tmp/h2
     ports: ["127.0.0.1:35435:5435"]
     healthcheck:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/5435'"]
+      interval: 3s
+      retries: 100
+  aerospike8:  # Community edition: no accounts and no TLS
+    image: aerospike/aerospike-server:8.0.0.2
+    ports: ["127.0.0.1:33000:3000"]
+    healthcheck:
+      test: ["CMD", "asinfo", "-v", "build"]
       interval: 2s
       retries: 60
   solr911:  # standalone
@@ -606,6 +608,3 @@ services:
       interval: 3s
       retries: 60
     ports: ["127.0.0.1:38984:8983"]
-
-volumes:
-  h2jar:

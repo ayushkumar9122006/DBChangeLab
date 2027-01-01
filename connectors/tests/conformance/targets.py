@@ -684,6 +684,76 @@ def _h2() -> Target:
     )
 
 
+# --- Aerospike --------------------------------------------------------------------------
+def aerospike_command(command: str) -> str:
+    done = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "-f",
+            str(COMPOSE),
+            "exec",
+            "-T",
+            "aerospike8",
+            "asinfo",
+            "-v",
+            command,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return done.stdout.strip()
+
+
+def _aerospike() -> Target:
+    base = {"host": HOST, "port": 33000, "operation_timeout_s": 2}
+
+    def setup() -> None:
+        import aerospike
+
+        client = aerospike.client({"hosts": [(HOST, 33000)]}).connect()
+        client.truncate("test", "customers", 0)
+        for n in range(1, SEEDED_ROWS + 1):
+            client.put(("test", "customers", n), {"id": n, "email": f"user{n}@example.test"})
+        client.close()
+        time.sleep(1)
+
+    def count(session: Session) -> int:
+        for entry in session._info("sets/test").split(";"):  # type: ignore[attr-defined]
+            fields = dict(p.partition("=")[::2] for p in entry.split(":"))
+            if fields.get("set") == "customers":
+                return int(fields["objects"])
+        return 0
+
+    def slow(session: Session) -> None:
+        # Nothing it is asked takes long, so the server is paused instead.
+        command = ["docker", "compose", "-f", str(COMPOSE)]
+        subprocess.run([*command, "pause", "aerospike8"], check=True, capture_output=True)
+        try:
+            session.ping()
+        finally:
+            subprocess.run([*command, "unpause", "aerospike8"], check=True, capture_output=True)
+
+    return Target(
+        id="aerospike-8.0",
+        adapter_id="aerospike",
+        version_prefix="8.0.",
+        ro=(base, {}),
+        admin=(base, {}),
+        tls=None,
+        port=33000,
+        ro_can_write=True,
+        server_read_only_for_admin=False,
+        count_seeded=count,
+        guarded_write=lambda s: s._info(  # type: ignore[attr-defined]
+            "truncate:namespace=test;set=customers"
+        ),
+        slow_operation=slow,
+        setup=setup,
+    )
+
+
 # --- Neo4j ------------------------------------------------------------------------------
 def _neo4j(tag: str, port: int) -> Target:
     base = {"host": HOST, "port": port, "tls_mode": "require", "operation_timeout_s": 2}
@@ -1549,6 +1619,7 @@ ALL_TARGETS: list[Target] = [
     _pinot(),
     _janusgraph(),
     _h2(),
+    _aerospike(),
     _memgraph(),
     _arangodb(),
     _influxdb(),

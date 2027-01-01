@@ -27,6 +27,7 @@ from tests.conformance.targets import (
     RO_PASSWORD,
     SQLITE_FILE,
     Target,
+    aerospike_command,
     arango,
     ca,
     couch,
@@ -1202,6 +1203,43 @@ def _h2(_: Target) -> DiscoveryFixture:
     )  # fmt: skip
 
 
+# --- Aerospike --------------------------------------------------------------------------
+def _aerospike(_: Target) -> DiscoveryFixture:
+    def index(name: str, what: str) -> None:
+        aerospike_command(f"sindex-create:ns=test;set=customers;indexname={name};indexdata={what}")
+
+    def drop(name: str) -> None:
+        with contextlib.suppress(Exception):
+            aerospike_command(f"sindex-delete:ns=test;indexname={name}")
+
+    def seed() -> None:
+        drop("added")
+        drop("by_id")
+        time.sleep(1)
+        index("by_id", "id,numeric")
+        time.sleep(2)
+
+    def mutate() -> None:
+        index("added", "email,string")
+        time.sleep(2)
+
+    def revert() -> None:
+        drop("added")
+        time.sleep(2)
+
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("namespace", ["test"]): {"replication-factor": "1"},
+            K("index", ["test", "by_id"]): {"bin": "id", "type": "numeric", "set": "customers"},
+        },
+        inferred={K("set", ["test", "customers"]): {}},
+        mutate=mutate,
+        revert=revert,
+        mutation=(K("index", ["test", "added"]), "added"),
+    )  # fmt: skip
+
+
 # --- Memgraph ---------------------------------------------------------------------------
 MEMGRAPH_SEED = [
     "MATCH (n:Person|City) DETACH DELETE n",
@@ -1864,6 +1902,7 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "pinot": _pinot,
     "janusgraph": _janusgraph,
     "h2": _h2,
+    "aerospike": _aerospike,
     "memgraph": _memgraph,
     "arangodb": _arangodb,
     "influxdb": _influxdb,

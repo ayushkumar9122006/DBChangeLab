@@ -24,6 +24,14 @@ Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** 
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
+## After release 0.1.0, eighth round
+
+[Report](reports/post-0.1.0-round-8-report.md). Waiting for approval.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| VictoriaMetrics, Apache Pinot, JanusGraph, H2, Aerospike: connect, permissions, discovery, snapshots, diffs | ✅ | ✅ | ✅ conformance against real containers |
+
 ## After release 0.1.0, seventh round
 
 [Report](reports/post-0.1.0-round-7-report.md). Approved.
