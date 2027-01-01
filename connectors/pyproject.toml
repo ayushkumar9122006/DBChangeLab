@@ -31,6 +31,7 @@ group2 = [
 ]
 firebird = ["firebirdsql>=1.5"]
 prometheus = ["pyyaml>=6"]  # reads the configuration the server shows
+victoriametrics = ["pyyaml>=6"]
 
 group3 = ["dbchangelab-connectors[neo4j,cassandra,firebird,prometheus]"]
 
@@ -58,6 +59,7 @@ tidb = "dbchangelab_connectors.relational.tidb:TiDBAdapter"
 yugabytedb = "dbchangelab_connectors.relational.yugabytedb:YugabyteAdapter"
 questdb = "dbchangelab_connectors.time_series.questdb:QuestDBAdapter"
 prometheus = "dbchangelab_connectors.time_series.prometheus:PrometheusAdapter"
+victoriametrics = "dbchangelab_connectors.time_series.victoriametrics:VictoriaMetricsAdapter"
 solr = "dbchangelab_connectors.search.solr:SolrAdapter"
 timescaledb = "dbchangelab_connectors.time_series.timescaledb:TimescaleAdapter"
 neo4j = "dbchangelab_connectors.graph.neo4j:Neo4jAdapter"

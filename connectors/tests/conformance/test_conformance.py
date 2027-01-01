@@ -368,7 +368,7 @@ def test_solr_passes_on_only_known_parameters(target: Target, admin_session: Ses
 
 @pytest.mark.proves("query.read")
 def test_prometheus_answers(target: Target, ro_session: Session) -> None:
-    if target.adapter_id != "prometheus":
+    if target.adapter_id not in {"prometheus", "victoriametrics"}:
         pytest.skip("PromQL")
     promql = ro_session.promql  # type: ignore[attr-defined]
     assert promql("count(customers)").rows == [[str(SEEDED_ROWS)]]

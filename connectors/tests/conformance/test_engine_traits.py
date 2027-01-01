@@ -117,6 +117,7 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
         "influxdb",
         "questdb",
         "prometheus",
+        "victoriametrics",
         "solr",
         "presto",
         "druid",

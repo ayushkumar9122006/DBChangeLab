@@ -12,6 +12,7 @@ import json
 import os
 import socket
 import sqlite3
+import ssl
 import threading
 import time
 import urllib.error
@@ -969,6 +970,62 @@ def _questdb(version: str, port: int) -> Target:
     )
 
 
+# --- VictoriaMetrics --------------------------------------------------------------------
+def _victoriametrics(version: str, port: int) -> Target:
+    base = {"host": HOST, "port": port, "tls_mode": "require", "operation_timeout_s": 2}
+    account = ({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD})
+    credentials = base64.b64encode(f"dbcl_ro:{RO_PASSWORD}".encode()).decode()
+
+    def setup() -> None:
+        # Imported again each time: an instant query only sees the last few minutes.
+        series = "".join(f'customers{{id="{n}"}} 1\n' for n in range(1, SEEDED_ROWS + 1))
+        series += '# TYPE orders_total counter\norders_total{region="eu"} 5\n'
+        request = urllib.request.Request(
+            f"https://{HOST}:{port}/api/v1/import/prometheus",
+            method="POST",
+            data=series.encode(),
+            headers={"Authorization": f"Basic {credentials}"},
+        )
+        context = ssl.create_default_context(cadata=ca())
+        with urllib.request.urlopen(request, context=context, timeout=10):  # noqa: S310
+            pass
+        query = urllib.request.Request(  # noqa: S310
+            f"https://{HOST}:{port}/api/v1/query?query=count(customers)&nocache=1",
+            headers={"Authorization": f"Basic {credentials}"},
+        )
+        deadline = time.monotonic() + 60
+        while True:
+            with urllib.request.urlopen(query, context=context, timeout=10) as answer:  # noqa: S310
+                if json.load(answer)["data"]["result"]:
+                    return
+            if time.monotonic() > deadline:
+                raise RuntimeError("VictoriaMetrics does not show the imported series")
+            time.sleep(1)
+
+    return Target(
+        id=f"victoriametrics-{version}",
+        adapter_id="victoriametrics",
+        version_prefix=f"{version}.",
+        ro=account,
+        admin=account,
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=port,
+        count_seeded=lambda s: len(s.promql("customers").rows),  # type: ignore[attr-defined]
+        guarded_write=lambda s: s._read(  # type: ignore[attr-defined]
+            "/admin/tsdb/delete_series", {"match[]": "customers"}
+        ),
+        raw_write=lambda s: s._send(  # type: ignore[attr-defined]
+            "POST", "/api/v1/admin/tsdb/delete_series?match[]=nothing_here"
+        ),
+        server_read_only_for_admin=False,
+        ro_can_write=True,
+        slow_operation=lambda s: s.promql(  # type: ignore[attr-defined]
+            "max_over_time(quantile_over_time(0.5, rand()[2h:1s])[2h:1s])"
+        ),
+        setup=setup,
+    )
+
+
 # --- Prometheus -------------------------------------------------------------------------
 def _prometheus(version: str, port: int, admin_port: int) -> Target:
     base = {"host": HOST, "port": port, "tls_mode": "require", "operation_timeout_s": 2}
@@ -1275,6 +1332,7 @@ ALL_TARGETS: list[Target] = [
     _questdb("10.4", 38813),
     _prometheus("3.1", 39031, 39131),
     _prometheus("3.17", 39317, 39417),
+    _victoriametrics("1.110", 39428),
     _solr("9.11", 38983, cloud=False),
     _solr("10.1", 38984, cloud=True),
     _tidb(),

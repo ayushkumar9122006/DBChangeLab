@@ -7,9 +7,12 @@ Expectations are subsets: ``{object_key: {dotted.attribute: expected_value}}``; 
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import sqlite3
+import ssl
 import time
+import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -21,9 +24,11 @@ from tests.conformance.targets import (
     DRUID,
     DUCKDB_FILE,
     HOST,
+    RO_PASSWORD,
     SQLITE_FILE,
     Target,
     arango,
+    ca,
     couch,
     druid_load,
     firebird_admin,
@@ -1381,6 +1386,46 @@ def _prometheus(target: Target) -> DiscoveryFixture:
     )  # fmt: skip
 
 
+# --- VictoriaMetrics --------------------------------------------------------------------
+def _victoriametrics(target: Target) -> DiscoveryFixture:
+    scrape = RULES.parents[1] / "victoriametrics/scrape.yml"
+    original = scrape.read_text().partition("  - job_name: added")[0]
+
+    def write(text: str) -> None:
+        scrape.write_text(text)
+        url = f"https://127.0.0.1:{target.port}"
+        context = ssl.create_default_context(cadata=ca())
+        credentials = base64.b64encode(f"dbcl_ro:{RO_PASSWORD}".encode()).decode()
+        headers = {"Authorization": f"Basic {credentials}"}
+        deadline = time.monotonic() + 30
+        while True:
+            for path in ("/-/reload", "/config"):
+                request = urllib.request.Request(url + path, headers=headers)  # noqa: S310
+                with urllib.request.urlopen(request, context=context, timeout=10) as answer:  # noqa: S310
+                    body = answer.read().decode()
+            if ("job_name: added" in body) == ("job_name: added" in text):
+                return
+            if time.monotonic() > deadline:
+                raise RuntimeError("VictoriaMetrics did not reload its scrape jobs")
+            time.sleep(0.5)
+
+    added = '  - job_name: added\n    static_configs:\n      - targets: ["127.0.0.1:2"]\n'
+    return DiscoveryFixture(
+        seed=lambda: write(original),
+        expected={
+            K("scrape_job", ["self"]): {"target_sources": ["static_configs"]},
+            K("configuration", ["global"]): {"retention_time": "30d"},
+        },
+        inferred={
+            K("metric", ["customers"]): {},
+            K("label", ["customers", "id"]): {},
+        },
+        mutate=lambda: write(original + added),
+        revert=lambda: write(original),
+        mutation=(K("scrape_job", ["added"]), "added"),
+    )  # fmt: skip
+
+
 # --- Solr -------------------------------------------------------------------------------
 def _solr(target: Target) -> DiscoveryFixture:
     cloud = target.id == "solr-10.1"
@@ -1714,6 +1759,7 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "firebird": _firebird,
     "questdb": _questdb,
     "prometheus": _prometheus,
+    "victoriametrics": _victoriametrics,
     "solr": _solr,
     "tidb": _tidb,
     "yugabytedb": _yugabyte,

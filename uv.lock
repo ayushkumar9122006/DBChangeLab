@@ -1057,6 +1057,9 @@ prometheus = [
 redis = [
     { name = "redis" },
 ]
+victoriametrics = [
+    { name = "pyyaml" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -1083,10 +1086,11 @@ requires-dist = [
     { name = "pymongo", marker = "extra == 'mongodb'", specifier = ">=4.8" },
     { name = "pymysql", marker = "extra == 'mysql'", specifier = ">=1.1" },
     { name = "pyyaml", marker = "extra == 'prometheus'", specifier = ">=6" },
+    { name = "pyyaml", marker = "extra == 'victoriametrics'", specifier = ">=6" },
     { name = "redis", marker = "extra == 'redis'", specifier = ">=5.0" },
     { name = "sqlglot", specifier = ">=25" },
 ]
-provides-extras = ["postgresql", "mysql", "mongodb", "redis", "duckdb", "clickhouse", "elasticsearch", "opensearch", "neo4j", "cassandra", "group1", "group2", "firebird", "prometheus", "group3"]
+provides-extras = ["postgresql", "mysql", "mongodb", "redis", "duckdb", "clickhouse", "elasticsearch", "opensearch", "neo4j", "cassandra", "group1", "group2", "firebird", "prometheus", "victoriametrics", "group3"]
 
 [package.metadata.requires-dev]
 dev = [

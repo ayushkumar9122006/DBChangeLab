@@ -526,6 +526,26 @@ services:
     image: prom/prometheus:v3.17.0
     <<: [*prometheus, *prometheus-admin]
     ports: ["127.0.0.1:39417:9090"]
+  # One account only, which can write, so it stands for both test accounts.
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.110.0
+    command:
+      - -httpAuth.username=dbcl_ro
+      - -httpAuth.password=ro-test-password  # gitleaks:allow
+      - -retentionPeriod=30d
+      - -tls
+      - -tlsCertFile=/certs/server.pem
+      - -tlsKeyFile=/certs/server.key
+      - -promscrape.config=/init/scrape.yml
+      - -search.latencyOffset=0s
+    volumes:
+      - ./init/victoriametrics:/init:ro
+      - ./.certs:/certs:ro
+    ports: ["127.0.0.1:39428:8428"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --no-check-certificate https://127.0.0.1:8428/health"]
+      interval: 2s
+      retries: 60
   solr911:  # standalone
     image: solr:9.11-slim
     <<: *solr
