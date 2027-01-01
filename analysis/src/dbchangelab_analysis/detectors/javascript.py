@@ -14,7 +14,8 @@ from dbchangelab_analysis import sql as sqlmod
 from dbchangelab_analysis.detectors.base import Export, FileContext
 from dbchangelab_analysis.detectors.keys import key_pattern
 from dbchangelab_analysis.libraries import NPM, drizzle_engine, npm_package
-from dbchangelab_analysis.migrations.javascript import parse_javascript_migration
+from dbchangelab_analysis.migrations.javascript import NO_UP, parse_javascript_migration
+from dbchangelab_analysis.migrations.modules import Loader
 from dbchangelab_analysis.model import (
     Certainty,
     ComponentKind,
@@ -496,6 +497,8 @@ class JavaScriptDetector:
     def _detect_migration(self) -> None:
         path = PurePosixPath(self.ctx.path)
         if not any(p in ("migrations", "migration") for p in path.parts[:-1]):
+            return
+        if path.name.endswith(".d.ts"):  # types only
             return
         source = self.ctx.source
         if b"MigrationInterface" in source or b"queryRunner" in source:
@@ -1338,3 +1341,24 @@ class JavaScriptDetector:
 
 def detect(ctx: FileContext, root: Node) -> None:
     JavaScriptDetector(ctx, root).run()
+
+
+def follow_migration_imports(ctx: FileContext, root: Node, load: Loader) -> None:
+    """Read the file's migrations again, now that the other files are at hand."""
+    for migration in ctx.migrations:
+        if migration.tool in ("knex", "sequelize", "typeorm"):
+            script = parse_javascript_migration(root, js_string, migration.tool, ctx.path, load)
+            migration.operations = script.operations
+
+
+def drop_helper_migrations(ctx: FileContext) -> None:
+    """A file other files import that has no ``up`` is a helper, not a migration."""
+    helpers = [
+        m for m in ctx.migrations
+        if m.tool in ("knex", "sequelize", "typeorm")
+        and [o.note for o in m.operations or []] == [NO_UP]
+    ]  # fmt: skip
+    for migration in helpers:
+        ctx.migrations.remove(migration)
+    if helpers:
+        ctx.components = [c for c in ctx.components if c.kind is not ComponentKind.MIGRATION]

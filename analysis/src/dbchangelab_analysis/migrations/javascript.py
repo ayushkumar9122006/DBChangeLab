@@ -16,15 +16,14 @@ from typing import Any
 from tree_sitter import Node
 
 from dbchangelab_analysis.migrations.code import NotStatic, Recorder, Strings, sized, sql_default
-from dbchangelab_analysis.migrations.model import DefaultKind, OpKind, Script
+from dbchangelab_analysis.migrations.model import DefaultKind, MigrationOperation, OpKind, Script
+from dbchangelab_analysis.migrations.modules import FUNCTIONS, Loader, Module, Modules, read_module
 from dbchangelab_analysis.parsing import text
 
 Types = tuple[str | None, str | None]  # PostgreSQL (and everything else), MySQL
 WRAPPERS = ("await_expression", "parenthesized_expression", "as_expression",
             "non_null_expression", "satisfies_expression", "type_assertion",
             "unary_expression")  # fmt: skip
-FUNCTIONS = ("arrow_function", "function_expression", "function", "method_definition",
-             "function_declaration")  # fmt: skip
 LITERALS = ("number", "true", "false", "string", "template_string", "object", "array")
 # Calls that do not concern the database.
 HARMLESS = {"console", "logger", "log", "Math", "JSON", "Object", "Date", "process", "assert"}
@@ -34,6 +33,7 @@ HANDLES = {"queryRunner", "queryInterface", "knex"}
 READS = re.compile(r"\s*(SELECT|SHOW|PRAGMA|DESCRIBE|EXPLAIN)\b", re.I)
 ITERATORS = {"forEach", "map", "reduce", "each", "mapSeries"}
 NOW = "CURRENT_TIMESTAMP"
+NO_UP = "the up function was not found"
 
 
 @dataclass
@@ -51,6 +51,8 @@ def unwrap(node: Node | None) -> Node | None:
         if node.type == "unary_expression" and not text(node).startswith("void"):
             break
         node = node.named_children[0]
+    if node is not None and node.type == "sequence_expression":  # (0, utils.addTable)(...)
+        return unwrap(node.named_children[-1])
     return node
 
 
@@ -78,7 +80,18 @@ def chain(node: Node | None) -> tuple[Node | None, list[Step]]:
             node = unwrap(node.child_by_field_name("object"))
         else:
             break
-    return node, steps[::-1]
+    steps = steps[::-1]
+    # The grammar can read ``await (0, f)(x)`` as a call of ``await``.
+    if node is not None and text(node) == "await" and steps and steps[0].name == "":
+        called = steps[0].args
+        if len(called) == 2 and text(called[0]) == "0":
+            root, before = chain(called[-1])
+            rest = steps[1:]
+            if rest and rest[0].name == "" and before and not before[-1].called:
+                method = before.pop()  # x.name(args), written as (0, x.name)(args)
+                rest[0] = Step(method.name, rest[0].args, rest[0].node)
+            return root, [*before, *rest]
+    return node, steps
 
 
 def pairs(node: Node | None) -> dict[str, Node]:
@@ -144,6 +157,19 @@ class _Reader(Recorder):
         self.aliases: dict[str, Node] = {}  # const schema = knex.schema
         self.helpers: dict[str, Node] = {}
         self.following: list[str] = []
+        self.module: Module | None = None  # the file being read
+        self.modules: Modules | None = None
+        self.at: Node | None = None  # the migration's line, while another file is read
+
+    def add(self, kind: OpKind, node: Node, **fields: Any) -> MigrationOperation:
+        return super().add(kind, self.at if self.at is not None else node, **fields)
+
+    def sql(self, call: Node, query: Node | None, in_transaction: bool | None = None) -> None:
+        before = len(self.ops)
+        super().sql(call, query, in_transaction)
+        if self.at is not None:
+            for op in self.ops[before:]:
+                op.line = self.at.start_point[0] + 1
 
     # -- values --------------------------------------------------------------------------
     def resolve(self, node: Node | None) -> Node | None:
@@ -337,20 +363,13 @@ class _Reader(Recorder):
         elif root is not None and root.type == "identifier" and len(steps) == 1 and (
             name in self.helpers and name not in self.following
         ):  # a helper of the same file, called with the handle  # fmt: skip
-            given = [text(unwrap(a)) in self.handles for a in last.args]
-            named = parameters(self.helpers[name])
-            self.following.append(name)
-            outer = dict(self.constants)
-            for i, n in enumerate(named):
-                self.constants.pop(n, None)
-                value = self.resolve(last.args[i]) if i < len(last.args) else None
-                if value is not None and value.type in LITERALS and n:
-                    self.constants[n] = value
-            self.function(
-                self.helpers[name], *(n for n, used in zip(named, given, strict=False) if used)
-            )
-            self.constants = outer
-            self.following.pop()
+            self.follow(name, self.helpers[name], last.args)
+        elif root is not None and root.type == "this" and len(steps) == 1 and (
+            f"this.{last.name}" in self.helpers and f"this.{last.name}" not in self.following
+        ):  # a method of the migration class  # fmt: skip
+            self.follow(f"this.{last.name}", self.helpers[f"this.{last.name}"], last.args)
+        elif self.imported(node, name, steps):
+            return
         elif last.name == "push" and self.uses_handle(node):  # statements collected to run later
             for arg in last.args:
                 self.expression(arg)
@@ -360,6 +379,82 @@ class _Reader(Recorder):
             return
         else:
             self.opaque(node, f"calls {last.name or name}(), which is not followed")
+
+    def follow(self, name: str, helper: Node, args: list[Node]) -> None:
+        """Read a helper with its parameters bound to what it is called with."""
+        given = [text(unwrap(a)) in self.handles for a in args]
+        values = [self.resolve(a) for a in args]
+        named = parameters(helper)
+        self.following.append(name)
+        outer = dict(self.constants)
+        for i, n in enumerate(named):
+            self.constants.pop(n, None)
+            value = values[i] if i < len(values) else None
+            if value is not None and value.type in LITERALS and n:
+                self.constants[n] = value
+        self.function(helper, *(n for n, used in zip(named, given, strict=False) if used))
+        self.constants = outer
+        self.following.pop()
+
+    def imported(self, node: Node, name: str, steps: list[Step]) -> bool:
+        """Follow a helper of another file that is given the database handle."""
+        if self.module is None or self.modules is None or name not in self.module.imports:
+            return False
+        spec, export = self.module.imports[name]
+        last = steps[-1]
+        if not any(text(unwrap(a)) in self.handles for a in last.args):
+            return False
+        if len(steps) != 1:
+            return False
+        member = last.name  # empty for helper(knex), a name for helpers.addColumns(knex)
+        if member and export not in (None, "default"):
+            return False
+        module = self.modules.module(self.module.path, spec)
+        found = self.modules.export(module, member or export or "default") if module else None
+        if found is None:
+            return False
+        target, local, helper = found
+        key = f"{target.path}:{local}"
+        if helper.type not in FUNCTIONS or key in self.following or len(self.following) > 5:
+            return False
+        # Inside that file its own names apply.
+        given = [text(unwrap(a)) in self.handles for a in last.args]
+        saved = self.module, self.helpers, self.constants, self.at
+        before = len(self.ops)
+        values = [self.resolve(a) for a in last.args]
+        bound = {
+            f"__given{i}": v for i, v in enumerate(values) if v is not None and v.type in LITERALS
+        }
+        self.at = self.at if self.at is not None else node
+        self.module = target
+        self.helpers = dict(target.functions)
+        self.constants = self.literals(target) | bound
+        named = parameters(helper)
+        for i, n in enumerate(named):
+            self.constants.pop(n, None)
+            if f"__given{i}" in bound and n:
+                self.constants[n] = bound[f"__given{i}"]
+        self.following.append(key)
+        self.function(helper, *(n for n, used in zip(named, given, strict=False) if used))
+        self.following.pop()
+        self.module, self.helpers, self.constants, self.at = saved
+        added = self.ops[before:]
+        if added and all(op.kind is OpKind.OPAQUE for op in added):
+            del self.ops[before:]  # nothing was read: one note is enough
+            return False
+        return True
+
+    def literals(self, module: Module) -> dict[str, Node]:
+        """The constants of a file, those it imports included."""
+        found: dict[str, Node] = {}
+        if self.modules is not None:
+            for local, (spec, export) in module.imports.items():
+                other = self.modules.module(module.path, spec) if export else None
+                value = self.modules.export(other, export) if other and export else None
+                if value and value[2].type in (*LITERALS, "binary_expression"):
+                    found[local] = value[2]
+        kinds = (*LITERALS, "binary_expression")
+        return found | {k: v for k, v in module.constants.items() if v.type in kinds}
 
     def database(self, node: Node, steps: list[Step]) -> None:
         raise NotImplementedError
@@ -1327,7 +1422,7 @@ def _exported_up(root: Node) -> tuple[Node | None, dict[str, Node], dict[str, No
                 right = unwrap(right.child_by_field_name("right"))
             if left in ("exports.up", "module.exports.up"):
                 up = right
-            elif left in ("module.exports", "exports") and right is not None:
+            elif left in ("module.exports", "exports", "exports.default") and right is not None:
                 objects.append(right)
     for given in objects:
         found: Node | None = constants.get(text(given), given)
@@ -1338,12 +1433,25 @@ def _exported_up(root: Node) -> tuple[Node | None, dict[str, Node], dict[str, No
                 continue
     if up is None:
         up = functions.get("up")
+    if up is None:
+        up = next(filter(None, map(_wrapped_up, objects)), None)
     elif text(up) in functions:
         up = functions[text(up)]
     return up, functions, constants
 
 
-def parse_javascript_migration(root: Node, strings: Strings, tool: str) -> Script:
+def _wrapped_up(node: Node) -> Node | None:
+    """``up`` in ``module.exports = someWrapper(async function up(knex) {...}, down)``."""
+    if node.type != "call_expression":
+        return None
+    given = arguments(node)
+    first = unwrap(given[0]) if given else None
+    return first if first is not None and first.type in FUNCTIONS else None
+
+
+def parse_javascript_migration(
+    root: Node, strings: Strings, tool: str, path: str = "", load: Loader | None = None
+) -> Script:
     up, outside = _class_up(root) if tool == "typeorm" else (None, False)
     exported, functions, constants = _exported_up(root)
     up = up or exported
@@ -1355,8 +1463,18 @@ def parse_javascript_migration(root: Node, strings: Strings, tool: str) -> Scrip
         "knex": _Knex, "sequelize": _Sequelize, "typeorm": _TypeOrm}  # fmt: skip
     reader = readers[tool](strings, not outside and tool != "sequelize", literal)
     if up is None or up.type not in FUNCTIONS:
-        reader.opaque(root, "the up function was not found")
+        reader.opaque(root, NO_UP)
         return Script(operations=reader.ops)
     reader.helpers = {k: v for k, v in functions.items() if k not in ("up", "down")}
+    for body in (n for n in walk(root) if n.type == "class_body"):
+        for member in body.named_children:
+            if member.type == "method_definition":
+                method = text(member.child_by_field_name("name"))
+                if method not in ("up", "down"):
+                    reader.helpers[f"this.{method}"] = member
+    if load is not None:
+        reader.modules = Modules(load)
+        reader.module = read_module(path, root)
+        reader.constants = reader.literals(reader.module) | reader.constants
     reader.function(up, *parameters(up)[:1])
     return Script(operations=reader.ops)

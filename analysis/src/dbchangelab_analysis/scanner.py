@@ -35,7 +35,7 @@ from dbchangelab_analysis.model import (
 )
 from dbchangelab_analysis.parsing import count_errors, parse
 
-ANALYZER_VERSION = "0.10.0"
+ANALYZER_VERSION = "0.11.0"
 MAX_CALLS = 50_000
 DETECTORS = {
     python.DETECTOR: python.VERSION,
@@ -131,6 +131,39 @@ def _analyse(ctx: FileContext) -> int:
     elif ctx.language in MANIFEST_LANGUAGES:
         file_detectors.detect_manifest(ctx)
     return 0
+
+
+_REQUIRE = re.compile(rb"""require\(\s*['"](\.[^'"]+)['"]\s*\)""")
+
+
+def _follow_migrations(contexts: list[FileContext]) -> None:
+    """Framework migrations call helpers of other files: read those too."""
+    sources = {c.path: c for c in contexts if c.language in ("javascript", "typescript", "tsx")}
+    trees: dict[str, Any] = {}
+    imported: set[str] = set()
+
+    def load(importer: str, module: str) -> tuple[str, Any] | None:
+        path = resolve_module(importer, "javascript", module, set(sources))
+        if path is None:
+            return None
+        imported.add(path)
+        if path not in trees:
+            trees[path] = parse(sources[path].language, sources[path].source).root_node
+        return path, trees[path]
+
+    for ctx in sources.values():
+        if ctx.migrations:
+            root = parse(ctx.language, ctx.source).root_node
+            javascript.follow_migration_imports(ctx, root, load)
+    # Helpers may be imported without being followed, so look at every import.
+    for ctx in sources.values():
+        required = [m.decode(errors="replace") for m in _REQUIRE.findall(ctx.source)]
+        for module in [*(m for m, _ in ctx.local_imports.values()), *required]:
+            path = resolve_module(ctx.path, "javascript", module, set(sources))
+            if path is not None:
+                imported.add(path)
+    for path in imported:
+        javascript.drop_helper_migrations(sources[path])
 
 
 def scan_directory(
@@ -241,6 +274,7 @@ def scan_directory(
     if monitor.progress is not None:
         monitor.progress(len(entries), len(entries))
     contexts = _second_pass(contexts, result)
+    _follow_migrations(contexts)
     _resolve_models(contexts)
     for ctx in contexts:
         _attach(ctx)

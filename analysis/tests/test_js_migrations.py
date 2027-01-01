@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from dbchangelab_analysis.migrations import MigrationOperation
+from dbchangelab_analysis.scanner import scan_directory
 from tests.helpers import scan
 
 
@@ -207,3 +208,74 @@ def test_literals_are_not_kept(tmp_path: Path) -> None:
     """)  # fmt: skip
     assert len(ops) == 3
     assert "SECRET" not in "".join(op.model_dump_json() for op in ops)
+
+
+def scan_files(tmp_path: Path, files: dict[str, str]) -> dict[str, list[tuple[str, str | None]]]:
+    for name, source in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(source)
+    return {
+        m.path: [(o.kind.value, o.table if o.table else o.note) for o in m.operations]
+        for m in scan_directory(tmp_path).migrations
+    }
+
+
+def test_helpers_of_other_files_are_followed(tmp_path: Path) -> None:
+    found = scan_files(
+        tmp_path,
+        {
+            "db/index.ts": "export * from './more'\n"
+            "const PREFIX = 'app_'\n"
+            "export async function addAge(queryRunner: any, table: string) {\n"
+            "  await queryRunner.dropColumn(PREFIX + table, 'age')\n}\n",
+            "db/more.ts": "export const dropIt = async (runner: any, t: string) => {\n"
+            '  await runner.query(`DROP TABLE "${t}"`)\n}\n',
+            "src/migrations/1-a.ts": "import { addAge, dropIt } from '../../db'\n"
+            "import * as h from '../../db'\n"
+            "export class A1 {\n"
+            "  async make(queryRunner: any) { await h.addAge(queryRunner, 'zips') }\n"
+            "  async up(queryRunner: any) {\n"
+            "    await addAge(queryRunner, 'users')\n"
+            "    await dropIt(queryRunner, 'old')\n"
+            "    await this.make(queryRunner)\n  }\n}\n",
+        },
+    )
+    assert found["src/migrations/1-a.ts"] == [
+        ("drop_column", "app_users"),
+        ("drop_table", "old"),
+        ("drop_column", "app_zips"),
+    ]
+
+
+def test_a_helper_that_cannot_be_read_stays_one_note(tmp_path: Path) -> None:
+    found = scan_files(
+        tmp_path,
+        {
+            "migrations/utils/pick.js": "exports.pick = function (knex) {\n"
+            "  return new dialects[client(knex)](knex)\n}\n",
+            "migrations/utils/types.d.ts": "export declare function up(queryRunner: any): void\n",
+            "migrations/1_a.js": "// knex\nconst { pick } = require('./utils/pick')\n"
+            "exports.up = async function (knex) { await pick(knex) }\n",
+        },
+    )
+    assert found == {"migrations/1_a.js": [("opaque", "calls pick(), which is not followed")]}
+
+
+def test_a_wrapped_up_and_compiled_calls(tmp_path: Path) -> None:
+    found = scan_files(
+        tmp_path,
+        {
+            "migrations/1_a.js": "// knex\n"
+            "const utils = require('./utils')\n"
+            "const commands = require('./commands')\n"
+            "exports.default = (0, utils.transactional)(async function up(knex) {\n"
+            "  log.info('x')\n"
+            "  await knex.schema.dropTable('w')\n"
+            "  await (0, commands.dropForeign)({ transaction: knex })\n"
+            "}, async function down() {})\n",
+        },
+    )
+    assert found["migrations/1_a.js"] == [
+        ("drop_table", "w"),
+        ("opaque", "calls dropForeign(), which is not followed"),
+    ]
