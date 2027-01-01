@@ -577,6 +577,56 @@ def _pinot() -> Target:
     )
 
 
+# --- JanusGraph -------------------------------------------------------------------------
+def janusgraph(script: str) -> Any:
+    credentials = base64.b64encode(f"dbcl_ro:{RO_PASSWORD}".encode()).decode()
+    request = urllib.request.Request(
+        f"https://{HOST}:38182/",
+        method="POST",
+        data=json.dumps({"gremlin": script}).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Basic {credentials}"},
+    )
+    context = ssl.create_default_context(cadata=ca())
+    with urllib.request.urlopen(request, context=context, timeout=60) as answer:  # noqa: S310
+        return json.load(answer)["result"]["data"]
+
+
+_JANUS_CUSTOMERS = f"""
+m = graph.openManagement()
+if (m.getVertexLabel('customer') == null) {{
+  m.makeVertexLabel('customer').make()
+  m.makePropertyKey('id').dataType(Integer.class).make()
+  m.commit()
+}} else {{ m.rollback() }}
+g.V().hasLabel('customer').drop().iterate()
+(1..{SEEDED_ROWS}).each {{ g.addV('customer').property('id', it).next() }}
+g.tx().commit()
+"""
+
+
+def _janusgraph() -> Target:
+    base = {"host": HOST, "port": 38182, "tls_mode": "require", "operation_timeout_s": 2}
+    account = ({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD})
+
+    return Target(
+        id="janusgraph-1.1",
+        adapter_id="janusgraph",
+        version_prefix="1.1.",
+        ro=account,
+        admin=account,
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=38182,
+        ro_can_write=True,
+        server_read_only_for_admin=False,
+        count_seeded=lambda s: s._script(  # type: ignore[attr-defined]
+            "g.V().hasLabel('customer').count().next()"
+        )[0],
+        guarded_write=lambda s: s.query("g.V().drop()"),
+        slow_operation=lambda s: s._script("Thread.sleep(20000)"),  # type: ignore[attr-defined]
+        setup=lambda: janusgraph(_JANUS_CUSTOMERS) and None,
+    )
+
+
 # --- Neo4j ------------------------------------------------------------------------------
 def _neo4j(tag: str, port: int) -> Target:
     base = {"host": HOST, "port": port, "tls_mode": "require", "operation_timeout_s": 2}
@@ -1440,6 +1490,7 @@ ALL_TARGETS: list[Target] = [
     _presto(),
     _druid(),
     _pinot(),
+    _janusgraph(),
     _memgraph(),
     _arangodb(),
     _influxdb(),

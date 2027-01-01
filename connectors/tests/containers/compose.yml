@@ -558,6 +558,18 @@ services:
       test: ["CMD-SHELL", "curl -fsku admin:admin-test-password https://127.0.0.1:9443/instances | grep -q Broker_"]
       interval: 3s
       retries: 100
+  # Gremlin Server over HTTPS with one account; the graph is kept in the container.
+  janusgraph11:
+    image: janusgraph/janusgraph:1.1.0
+    entrypoint: ["bin/janusgraph-server.sh", "console", "/init/server.yaml"]
+    volumes:
+      - ./init/janusgraph:/init:ro
+      - ./.certs:/certs:ro
+    ports: ["127.0.0.1:38182:8182"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsku dbcl_ro:ro-test-password https://127.0.0.1:8182 -d '{\"gremlin\":\"1\"}'"]
+      interval: 3s
+      retries: 100
   solr911:  # standalone
     image: solr:9.11-slim
     <<: *solr

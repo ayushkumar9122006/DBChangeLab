@@ -79,6 +79,7 @@ def test_entry_points_discover_every_adapter() -> None:
             "prometheus",
             "victoriametrics",
             "pinot",
+            "janusgraph",
             "solr",
             "presto",
             "druid",

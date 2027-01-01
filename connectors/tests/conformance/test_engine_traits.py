@@ -167,6 +167,13 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
             assert session.run("MATCH (t:TraitProbe) RETURN count(t)").single(strict=True)[0] == 0
         assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
+    elif target.adapter_id == "janusgraph":
+        from tests.conformance.targets import janusgraph
+
+        janusgraph("g.addV('customer').property('id', 999).next(); g.tx().rollback()")
+        assert janusgraph("g.V().has('id', 999).count().next()") == [0]
+        assert declared.level("engine.transactions") is CapabilityLevel.PARTIAL
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
     elif target.adapter_id == "neo4j":
         import neo4j
 

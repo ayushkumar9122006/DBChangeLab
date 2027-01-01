@@ -35,6 +35,7 @@ from tests.conformance.targets import (
     http_admin,
     influx,
     influx_write,
+    janusgraph,
     memgraph_run,
     pinot_admin,
     pinot_table,
@@ -1122,6 +1123,43 @@ def _pinot(_: Target) -> DiscoveryFixture:
     )  # fmt: skip
 
 
+# --- JanusGraph -------------------------------------------------------------------------
+_JANUS_SCHEMA = """
+m = graph.openManagement()
+if (m.getVertexLabel('person') == null) {
+  person = m.makeVertexLabel('person').make()
+  m.makeEdgeLabel('knows').multiplicity(org.janusgraph.core.Multiplicity.MULTI).make()
+  email = m.makePropertyKey('email').dataType(String.class).make()
+  m.buildIndex('byEmail', org.apache.tinkerpop.gremlin.structure.Vertex.class)
+      .addKey(email).unique().buildCompositeIndex()
+  m.commit()
+} else { m.rollback() }
+"""
+
+
+def _janusgraph(_: Target) -> DiscoveryFixture:
+    # A label cannot be dropped, so the change is a rename, which can be undone.
+    def rename(old: str, new: str) -> None:
+        janusgraph(
+            f"m = graph.openManagement(); l = m.getVertexLabel('{old}'); "
+            f"if (l != null) {{ m.changeName(l, '{new}') }}; m.commit()"
+        )
+
+    return DiscoveryFixture(
+        seed=lambda: janusgraph(_JANUS_SCHEMA) and None,
+        expected={
+            K("database", ["graph"]): {},
+            K("label", ["graph", "person"]): {},
+            K("relationship_type", ["graph", "knows"]): {"multiplicity": "MULTI"},
+            K("property", ["graph", "email"]): {"type": "String", "cardinality": "SINGLE"},
+            K("index", ["graph", "byEmail"]): {"unique": True, "composite": True},
+        },
+        mutate=lambda: rename("person", "added"),
+        revert=lambda: rename("added", "person"),
+        mutation=(K("label", ["graph", "added"]), "added"),
+    )  # fmt: skip
+
+
 # --- Memgraph ---------------------------------------------------------------------------
 MEMGRAPH_SEED = [
     "MATCH (n:Person|City) DETACH DELETE n",
@@ -1782,6 +1820,7 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "presto": _presto,
     "druid": _druid,
     "pinot": _pinot,
+    "janusgraph": _janusgraph,
     "memgraph": _memgraph,
     "arangodb": _arangodb,
     "influxdb": _influxdb,

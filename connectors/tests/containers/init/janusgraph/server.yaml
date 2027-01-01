@@ -1,0 +1,28 @@
+# Gremlin Server for the tests: HTTP, TLS and one password (synthetic).
+host: 0.0.0.0
+port: 8182
+evaluationTimeout: 30000
+channelizer: org.apache.tinkerpop.gremlin.server.channel.HttpChannelizer
+graphManager: org.janusgraph.graphdb.management.JanusGraphManager
+graphs:
+  graph: /init/graph.properties
+scriptEngines:
+  gremlin-groovy:
+    plugins:
+      org.janusgraph.graphdb.tinkerpop.plugin.JanusGraphGremlinPlugin: {}
+      org.apache.tinkerpop.gremlin.server.jsr223.GremlinServerGremlinPlugin: {}
+      org.apache.tinkerpop.gremlin.jsr223.ScriptFileGremlinPlugin: {files: [/init/traversal.groovy]}
+serializers:
+  - className: org.apache.tinkerpop.gremlin.util.ser.GraphSONUntypedMessageSerializerV1
+authentication:
+  authenticator: org.janusgraph.graphdb.tinkerpop.gremlin.server.auth.JanusGraphSimpleAuthenticator
+  authenticationHandler: org.apache.tinkerpop.gremlin.server.handler.HttpBasicAuthenticationHandler
+  config:
+    defaultUsername: dbcl_ro
+    defaultPassword: ro-test-password  # gitleaks:allow
+    credentialsDb: /init/credentials.properties
+ssl:
+  enabled: true
+  keyStore: /certs/keystore.p12
+  keyStorePassword: test-keystore  # gitleaks:allow
+  keyStoreType: PKCS12

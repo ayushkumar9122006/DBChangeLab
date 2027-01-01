@@ -65,6 +65,7 @@ solr = "dbchangelab_connectors.search.solr:SolrAdapter"
 timescaledb = "dbchangelab_connectors.time_series.timescaledb:TimescaleAdapter"
 neo4j = "dbchangelab_connectors.graph.neo4j:Neo4jAdapter"
 memgraph = "dbchangelab_connectors.graph.memgraph:MemgraphAdapter"
+janusgraph = "dbchangelab_connectors.graph.janusgraph:JanusGraphAdapter"
 cassandra = "dbchangelab_connectors.wide_column.cassandra:CassandraAdapter"
 scylladb = "dbchangelab_connectors.wide_column.scylladb:ScyllaAdapter"
 
