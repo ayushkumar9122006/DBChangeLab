@@ -33,7 +33,7 @@ def test_every_rule_type_runs(target: Target, ro_session: Session) -> None:
     check = getattr(ro_session, "check_contract", None)
     declared = ro_session.adapter.declared_capabilities
     if declared.level("contracts.execute") is CapabilityLevel.UNSUPPORTED:
-        assert target.adapter_id in {"firebird", "questdb"} or check is None
+        assert target.adapter_id in {"firebird", "questdb", "druid"} or check is None
     if check is None or declared.level("contracts.execute") is CapabilityLevel.UNSUPPORTED:
         pytest.skip("this engine does not execute data contracts")
     table = customers_table(target)

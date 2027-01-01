@@ -18,16 +18,20 @@ from typing import Any
 from dbchangelab_connectors.sdk.metadata import object_key as K
 from tests.conformance.targets import (
     ADMIN_PASSWORD,
+    DRUID,
     DUCKDB_FILE,
     HOST,
     SQLITE_FILE,
     Target,
     arango,
     couch,
+    druid_load,
     firebird_admin,
     http_admin,
     influx,
     influx_write,
+    memgraph_run,
+    presto,
     questdb_admin,
     solr,
     trino,
@@ -1014,6 +1018,123 @@ def _trino(_: Target) -> DiscoveryFixture:
     )
 
 
+# --- Presto -----------------------------------------------------------------------------
+def _presto(_: Target) -> DiscoveryFixture:
+    def seed() -> None:
+        presto(
+            "create schema if not exists memory.inventory",
+            "drop view if exists memory.inventory.open_orders",
+            "drop table if exists memory.inventory.orders",
+            "create table memory.inventory.orders (id bigint, status varchar(20), "
+            "price decimal(12,2), tags array(varchar), at timestamp)",
+            f"insert into memory.inventory.orders values (1, '{SECRET_VALUE}', 1, null, null)",  # noqa: S608
+            "create view memory.inventory.open_orders as "
+            "select id from memory.inventory.orders where status = 'open'",
+        )
+
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("catalog", ["memory"]): {"connector": "memory"},
+            K("schema", ["inventory"]): {},
+            K("table", ["inventory", "orders"]): {},
+            K("column", ["inventory", "orders", "status"]): {
+                "data_type": "varchar(20)",
+                "position": 2,
+            },
+            K("column", ["inventory", "orders", "price"]): {"data_type": "decimal(12,2)"},
+            K("view", ["inventory", "open_orders"]): {"source_sha256": ANY},
+            K("column", ["inventory", "open_orders", "id"]): {"data_type": "bigint"},
+        },
+        # The memory catalog cannot rename a column.
+        mutate=lambda: presto("create table memory.inventory.added (a int)"),
+        revert=lambda: presto("drop table if exists memory.inventory.added"),
+        mutation=(K("table", ["inventory", "added"]), "added"),
+    )
+
+
+# --- Apache Druid -----------------------------------------------------------------------
+def _druid(_: Target) -> DiscoveryFixture:
+    rules = DRUID + "/proxy/coordinator/druid/coordinator/v1/rules/inventory_orders"
+
+    def keep(period: str) -> None:
+        http_admin(
+            rules,
+            "POST",
+            [
+                {"type": "loadByPeriod", "period": period, "includeFuture": True,
+                 "tieredReplicants": {"_default_tier": 1}},
+                {"type": "dropForever"},
+            ],
+        )  # fmt: skip
+
+    def seed() -> None:
+        druid_load("inventory_orders", [{"id": 1, "status": SECRET_VALUE}])
+        keep("P100Y")
+
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("schema", ["druid"]): {},
+            K("table", ["druid", "inventory_orders"]): {},
+            K("column", ["druid", "inventory_orders", "__time"]): {"data_type": "TIMESTAMP"},
+            K("column", ["druid", "inventory_orders", "id"]): {"data_type": "BIGINT"},
+            K("column", ["druid", "inventory_orders", "status"]): {"data_type": "VARCHAR"},
+            K("retention_rules", ["druid", "inventory_orders"]): {"rules": ANY},
+        },
+        mutate=lambda: keep("P50Y"),
+        revert=lambda: keep("P100Y"),
+        mutation=(K("retention_rules", ["druid", "inventory_orders"]), "modified"),
+    )
+
+
+# --- Memgraph ---------------------------------------------------------------------------
+MEMGRAPH_SEED = [
+    "MATCH (n:Person|City) DETACH DELETE n",
+    "DROP INDEX ON :Person(last)",
+    "DROP TRIGGER stamp_city",
+    "DROP CONSTRAINT ON (p:Person) ASSERT p.email IS UNIQUE",
+    "CREATE CONSTRAINT ON (p:Person) ASSERT p.email IS UNIQUE",
+    "CREATE INDEX ON :Person(last)",
+    f"CREATE (:Person {{email: '{SECRET_VALUE}', last: 'B', age: 3}})"
+    "-[:LIVES_IN {since: date('2020-01-01')}]->(:City {name: 'x'})",
+    "CREATE TRIGGER stamp_city ON () CREATE AFTER COMMIT EXECUTE "
+    "UNWIND createdVertices AS v SET v.seen = true",
+]
+
+
+def _memgraph(_: Target) -> DiscoveryFixture:
+    db = "memgraph"
+
+    def seed() -> None:
+        for statement in MEMGRAPH_SEED:
+            try:
+                memgraph_run(statement)
+            except Exception:
+                if not statement.startswith("DROP"):  # nothing to drop the first time
+                    raise
+
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("database", [db]): {},
+            K("label", [db, "Person"]): {},
+            K("relationship_type", [db, "LIVES_IN"]): {},
+            K("constraint", [db, "unique", "Person", "email"]): {"properties": ["email"]},
+            K("index", [db, "label+property", "Person", "last"]): {"properties": ["last"]},
+            K("trigger", [db, "stamp_city"]): {"source_sha256": ANY},
+        },
+        inferred={
+            K("property", [db, "label", "Person", "age"]): {"types": ["INTEGER"]},
+            K("property", [db, "relationship_type", "LIVES_IN", "since"]): {"types": ["DATE"]},
+            K("relationship_pattern", [db, "LIVES_IN", "Person", "City"]): {"to": "City"},
+        },
+        mutate=lambda: memgraph_run("CREATE INDEX ON :Person(age)"),
+        revert=lambda: memgraph_run("DROP INDEX ON :Person(age)"),
+        mutation=(K("index", [db, "label+property", "Person", "age"]), "added"),
+    )
+
+
 # --- ArangoDB ---------------------------------------------------------------------------
 def _arangodb(_: Target) -> DiscoveryFixture:
     api = "/_db/conformance/_api"
@@ -1583,6 +1704,9 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "valkey": _redis,
     "couchdb": _couchdb,
     "trino": _trino,
+    "presto": _presto,
+    "druid": _druid,
+    "memgraph": _memgraph,
     "arangodb": _arangodb,
     "influxdb": _influxdb,
     "firebird": _firebird,

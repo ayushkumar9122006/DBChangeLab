@@ -9,9 +9,9 @@ into one workflow, across many database engines (relational, document, key-value
 analytical, graph and time-series), without forcing them into a single relational model.
 
 > **Status: release 0.1.0.**
-> Twenty-six real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, YugabyteDB, TiDB,
+> Twenty-nine real connectors exist (PostgreSQL, MySQL, MariaDB, CockroachDB, YugabyteDB, TiDB,
 > SQLite, DuckDB, ClickHouse, TimescaleDB, MongoDB, CouchDB, Redis, Valkey, Elasticsearch,
-> OpenSearch, Neo4j, Cassandra, ScyllaDB, Trino, ArangoDB, InfluxDB, Firebird, QuestDB, Prometheus, Solr) for connecting, testing,
+> OpenSearch, Neo4j, Cassandra, ScyllaDB, Trino, ArangoDB, InfluxDB, Firebird, QuestDB, Prometheus, Solr, Memgraph, Presto, Apache Druid) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
 > JavaScript, TypeScript, Java, Kotlin, Go, C#, Ruby and PHP code from GitHub can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.

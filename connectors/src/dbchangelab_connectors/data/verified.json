@@ -358,6 +358,64 @@
         "3.4"
       ]
     },
+    "druid": {
+      "capabilities": {
+        "adapter.registration": [
+          "34"
+        ],
+        "capabilities.effective": [
+          "34"
+        ],
+        "connection.basic": [
+          "34"
+        ],
+        "connection.read_only_guard": [
+          "34"
+        ],
+        "connection.read_only_session": [
+          "34"
+        ],
+        "connection.timeouts": [
+          "34"
+        ],
+        "connection.tls": [
+          "34"
+        ],
+        "engine.transactional_ddl": [
+          "34"
+        ],
+        "engine.transactions": [
+          "34"
+        ],
+        "metadata.discovery": [
+          "34"
+        ],
+        "permissions.probe": [
+          "34"
+        ],
+        "query.read": [
+          "34"
+        ],
+        "schema.diff": [
+          "34"
+        ],
+        "schema.fingerprint": [
+          "34"
+        ],
+        "schema.snapshot": [
+          "34"
+        ],
+        "server.health": [
+          "34"
+        ],
+        "server.version": [
+          "34"
+        ]
+      },
+      "versions": [
+        "34"
+      ]
+    },
     "duckdb": {
       "capabilities": {
         "adapter.registration": [
@@ -709,6 +767,64 @@
         "11.4"
       ]
     },
+    "memgraph": {
+      "capabilities": {
+        "adapter.registration": [
+          "3.7"
+        ],
+        "capabilities.effective": [
+          "3.7"
+        ],
+        "connection.basic": [
+          "3.7"
+        ],
+        "connection.read_only_guard": [
+          "3.7"
+        ],
+        "connection.timeouts": [
+          "3.7"
+        ],
+        "connection.tls": [
+          "3.7"
+        ],
+        "engine.transactional_ddl": [
+          "3.7"
+        ],
+        "engine.transactions": [
+          "3.7"
+        ],
+        "metadata.discovery": [
+          "3.7"
+        ],
+        "metadata.sampling": [
+          "3.7"
+        ],
+        "permissions.probe": [
+          "3.7"
+        ],
+        "query.read": [
+          "3.7"
+        ],
+        "schema.diff": [
+          "3.7"
+        ],
+        "schema.fingerprint": [
+          "3.7"
+        ],
+        "schema.snapshot": [
+          "3.7"
+        ],
+        "server.health": [
+          "3.7"
+        ],
+        "server.version": [
+          "3.7"
+        ]
+      },
+      "versions": [
+        "3.7"
+      ]
+    },
     "mongodb": {
       "capabilities": {
         "adapter.registration": [
@@ -903,75 +1019,57 @@
     "neo4j": {
       "capabilities": {
         "adapter.registration": [
-          "2025.10",
           "5.26"
         ],
         "capabilities.effective": [
-          "2025.10",
           "5.26"
         ],
         "connection.basic": [
-          "2025.10",
           "5.26"
         ],
         "connection.read_only_guard": [
-          "2025.10",
           "5.26"
         ],
         "connection.read_only_session": [
-          "2025.10",
           "5.26"
         ],
         "connection.timeouts": [
-          "2025.10",
           "5.26"
         ],
         "connection.tls": [
-          "2025.10",
           "5.26"
         ],
         "engine.transactional_ddl": [
-          "2025.10",
           "5.26"
         ],
         "engine.transactions": [
-          "2025.10",
           "5.26"
         ],
         "metadata.discovery": [
-          "2025.10",
           "5.26"
         ],
         "metadata.sampling": [
-          "2025.10",
           "5.26"
         ],
         "permissions.probe": [
-          "2025.10",
           "5.26"
         ],
         "query.read": [
-          "2025.10",
           "5.26"
         ],
         "schema.diff": [
-          "2025.10",
           "5.26"
         ],
         "schema.fingerprint": [
-          "2025.10",
           "5.26"
         ],
         "schema.snapshot": [
-          "2025.10",
           "5.26"
         ],
         "server.health": [
-          "2025.10",
           "5.26"
         ],
         "server.version": [
-          "2025.10",
           "5.26"
         ]
       },
@@ -1226,6 +1324,67 @@
         "15",
         "16",
         "17"
+      ]
+    },
+    "presto": {
+      "capabilities": {
+        "adapter.registration": [
+          "0.295"
+        ],
+        "capabilities.effective": [
+          "0.295"
+        ],
+        "connection.basic": [
+          "0.295"
+        ],
+        "connection.read_only_guard": [
+          "0.295"
+        ],
+        "connection.read_only_session": [
+          "0.295"
+        ],
+        "connection.timeouts": [
+          "0.295"
+        ],
+        "connection.tls": [
+          "0.295"
+        ],
+        "contracts.execute": [
+          "0.295"
+        ],
+        "engine.transactional_ddl": [
+          "0.295"
+        ],
+        "engine.transactions": [
+          "0.295"
+        ],
+        "metadata.discovery": [
+          "0.295"
+        ],
+        "permissions.probe": [
+          "0.295"
+        ],
+        "query.read": [
+          "0.295"
+        ],
+        "schema.diff": [
+          "0.295"
+        ],
+        "schema.fingerprint": [
+          "0.295"
+        ],
+        "schema.snapshot": [
+          "0.295"
+        ],
+        "server.health": [
+          "0.295"
+        ],
+        "server.version": [
+          "0.295"
+        ]
+      },
+      "versions": [
+        "0.295"
       ]
     },
     "prometheus": {
@@ -2006,6 +2165,6 @@
       ]
     }
   },
-  "generated_at": "2027-01-01T12:17:50+00:00",
+  "generated_at": "2027-01-01T14:14:16+00:00",
   "sdk_version": "1.1"
 }

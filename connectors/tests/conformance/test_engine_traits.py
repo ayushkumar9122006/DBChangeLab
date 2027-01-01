@@ -118,6 +118,8 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
         "questdb",
         "prometheus",
         "solr",
+        "presto",
+        "druid",
     }:
         assert declared.level("engine.transactions") is CapabilityLevel.UNSUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
@@ -149,6 +151,20 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
         conn.close()
         assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.SUPPORTED
+    elif target.adapter_id == "memgraph":
+        import neo4j
+
+        url = f"bolt+ssc://{HOST}:{target.port}"
+        with (
+            neo4j.GraphDatabase.driver(url, auth=("admin", ADMIN_PASSWORD)) as driver,
+            driver.session() as session,
+        ):
+            tx = session.begin_transaction()
+            tx.run("CREATE (:TraitProbe)").consume()
+            tx.rollback()
+            assert session.run("MATCH (t:TraitProbe) RETURN count(t)").single(strict=True)[0] == 0
+        assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
     elif target.adapter_id == "neo4j":
         import neo4j
 

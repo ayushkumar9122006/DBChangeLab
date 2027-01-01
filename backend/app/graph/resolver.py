@@ -29,6 +29,8 @@ RELATIONAL_ENGINES = {
     "clickhouse",
     "firebird",
     "trino",
+    "presto",
+    "druid",
     "sqlserver",
 }
 ENGINE_FAMILY = {

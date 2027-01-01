@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import json
 import os
 import socket
 import sqlite3
 import threading
 import time
+import urllib.error
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -233,6 +235,209 @@ def _search(adapter_id: str, tag: str, port: int, admin: tuple[str, str]) -> Tar
         slow_operation=lambda s: s._read(  # type: ignore[attr-defined]
             "/_cluster/health", {"wait_for_nodes": "5", "timeout": "30s"}
         ),
+    )
+
+
+# --- Memgraph ---------------------------------------------------------------------------
+def memgraph_run(*statements: str) -> None:
+    import neo4j
+
+    url = f"bolt+ssc://{HOST}:37687"
+    # Before the first user exists, any name is accepted.
+    with (
+        neo4j.GraphDatabase.driver(url, auth=("admin", ADMIN_PASSWORD)) as driver,
+        driver.session() as session,
+    ):
+        for statement in statements:
+            session.run(statement).consume()
+
+
+def _memgraph() -> Target:
+    base = {"host": HOST, "port": 37687, "tls_mode": "require", "operation_timeout_s": 2}
+
+    def setup() -> None:
+        memgraph_run(
+            f"CREATE USER IF NOT EXISTS admin IDENTIFIED BY '{ADMIN_PASSWORD}'",
+            f"CREATE USER IF NOT EXISTS dbcl_ro IDENTIFIED BY '{RO_PASSWORD}'",
+            "MATCH (c:Customer) DETACH DELETE c",
+            f"UNWIND range(1, {SEEDED_ROWS}) AS i "
+            "CREATE (:Customer {email: 'user' + toString(i) + '@example.test'})",
+        )
+
+    return Target(
+        id="memgraph-3.7",
+        adapter_id="memgraph",
+        version_prefix="3.7.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=37687,
+        ro_can_write=True,  # roles need an Enterprise licence
+        server_read_only_for_admin=False,
+        count_seeded=lambda s: s.query(  # type: ignore[attr-defined]
+            "MATCH (c:Customer) RETURN count(c)"
+        ).rows[0][0],
+        guarded_write=lambda s: s.query(  # type: ignore[attr-defined]
+            "MATCH (c:Customer) DETACH DELETE c"
+        ),
+        slow_operation=lambda s: s.query(  # type: ignore[attr-defined]
+            "UNWIND range(1, 100000000) AS x UNWIND range(1, 1000) AS y RETURN sum(x + y)"
+        ),
+        setup=setup,
+    )
+
+
+# --- Presto -----------------------------------------------------------------------------
+def presto(*statements: str) -> None:
+    from urllib.parse import urlsplit
+
+    headers = {"X-Presto-User": "admin", "X-Presto-Catalog": "memory"}
+    root = f"https://{HOST}:38444"
+    for sql in statements:
+        answer = http_admin(root + "/v1/statement", "POST", sql, headers)
+        while "nextUri" in answer:
+            parts = urlsplit(answer["nextUri"])
+            path = f"{parts.path}?{parts.query}"
+            answer = http_admin(root + path, "GET", headers=headers)
+        if "error" in answer:
+            raise RuntimeError(answer["error"]["message"])
+
+
+def _presto() -> Target:
+    base = {
+        "host": HOST,
+        "port": 38444,
+        "catalog": "memory",
+        "default_schema": "conformance",
+        "tls_mode": "require",
+        "operation_timeout_s": 2,
+    }
+
+    def setup() -> None:
+        presto(
+            "create schema if not exists memory.conformance",
+            "drop table if exists memory.conformance.customers",
+            "create table memory.conformance.customers as select n as id, "  # noqa: S608
+            "'user' || cast(n as varchar) || '@example.test' as email "
+            f"from unnest(sequence(1, {SEEDED_ROWS})) t(n)",
+        )
+
+    return Target(
+        id="presto-0.295",
+        adapter_id="presto",
+        version_prefix="0.295",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca()},
+        port=38444,
+        count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+        guarded_write=lambda s: s.query("delete from customers"),
+        raw_write=lambda s: s._run_read("insert into customers values (99, 'x')", None, 1),
+        slow_operation=lambda s: s.query(
+            "select count(*) from tpch.sf100.lineitem a, tpch.sf100.lineitem b "
+            "where a.comment < b.comment"
+        ),
+        setup=setup,
+    )
+
+
+# --- Apache Druid -----------------------------------------------------------------------
+DRUID = f"http://{HOST}:38888"
+
+
+def druid_sql(sql: str) -> list[list[Any]]:
+    return http_admin(DRUID + "/druid/v2/sql", "POST", {"query": sql, "resultFormat": "array"})
+
+
+def druid_load(datasource: str, rows: list[dict[str, Any]]) -> None:
+    """Ingest the rows, replacing the datasource, and wait until they can be queried."""
+    columns = [{"type": "long", "name": k} if isinstance(v, int) else k for k, v in rows[0].items()]
+    schema = {
+        "dataSource": datasource,
+        "timestampSpec": {"column": "ts", "format": "iso", "missingValue": "2024-01-01T00:00:00Z"},
+        "dimensionsSpec": {"dimensions": columns},
+        "granularitySpec": {"segmentGranularity": "all", "rollup": False},
+    }
+    data = "\n".join(json.dumps(r) for r in rows)
+    source = {"type": "inline", "data": data}
+    io = {"type": "index_parallel", "inputSource": source, "inputFormat": {"type": "json"}}
+    spec = {"type": "index_parallel", "spec": {"dataSchema": schema, "ioConfig": io}}
+    deadline = time.monotonic() + 180
+    while True:  # the services come up one after another
+        try:
+            task = http_admin(DRUID + "/druid/indexer/v1/task", "POST", spec)["task"]
+            break
+        except OSError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(3)
+    status = "RUNNING"
+    while status == "RUNNING" and time.monotonic() < deadline:
+        time.sleep(2)
+        found = http_admin(f"{DRUID}/druid/indexer/v1/task/{task}/status", "GET")
+        status = found["status"]["status"]
+    if status != "SUCCESS":
+        raise RuntimeError(f"ingestion ended as {status}")
+    while time.monotonic() < deadline:
+        try:
+            if druid_sql(f'select count(*) from "{datasource}"') == [[len(rows)]]:  # noqa: S608
+                return
+        except OSError:
+            pass
+        time.sleep(2)
+    raise RuntimeError("the ingested rows did not become available")
+
+
+def _druid_reader() -> None:
+    security = DRUID + "/proxy/coordinator/druid-ext/basic-security"
+    access = security + "/authorization/db/basic"
+
+    def create(url: str, body: Any = None) -> None:
+        try:
+            http_admin(url, "POST", body)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 400:  # already there
+                raise
+
+    create(security + "/authentication/db/basic/users/dbcl_ro")
+    create(security + "/authentication/db/basic/users/dbcl_ro/credentials",
+           {"password": RO_PASSWORD})  # fmt: skip
+    create(access + "/users/dbcl_ro")
+    create(access + "/roles/reader")
+    create(access + "/users/dbcl_ro/roles/reader")
+    create(access + "/roles/reader/permissions",
+           [{"resource": {"name": ".*", "type": kind}, "action": "READ"}
+            for kind in ("DATASOURCE", "CONFIG", "STATE")])  # fmt: skip
+
+
+def _druid() -> Target:
+    base = {"host": HOST, "port": 38888, "tls_mode": "disable", "operation_timeout_s": 2}
+
+    def setup() -> None:
+        druid_load(
+            "customers",
+            [{"id": n, "email": f"user{n}@example.test"} for n in range(1, SEEDED_ROWS + 1)],
+        )
+        _druid_reader()
+
+    return Target(
+        id="druid-34",
+        adapter_id="druid",
+        version_prefix="34.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls={"tls_mode": "verify-full", "ca_certificate": ca(), "port": 38088},
+        port=38888,
+        count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+        guarded_write=lambda s: s.query("delete from customers"),
+        raw_write=lambda s: s._run_read(
+            "insert into x select * from customers partitioned by all", None, 1
+        ),
+        slow_operation=lambda s: s.query(
+            "select count(distinct a0.id + a5.id) from customers a0 "  # noqa: S608
+            + " ".join(f"inner join customers a{i} on 1 = 1" for i in range(1, 6))
+        ),
+        setup=setup,
     )
 
 
@@ -1040,6 +1245,9 @@ ALL_TARGETS: list[Target] = [
     _redis("8.1", 63081, "valkey"),
     _couchdb(),
     _trino(),
+    _presto(),
+    _druid(),
+    _memgraph(),
     _arangodb(),
     _influxdb(),
     _firebird("4.0", 33040),

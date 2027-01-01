@@ -114,6 +114,9 @@ def main() -> int:  # noqa: PLR0915
         ro_text = (
             "server-enforced"
             if ro.level is CapabilityLevel.SUPPORTED
+            # Memgraph's roles need a licence, so no account is limited to reading.
+            else "adapter guard only"
+            if reg.id == "memgraph"
             else "account permissions + adapter guard"
         )
         partial = [

@@ -44,7 +44,7 @@ def test_adapter_is_registered_and_valid(target: Target, registry: AdapterRegist
 def test_connects_and_detects_version(target: Target, ro_session: Session) -> None:
     info = ro_session.server_info()
     assert info.version.startswith(target.version_prefix), info.version
-    assert info.version_tuple and info.version_tuple[0] > 0
+    assert info.version_tuple and any(info.version_tuple)  # Presto is 0.x
 
 
 @pytest.mark.proves("server.health")
@@ -133,6 +133,8 @@ def test_guard_rejects_writes(target: Target, ro_session: Session, admin_session
 def test_server_rejects_writes_that_bypass_the_guard(
     target: Target, ro_session: Session, admin_session: Session
 ) -> None:
+    if target.ro_can_write and not target.server_read_only_for_admin:
+        pytest.skip("neither a read-only session nor accounts that cannot write")
     if target.server_read_only_for_admin:
         # Even a fully privileged account cannot write through a DBChangeLab session.
         with pytest.raises(ReadOnlyViolation):
@@ -248,7 +250,7 @@ def test_clickhouse_account_with_a_read_only_profile(
 def test_trino_refuses_table_functions_and_other_writes(
     target: Target, admin_session: Session
 ) -> None:
-    if target.adapter_id != "trino":
+    if target.adapter_id not in {"trino", "presto"}:
         pytest.skip("Trino table functions")
     query = admin_session.query  # type: ignore[attr-defined]
     with pytest.raises(ReadOnlyViolation):

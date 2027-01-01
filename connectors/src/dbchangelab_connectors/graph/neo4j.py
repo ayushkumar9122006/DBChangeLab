@@ -122,7 +122,13 @@ def _map_error(exc: Exception) -> AdapterError:
     if isinstance(exc, ne.Neo4jError):
         code = exc.code or ""
         kw["native_code"] = code
-        if "TransactionTimedOut" in code or "Terminated" in code:
+        if (
+            "TransactionTimedOut" in code
+            or "Terminated" in code
+            or (
+                "transaction timeout" in (exc.message or "")  # Memgraph
+            )
+        ):
             return TimeoutExceeded("the query exceeded its time limit", **kw)
         if code.endswith("Statement.AccessMode"):
             return ReadOnlyViolation("the server refused a write in a read-only session", **kw)
@@ -149,6 +155,10 @@ class Neo4jSession(Session):
         "Labels and relationship types count as structure while something uses them.",
         "Properties and relationship patterns are inferred from a sample.",
     )
+
+    @property
+    def _database(self) -> str | None:
+        return self.config.database
 
     def __init__(
         self, adapter: Adapter, config: Neo4jConfig, mode: AccessMode, context: AdapterContext
@@ -191,7 +201,7 @@ class Neo4jSession(Session):
 
         try:
             with self._driver.session(
-                database=self.config.database, default_access_mode=neo4j.READ_ACCESS
+                database=self._database, default_access_mode=neo4j.READ_ACCESS
             ) as session:
                 result = session.run(neo4j.Query(query, timeout=self._timeout), parameters or {})
                 columns = list(result.keys())

@@ -123,22 +123,26 @@ _ERRORS: dict[str, type[AdapterError]] = {
 
 class TrinoSession(HttpSession, SqlSession):
     dialect = "trino"
+    product = "Trino"
+    header = "X-Trino"
+    # system.metadata.table_comments and materialized_views exist
+    extended_metadata = True
     config: TrinoConfig
     canonicalization_rules = CANONICALIZATION
 
     def _auth_headers(self) -> dict[str, str]:
         config = self.config
         if config.password is not None and config.tls_mode is TlsMode.DISABLE:
-            raise ConfigurationError("Trino accepts passwords over TLS only.")
+            raise ConfigurationError(f"{self.product} accepts passwords over TLS only.")
         headers = {
-            "X-Trino-User": config.username,
-            "X-Trino-Source": self.context.application_name,
-            "X-Trino-Catalog": config.catalog,
-            "X-Trino-Session": f"query_max_run_time={self._timeout}s",
-            "X-Trino-Transaction-Id": "NONE",
+            f"{self.header}-User": config.username,
+            f"{self.header}-Source": self.context.application_name,
+            f"{self.header}-Catalog": config.catalog,
+            f"{self.header}-Session": f"query_max_run_time={self._timeout}s",
+            f"{self.header}-Transaction-Id": "NONE",
         }
         if config.default_schema:
-            headers["X-Trino-Schema"] = config.default_schema
+            headers[f"{self.header}-Schema"] = config.default_schema
         if config.password is not None:
             headers |= basic_auth(config.username, config.password)
         return headers
@@ -146,27 +150,37 @@ class TrinoSession(HttpSession, SqlSession):
     def _error_message(self, data: Any) -> str:
         return data[:500] if isinstance(data, str) else ""
 
+    def _status_error(self, status: int, data: Any) -> AdapterError:
+        if status == 400 and not data and self._encrypted:  # Jetty's host name check
+            return ConfigurationError(
+                f"{self.product} refused the request (HTTP 400). It does that for a host name "
+                "that its certificate does not contain: connect by a name in the certificate.",
+                native_code="400",
+            )
+        return super()._status_error(status, data)
+
     def _statement(
         self, sql: str, max_rows: int, transaction: str = "NONE"
     ) -> tuple[QueryResult, str | None]:
-        headers = {"X-Trino-Transaction-Id": transaction, "Content-Type": "text/plain"}
+        headers = {f"{self.header}-Transaction-Id": transaction, "Content-Type": "text/plain"}
         started: str | None = None
         columns: list[str] = []
         rows: list[list[Any]] = []
         answer = self._send("POST", "/v1/statement", sql, headers)
         while True:
-            started = self._answer_headers.get("X-Trino-Started-Transaction-Id") or started
+            started = self._answer_headers.get(f"{self.header}-Started-Transaction-Id") or started
             if error := answer.get("error"):
                 name = str(error.get("errorName"))
                 raise _ERRORS.get(name, QueryError)(
-                    str(error.get("message")), native_code=name, native_class="TrinoError"
+                    str(error.get("message")), native_code=name, native_class=f"{self.product}Error"
                 )
             columns = columns or [c["name"] for c in answer.get("columns") or []]
             rows += answer.get("data") or []
             if not (following := answer.get("nextUri")):
                 break
-            # Only the path is used: the server cannot send the session to another host.
-            path = urlsplit(following).path
+            # Only path and query are used: the server cannot send the session to another host.
+            parts = urlsplit(following)
+            path = parts.path + (f"?{parts.query}" if parts.query else "")  # Presto's token
             if len(rows) > max_rows:
                 self._send("DELETE", path, None, headers)
                 break
@@ -176,10 +190,10 @@ class TrinoSession(HttpSession, SqlSession):
 
     def _run_read(self, sql: str, params: Any, max_rows: int) -> QueryResult:
         if params:
-            raise QueryError("Parameters are not supported for Trino.")
+            raise QueryError(f"Parameters are not supported for {self.product}.")
         transaction = self._statement("START TRANSACTION READ ONLY", 0)[1]
         if transaction is None:
-            raise QueryError("Trino did not start a read-only transaction.")
+            raise QueryError(f"{self.product} did not start a read-only transaction.")
         try:
             return self._statement(sql, max_rows, transaction)[0]
         finally:
@@ -187,7 +201,7 @@ class TrinoSession(HttpSession, SqlSession):
                 self._statement("ROLLBACK", 0, transaction)
 
     def query(self, sql: str, params: Any = None, *, max_rows: int = 1000) -> QueryResult:
-        refuse_table_functions(sql)
+        refuse_table_functions(sql, self.dialect)
         return super().query(sql, params, max_rows=max_rows)
 
     def _fetch(self, sql: str) -> list[dict[str, Any]]:
@@ -199,10 +213,10 @@ class TrinoSession(HttpSession, SqlSession):
     def server_info(self) -> ServerInfo:
         data = self._send("GET", "/v1/info")
         if not isinstance(data, dict) or "nodeVersion" not in data:
-            raise ConfigurationError("This server is not Trino.")
+            raise ConfigurationError(f"This server is not {self.product}.")
         version = str(data["nodeVersion"]["version"])
         return ServerInfo(
-            engine="trino",
+            engine=self.product.lower(),
             version=version,
             version_tuple=parse_version(version),
             details={"environment": data.get("environment"), "ssl": self._encrypted},
@@ -290,18 +304,25 @@ class TrinoSession(HttpSession, SqlSession):
         return profile
 
     def _discover(self, builder: SnapshotBuilder, monitor: DiscoveryMonitor) -> dict[str, Any]:
-        return discover_trino(self._fetch, builder, monitor, self.config.catalog)
+        return discover_trino(
+            self._fetch,
+            builder,
+            monitor,
+            self.config.catalog,
+            product=self.product,
+            extended=self.extended_metadata,
+        )
 
 
 def _quoted(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
-def refuse_table_functions(sql: str) -> None:
+def refuse_table_functions(sql: str, dialect: str = "trino") -> None:
     """``TABLE(catalog.system.query(...))`` hands its text to the source system, where the
     guard cannot see what it does."""
     try:
-        tree = parse_one(sql, read="trino")
+        tree = parse_one(sql, read=dialect)
     except Exception as exc:
         raise ReadOnlyViolation("statement could not be parsed; refusing to run it") from exc
     for table in tree.find_all(exp.Table):

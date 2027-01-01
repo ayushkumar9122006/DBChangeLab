@@ -1,0 +1,6 @@
+{
+  "catalogs": [
+    {"user": "admin", "allow": "all"},
+    {"user": "dbcl_ro", "catalog": "(memory|tpch|system)", "allow": "read-only"}
+  ]
+}

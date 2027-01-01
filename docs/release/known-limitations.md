@@ -40,6 +40,16 @@ release.
   - Solr: synonyms, stop words and other files of a config set are not read. To see whether the
     account can write, empty requests are sent to the update, schema and configuration endpoints.
 - None of these three has a read-only session: the account or the server's settings must do the rest.
+- Memgraph, Presto and Apache Druid offer connection, permission checks, discovery, snapshots and
+  diffs; Presto also runs data contracts. Each was tested as one node.
+  - Memgraph: accepts writes in a read session, and roles need an Enterprise licence, so every
+    account can write. Only the adapter's query check keeps queries read-only. Labels and
+    relationship types come from the first 100,000 nodes and relationships, indexes and constraints.
+  - Presto: one catalog per connection, tested with the memory and TPC-H catalogs. Materialized views
+    are not told apart.
+  - Druid: data contracts are not run (no `EXISTS`). A datasource without loaded data is not listed.
+    Only `druid-basic-security` permissions are read. Supervisors and lookups had nothing to list in
+    the tests.
 - ArangoDB and InfluxDB have no read-only session either: the adapter checks each query on the
   server's own syntax tree, and the account's rights must do the rest.
 - Workload capture needs PostgreSQL or MySQL.
@@ -54,9 +64,10 @@ release.
   uncertain; no finding does not prove that nothing uses a table.
 - GitHub only. The private repository flow has not run against a real GitHub App. Scans are
   started by hand.
-- In framework migrations, loops over records, computed names and helpers in other files are
-  reported as not analysed. Projects that write their migrations through helpers of their own (Ghost
-  and n8n, for example) therefore get little from migration analysis.
+- In framework migrations, loops over records and computed names are reported as not analysed.
+  JavaScript and TypeScript helpers in other files are followed when they are given the database
+  handle; helpers chosen at run time (Directus) or reached through an object (n8n) are not. Other
+  languages' helpers in other files are not followed.
 
 ## Evidence and predictions
 

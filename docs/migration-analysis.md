@@ -22,7 +22,7 @@ and the target database is not contacted.**
 | Rails | `change` or `up`, with the defaults of the stated `Migration[x.y]` version |
 | Laravel, Doctrine | `up()`: `Schema` and `Blueprint` calls, `DB::statement`; Doctrine `addSql` |
 | Entity Framework Core | `Up()`: `MigrationBuilder` calls and `Sql(...)` |
-| Knex, Sequelize, TypeORM | `up`: schema builder, `queryInterface` and `queryRunner` calls, and the SQL given to `raw` and `query`; helpers in the same file are followed |
+| Knex, Sequelize, TypeORM | `up`: schema builder, `queryInterface` and `queryRunner` calls, and the SQL given to `raw` and `query`; helpers in the same file and in imported local files are followed |
 
 Code is never imported or run. Anything not understood (other statements, helper
 functions, `RunPython`, loops over records, computed names) becomes an **opaque** operation.
@@ -38,7 +38,7 @@ missing parents, cycles and duplicate versions are reported.
 
 Scans made before analyser 0.6.0 have no operations, those before 0.9.0 have none for Rails,
 Laravel, Doctrine and Entity Framework Core, and those before 0.10.0 have none for Knex, Sequelize
-and TypeORM: scan the repository again.
+and TypeORM (0.11.0 also follows helpers in other files): scan the repository again.
 
 ### How the framework readers are verified
 

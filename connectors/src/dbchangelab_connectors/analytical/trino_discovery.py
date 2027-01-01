@@ -28,7 +28,13 @@ def _s(text: str) -> str:
 
 
 def discover_trino(
-    fetch: Fetch, builder: SnapshotBuilder, monitor: DiscoveryMonitor, catalog: str
+    fetch: Fetch,
+    builder: SnapshotBuilder,
+    monitor: DiscoveryMonitor,
+    catalog: str,
+    *,
+    product: str = "Trino",
+    extended: bool = True,
 ) -> dict[str, Any]:
     options = builder.options
     info = f"{_q(catalog)}.information_schema"
@@ -51,20 +57,28 @@ def discover_trino(
         schemas[name] = builder.add("schema", [name], parent=root)
 
     monitor.step(0.2, "Reading tables and views")
-    comments = {
-        (r["s"], r["t"]): r["comment"]
-        for r in fetch(
-            "SELECT schema_name AS s, table_name AS t, comment "
-            f"FROM system.metadata.table_comments WHERE {where}"
-        )
-    }
-    materialized = {
-        (r["s"], r["t"]): r["definition"]
-        for r in fetch(
-            "SELECT schema_name AS s, name AS t, definition "
-            f"FROM system.metadata.materialized_views WHERE {where}"
-        )
-    }
+    comments = (
+        {
+            (r["s"], r["t"]): r["comment"]
+            for r in fetch(
+                "SELECT schema_name AS s, table_name AS t, comment "
+                f"FROM system.metadata.table_comments WHERE {where}"
+            )
+        }
+        if extended
+        else {}
+    )
+    materialized = (
+        {
+            (r["s"], r["t"]): r["definition"]
+            for r in fetch(
+                "SELECT schema_name AS s, name AS t, definition "
+                f"FROM system.metadata.materialized_views WHERE {where}"
+            )
+        }
+        if extended
+        else {}
+    )
     views = {
         (r["s"], r["t"]): r["d"]
         for r in fetch(
@@ -101,7 +115,7 @@ def discover_trino(
         )
     if unread:
         builder.limitation(
-            f"The properties of {unread} table(s) are unknown: Trino shows them to owners only."
+            f"The properties of {unread} table(s) are unknown: {product} shows them to owners only."
         )
 
     monitor.step(0.75, "Reading columns")
@@ -133,7 +147,7 @@ def discover_trino(
                 details={"comment": column_comments.get((row["s"], row["t"], row["c"]))},
             )
     builder.limitation(
-        "Only what the catalog's connector reports to Trino is known; keys, indexes and "
+        f"Only what the catalog's connector reports to {product} is known; keys, indexes and "
         "constraints of the source system are not."
     )
     monitor.step(0.98, "Finalising snapshot")

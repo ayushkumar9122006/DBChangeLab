@@ -24,6 +24,16 @@ Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** 
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
+## After release 0.1.0, seventh round
+
+[Report](reports/post-0.1.0-round-7-report.md). Waiting for approval.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Migration helpers in other files and wrapped `up` functions (analyser 0.11.0) | ✅ | ✅ existing pages | ✅ unit; run on five published packages |
+| Memgraph, Presto, Apache Druid: connect, permissions, discovery, snapshots, diffs | ✅ | ✅ | ✅ conformance against real containers |
+| Data contracts on Presto | ✅ | ✅ | ✅ conformance |
+
 ## After release 0.1.0, sixth round
 
 [Report](reports/post-0.1.0-round-6-report.md). Approved.
