@@ -72,6 +72,7 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
         "victoriametrics",
         "pinot",
         "janusgraph",
+        "h2",
         "yugabytedb",
         "mysql",
         "mariadb",

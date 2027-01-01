@@ -167,6 +167,18 @@ def test_engine_traits(target: Target, adapter: Adapter, ro_session: Session) ->
             assert session.run("MATCH (t:TraitProbe) RETURN count(t)").single(strict=True)[0] == 0
         assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
         assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
+    elif target.adapter_id == "h2":
+        from tests.conformance.targets import h2
+
+        with h2() as conn:
+            conn.execute("create table if not exists trait_probe (id int)")
+            conn.execute("begin")
+            conn.execute("insert into trait_probe values (1)")
+            conn.execute("rollback")
+            assert conn.execute("select count(*) from trait_probe").fetchone() == (0,)
+            conn.execute("drop table trait_probe")
+        assert declared.level("engine.transactions") is CapabilityLevel.SUPPORTED
+        assert declared.level("engine.transactional_ddl") is CapabilityLevel.UNSUPPORTED
     elif target.adapter_id == "janusgraph":
         from tests.conformance.targets import janusgraph
 

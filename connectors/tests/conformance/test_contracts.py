@@ -34,7 +34,7 @@ def test_every_rule_type_runs(target: Target, ro_session: Session) -> None:
     declared = ro_session.adapter.declared_capabilities
     if declared.level("contracts.execute") is CapabilityLevel.UNSUPPORTED:
         assert (
-            target.adapter_id in {"firebird", "questdb", "druid", "pinot", "janusgraph"}
+            target.adapter_id in {"firebird", "questdb", "druid", "pinot", "janusgraph", "h2"}
             or check is None
         )
     if check is None or declared.level("contracts.execute") is CapabilityLevel.UNSUPPORTED:

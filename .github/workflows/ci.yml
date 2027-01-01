@@ -177,8 +177,8 @@ jobs:
             targets: trino,arangodb,influxdb,firebird
             services: trino476 arangodb311 influxdb27 firebird40 firebird50
           - group: metrics, time-series and search
-            targets: questdb,prometheus,victoriametrics,solr
-            services: questdb94 questdb104 prometheus31 prometheus31admin prometheus317 prometheus317admin victoriametrics solr911 solr101
+            targets: questdb,prometheus,victoriametrics,solr,h2
+            services: questdb94 questdb104 prometheus31 prometheus31admin prometheus317 prometheus317admin victoriametrics h2 solr911 solr101
           - group: federated SQL, real-time analytics and graph
             targets: presto,druid,pinot,memgraph,janusgraph
             services: presto295 druid34 pinot13 memgraph37 janusgraph11

@@ -32,6 +32,7 @@ from tests.conformance.targets import (
     couch,
     druid_load,
     firebird_admin,
+    h2,
     http_admin,
     influx,
     influx_write,
@@ -1160,6 +1161,47 @@ def _janusgraph(_: Target) -> DiscoveryFixture:
     )  # fmt: skip
 
 
+# --- H2 ---------------------------------------------------------------------------------
+def _h2(_: Target) -> DiscoveryFixture:
+    def run(*statements: str) -> None:
+        with h2() as conn:
+            for statement in statements:
+                conn.execute(statement)
+
+    def seed() -> None:
+        run(
+            "drop schema if exists inventory cascade",
+            "create schema inventory",
+            "create table inventory.items (id int primary key, code varchar(10) not null unique, "
+            f"note varchar(40) default '{SECRET_VALUE}', qty int check (qty >= 0))",
+            "create table inventory.orders (id int primary key, "
+            "item int references inventory.items(id) on delete cascade)",
+            "create index orders_item on inventory.orders (item, id)",
+            "create view inventory.open_orders as select id from inventory.orders",
+            "create sequence inventory.numbers increment by 5",
+            "grant select on schema inventory to dbcl_ro",
+        )
+
+    at = "inventory"
+    return DiscoveryFixture(
+        seed=seed,
+        expected={
+            K("schema", [at]): {},
+            K("table", [at, "items"]): {},
+            K("column", [at, "items", "code"]): {"nullable": False, "length": 10},
+            K("primary_key", [at, "items", "primary_key:id"]): {},
+            K("unique", [at, "items", "unique:code"]): {},
+            K("foreign_key", [at, "orders", "foreign_key:item"]): {"on_delete": "CASCADE"},
+            K("index", [at, "orders", "orders_item"]): {"columns": ["item", "id"]},
+            K("view", [at, "open_orders"]): {},
+            K("sequence", [at, "numbers"]): {"increment": 5},
+        },
+        mutate=lambda: run("alter table inventory.items add column added int"),
+        revert=lambda: run("alter table inventory.items drop column added"),
+        mutation=(K("column", [at, "items", "added"]), "added"),
+    )  # fmt: skip
+
+
 # --- Memgraph ---------------------------------------------------------------------------
 MEMGRAPH_SEED = [
     "MATCH (n:Person|City) DETACH DELETE n",
@@ -1821,6 +1863,7 @@ FACTORIES: dict[str, Callable[[Target], DiscoveryFixture]] = {
     "druid": _druid,
     "pinot": _pinot,
     "janusgraph": _janusgraph,
+    "h2": _h2,
     "memgraph": _memgraph,
     "arangodb": _arangodb,
     "influxdb": _influxdb,

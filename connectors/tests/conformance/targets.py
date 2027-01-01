@@ -627,6 +627,63 @@ def _janusgraph() -> Target:
     )
 
 
+# --- H2 ---------------------------------------------------------------------------------
+def h2() -> Any:
+    import psycopg
+
+    return psycopg.connect(
+        host=HOST,
+        port=35435,
+        dbname="conformance",
+        user="admin",
+        password=ADMIN_PASSWORD,  # the first account of a new database is its administrator
+        sslmode="disable",
+        autocommit=True,
+    )
+
+
+def _h2() -> Target:
+    base = {
+        "host": HOST,
+        "port": 35435,
+        "database": "conformance",
+        "statement_timeout_s": 2,
+    }
+
+    def setup() -> None:
+        with h2() as conn:
+            for statement in (
+                "create table if not exists customers (id int primary key, email varchar(64))",
+                "delete from customers",
+                f"create user if not exists dbcl_ro password '{RO_PASSWORD}'",
+                "grant select on schema public to dbcl_ro",
+            ):
+                conn.execute(statement)
+            for n in range(1, SEEDED_ROWS + 1):
+                conn.execute(f"insert into customers values ({n}, 'user{n}@example.test')")  # noqa: S608
+
+    return Target(
+        id="h2-2.3",
+        adapter_id="h2",
+        version_prefix="2.3.",
+        ro=({**base, "username": "dbcl_ro"}, {"password": RO_PASSWORD}),
+        admin=({**base, "username": "admin"}, {"password": ADMIN_PASSWORD}),
+        tls=None,
+        port=35435,
+        ro_can_write=None,
+        server_read_only_for_admin=False,
+        count_seeded=lambda s: s.query("select count(*) from customers").rows[0][0],
+        guarded_write=lambda s: s.query("delete from customers"),
+        raw_write=lambda s: s._run_read(  # type: ignore[attr-defined]
+            "delete from customers", None, 1
+        ),
+        slow_operation=lambda s: s.query(
+            "select count(*) from system_range(1, 100000) a, system_range(1, 100000) b"
+        ),
+        setup=setup,
+    )
+
+
 # --- Neo4j ------------------------------------------------------------------------------
 def _neo4j(tag: str, port: int) -> Target:
     base = {"host": HOST, "port": port, "tls_mode": "require", "operation_timeout_s": 2}
@@ -1491,6 +1548,7 @@ ALL_TARGETS: list[Target] = [
     _druid(),
     _pinot(),
     _janusgraph(),
+    _h2(),
     _memgraph(),
     _arangodb(),
     _influxdb(),

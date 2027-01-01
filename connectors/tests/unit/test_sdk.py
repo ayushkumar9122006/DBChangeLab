@@ -80,6 +80,7 @@ def test_entry_points_discover_every_adapter() -> None:
             "victoriametrics",
             "pinot",
             "janusgraph",
+            "h2",
             "solr",
             "presto",
             "druid",
