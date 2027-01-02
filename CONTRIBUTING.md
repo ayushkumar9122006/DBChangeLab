@@ -98,7 +98,7 @@ Nothing here is built yet. Open an issue before a large one.
 - Verifying private GitLab and Bitbucket repositories against real ones.
 - SSH tunnels for more engines, and cloud IAM for database connections.
 - Experiments on more engines.
-- Kubernetes manifests.
+- A Helm chart, and checking the Kubernetes manifests in CI.
 - Made-up data with realistic distributions, and workload generation.
 - Data contracts for key-value databases, and workload analysis for document and key-value ones.
 

@@ -90,7 +90,8 @@ PostgreSQL, Redis and HTTP, so two routes are open:
    follow "Deploy". Allow inbound 80 and 443 only. This is the tested configuration.
 2. **Managed services**: run the two images on a container platform (ECS, Cloud Run with an
    always-on worker, Azure Container Apps, Kubernetes) with a managed PostgreSQL 16 and
-   Redis. No manifests are provided.
+   Redis. [Kubernetes manifests](../infrastructure/kubernetes/README.md) run the same processes
+   and were tried on a local cluster only.
    - Commands: `alembic upgrade head` once per release; `uvicorn` (the image default); the
      Celery worker; `python -m app.admin reap --every 300`.
    - PostgreSQL: the owner role needs `CREATEROLE` (migrations create `dbchangelab_app`); it

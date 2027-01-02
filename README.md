@@ -139,7 +139,7 @@ schema differs from the latest one. No alert is sent: look at the history or the
   index recommendations with their evidence, and query plans without execution. See
   [docs/workload-intelligence.md](docs/workload-intelligence.md).
 - Experiments: a change applied to a disposable copy of a test database, with query latency and
-  plans before and after, and a report. See [docs/experiments.md](docs/experiments.md).
+  plans before and after, and a report; the copy can be filled with made-up rows. See [docs/experiments.md](docs/experiments.md).
 - Failure rehearsal: interrupt a change or block it with a lock on copies, try the recovery and
   check schema, data and contracts. See [docs/failure-rehearsal.md](docs/failure-rehearsal.md).
 - Deployment risk: PASS, WARNING, BLOCK or INCONCLUSIVE for an analysed change, with duration
@@ -154,7 +154,8 @@ schema differs from the latest one. No alert is sent: look at the history or the
   [docs/assistant.md](docs/assistant.md).
 - A React web app for all of the above.
 - Docker Compose stack (API, worker, web, PostgreSQL, Redis), a production stack with
-  backup, restore and key rotation, and CI. Test results are in the
+  backup, restore and key rotation, [Kubernetes manifests](infrastructure/kubernetes/README.md)
+  (tried on a local cluster only), and CI. Test results are in the
   [test report](docs/release/test-report.md).
 
 ## Quick start (Docker)
@@ -194,6 +195,7 @@ secrets in files, backups and monitoring. See [deployment](docs/deployment.md) a
 | `frontend/` | React + TypeScript + Vite single-page app, tests |
 | `infrastructure/docker/` | Container images and the nginx configuration |
 | `infrastructure/production/` | Production Compose stack and its scripts |
+| `infrastructure/kubernetes/` | Kubernetes manifests |
 | `scripts/` | Smoke test and developer scripts |
 | `docs/` | Architecture, decisions, guides, phase reports |
 

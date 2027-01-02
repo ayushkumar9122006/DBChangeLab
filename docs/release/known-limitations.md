@@ -115,3 +115,12 @@ release.
 - Old snapshots and graphs are deleted only when a limit is set; other data is never pruned. There
   is no storage quota.
 - No capacity test and no independent security review.
+
+## Kubernetes
+
+- The manifests in `infrastructure/kubernetes` were tried by hand on a single-node k3s cluster,
+  not on a cloud provider, and CI does not check them. No Helm chart, autoscaling or backups.
+- On the first deployment of that trial, the worker connected to Redis after Redis was late to
+  start and then took no jobs until it was restarted. It did not happen again in two attempts to
+  provoke it. The manifests restart a worker that stops answering; Docker Compose only reports it
+  as unhealthy, so restart the `worker` service if jobs stay queued.

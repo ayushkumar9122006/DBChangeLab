@@ -15,7 +15,8 @@ prompt at the start of a session; it is not stored in the repository.
   `docs/reports/post-0.1.0-round-7-report.md`,
   `docs/reports/post-0.1.0-round-8-report.md`,
   `docs/reports/post-0.1.0-round-9-report.md`,
-  `docs/reports/post-0.1.0-round-10-report.md`.
+  `docs/reports/post-0.1.0-round-10-report.md`,
+  `docs/reports/post-0.1.0-round-11-report.md`.
   Current state: `docs/status.md`. Limits:
   `docs/release/known-limitations.md`.
 - Architecture and decisions: `docs/architecture/phase-0-architecture-report.md`, `docs/architecture/adr/`.

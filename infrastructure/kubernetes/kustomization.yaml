@@ -1,0 +1,14 @@
+# DBChangeLab on Kubernetes: the same processes as infrastructure/production/compose.yml.
+# See README.md in this directory.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dbchangelab
+resources: [namespace.yaml, datastores.yaml, app.yaml, network-policy.yaml]
+images:
+  - { name: dbchangelab/backend, newTag: latest }
+  - { name: dbchangelab/web, newTag: latest }
+configMapGenerator:
+  - name: dbchangelab-config
+    envs: [config.env]
+  - name: web-nginx
+    files: [default.conf=nginx.conf]

@@ -26,7 +26,7 @@ Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** 
 
 ## After release 0.1.0, eleventh round
 
-Waiting for approval.
+[Report](reports/post-0.1.0-round-11-report.md). Waiting for approval.
 
 | Capability | Backend | Frontend | Tests |
 |---|---|---|---|
@@ -34,6 +34,7 @@ Waiting for approval.
 | Redis Cluster | ✅ | ✅ | ✅ real three-node cluster (Redis 7.4) |
 | Made-up rows in an experiment's copy | ✅ | ✅ | ✅ real PostgreSQL 16, MySQL 8.4, MariaDB 11.4, SQLite |
 | Private GitLab and Bitbucket repositories (access token) | ✅ | ✅ | ❌ stand-in hosts only; no real private repository |
+| Kubernetes manifests | ✅ | — | ✅ by hand on single-node k3s 1.34: smoke test over HTTPS; not in CI, no cloud |
 | Data contracts on MongoDB | ✅ | ✅ | ✅ real MongoDB 6.0, 7.0, 8.0 |
 
 ## After release 0.1.0, tenth round
@@ -352,6 +353,6 @@ Cloud IAM authentication and cloud KMS; live verification of private repositorie
 cross-repository call resolution; analysis of MongoDB and Redis migrations; compatibility and
 workload analysis for document and key-value databases; data contracts on Redis; experiments on other engines; workload generation and
 made-up data outside experiments; disk and server failure injection; ML models beyond the duration ratio; SAML;
-object storage; Kubernetes/Helm manifests; high availability; point-in-time recovery; delivery of
+object storage; Helm charts; high availability; point-in-time recovery; delivery of
 the operational (Prometheus) alerts; 14 of the 48 planned databases, several of which need a
 licence or a paid account.
