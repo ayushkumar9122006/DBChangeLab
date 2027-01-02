@@ -3317,6 +3317,11 @@ export interface components {
              */
             connection_id: string;
             /**
+             * Generate
+             * @description Made-up rows added to tables of the copy before anything is measured.
+             */
+            generate?: components["schemas"]["GenerateRows"][];
+            /**
              * Iterations
              * @default 20
              */
@@ -3365,6 +3370,11 @@ export interface components {
         ExperimentSpec: {
             /** Change */
             change: string;
+            /**
+             * Generate
+             * @description Made-up rows added to tables of the copy before anything is measured.
+             */
+            generate?: components["schemas"]["GenerateRows"][];
             /**
              * Iterations
              * @default 20
@@ -3492,6 +3502,13 @@ export interface components {
             severity: "critical" | "high" | "medium" | "low" | "info";
             /** Title */
             title: string;
+        };
+        /** GenerateRows */
+        GenerateRows: {
+            /** Rows */
+            rows: number;
+            /** Table */
+            table: string;
         };
         /** GithubStatusOut */
         GithubStatusOut: {

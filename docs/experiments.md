@@ -4,6 +4,20 @@ An experiment applies a change to a disposable copy of a database and measures y
 before and after. It is the only part of DBChangeLab that writes to anything, and it writes only
 to the copy.
 
+## Made-up rows
+
+An experiment can add up to 1,000,000 made-up rows (`generate`: table and count, at most five
+tables) to the copy before it measures, so that a small test database can show how a change
+behaves on a bigger table. The connection's own database is not written to.
+
+- Values come from a row number. Of the real rows, only the keys a foreign key points to are
+  read, plus counts and the highest numeric key.
+- Columns with a default, identity or generated value are left to the database.
+- The values are regular: selectivity and timings differ from those of real data.
+- A column that cannot be null and has a type that is not generated, a composite foreign key,
+  or a check constraint the values do not meet stops the experiment with the database's reason.
+- The connection's size limit is checked before rows are added, not after.
+
 ## Isolation by engine
 
 | Engine | Copy | Source |

@@ -207,3 +207,44 @@ def test_mysql_account_without_rights_on_copies_is_refused() -> None:
 def test_mysql_statements_that_leave_the_copy_are_refused(statement: str) -> None:
     with pytest.raises(ExperimentRefused):
         check_statement(statement, "mysql")
+
+
+def test_made_up_rows_are_added_to_the_copy_only(tmp_path: Path) -> None:
+    path = tmp_path / "shop.db"
+    db = sqlite3.connect(path)
+    db.executescript(
+        "CREATE TABLE customers (id INTEGER PRIMARY KEY, email VARCHAR(8) NOT NULL UNIQUE);"
+        "INSERT INTO customers VALUES (1, 'a'), (2, 'b');"
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, who INT NOT NULL REFERENCES customers(id),"
+        " total NUMERIC NOT NULL, state TEXT NOT NULL DEFAULT 'new', made DATE NOT NULL,"
+        " code CHAR(6) NOT NULL UNIQUE);"
+    )
+    db.commit()
+    db.close()
+    adapter = SQLiteAdapter()
+    context = AdapterContext(
+        host_policy=HostPolicy(()), filesystem_policy=FilesystemPolicy((str(tmp_path),))
+    )
+    config = adapter.parse_config({"path": str(path)}, {})
+
+    def experiment(*generate: dict[str, Any]) -> Any:
+        asked = ExperimentSpec(
+            change="DELETE FROM orders WHERE id < 0",
+            queries=["SELECT * FROM orders", "SELECT * FROM customers"],
+            iterations=5,
+            generate=list(generate),  # type: ignore[arg-type]
+        )
+        return adapter.run_experiment(
+            config, context, asked, lambda *_: None,
+            sandbox_name="dbcl_exp_" + "0" * 32, leftovers=[], max_bytes=10**9,
+        )[0]  # fmt: skip
+
+    result = experiment({"table": "customers", "rows": 50}, {"table": "orders", "rows": 2500})
+    assert [q.before.rows for q in result.queries] == [2500, 52], result
+    assert "made-up rows" in " ".join(result.notes)
+    with sqlite3.connect(path) as after:
+        assert after.execute("SELECT count(*) FROM orders").fetchone() == (0,)
+    with pytest.raises(ExperimentRefused, match="no such table"):
+        experiment({"table": "nowhere", "rows": 1})
+    with pytest.raises(ValueError, match="at most"):
+        experiment({"table": "orders", "rows": 900_000}, {"table": "orders", "rows": 900_000})

@@ -149,6 +149,8 @@ function NewExperiment({ orgId, projectId, connections }: { orgId: string; proje
   const [change, setChange] = useState("");
   const [queries, setQueries] = useState("");
   const [authorized, setAuthorized] = useState(false);
+  const [fill, setFill] = useState("");
+  const [rows, setRows] = useState("");
   const chosen = connectionId || connections[0]?.id || "";
   const running = start.isPending || isActive(job.data);
 
@@ -160,6 +162,7 @@ function NewExperiment({ orgId, projectId, connections }: { orgId: string; proje
       change,
       queries: queries.split(";").map((q) => q.trim()).filter(Boolean),
       iterations: 20,
+      generate: fill.trim() && rows ? [{ table: fill.trim(), rows: Number(rows) }] : [],
       authorized,
     });
   }
@@ -180,6 +183,10 @@ function NewExperiment({ orgId, projectId, connections }: { orgId: string; proje
         </div>
         <Textarea aria-label="Change (SQL)" placeholder="Change to try, e.g. CREATE INDEX …" rows={4} className="font-mono" value={change} onChange={(e) => setChange(e.target.value)} required />
         <Textarea aria-label="Workload queries" placeholder="SELECT statements to measure, separated by ;" rows={4} className="font-mono" value={queries} onChange={(e) => setQueries(e.target.value)} required />
+        <div className="flex flex-wrap gap-2">
+          <Input aria-label="Table to fill with made-up rows" placeholder="Table to fill in the copy (optional)" value={fill} onChange={(e) => setFill(e.target.value)} />
+          <Input aria-label="Made-up rows" placeholder="Made-up rows" type="number" min={1} max={1000000} value={rows} onChange={(e) => setRows(e.target.value)} />
+        </div>
         <label className="flex items-start gap-2 text-sm text-slate-300">
           <input type="checkbox" className="mt-1" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} />
           I authorise a disposable copy of this database: the change is applied to the copy, which is then deleted.

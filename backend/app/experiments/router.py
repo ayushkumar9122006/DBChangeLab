@@ -100,8 +100,9 @@ async def _start(
                 rehearsal.validate(spec, dialect)
             else:
                 spec = ExperimentSpec(
-                    change=body.change, queries=body.queries, iterations=body.iterations
-                )
+                    change=body.change, queries=body.queries, iterations=body.iterations,
+                    generate=body.generate,
+                )  # fmt: skip
                 validate(spec, dialect)
         except ExperimentRefused as exc:
             raise InvalidInput(exc.message) from None

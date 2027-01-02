@@ -16,12 +16,13 @@ from collections.abc import Callable
 from typing import Any, Literal, Protocol
 
 import sqlglot
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlglot import expressions as exp
 from sqlglot.errors import SqlglotError
 from sqlglot.tokenizer_core import TokenType
 
 from .errors import AdapterError
+from .generate import MAX_GENERATED_ROWS, CannotGenerate, GenerateRows, insert_statements
 from .workload import PlanReport, check_explainable
 
 MAX_STATEMENTS = 20
@@ -50,6 +51,18 @@ class ExperimentSpec(BaseModel):
     change: str = Field(min_length=1, max_length=20000)
     queries: list[str] = Field(min_length=1, max_length=MAX_QUERIES)
     iterations: int = Field(20, ge=5, le=200)
+    generate: list[GenerateRows] = Field(
+        default_factory=list,
+        max_length=5,
+        description="Made-up rows added to tables of the copy before anything is measured.",
+    )
+
+    @field_validator("generate")
+    @classmethod
+    def _total(cls, value: list[GenerateRows]) -> list[GenerateRows]:
+        if sum(g.rows for g in value) > MAX_GENERATED_ROWS:
+            raise ValueError(f"at most {MAX_GENERATED_ROWS} rows can be generated")
+        return value
 
 
 class QueryMeasure(BaseModel):
@@ -273,9 +286,19 @@ def overall(steps: list[StepResult], queries: list[Comparison]) -> Outcome:
 
 def conduct(
     sandbox: Sandbox, statements: list[str], queries: list[str], iterations: int,
-    monitor: Monitor,
+    monitor: Monitor, generate: list[GenerateRows] | None = None,
 ) -> ExperimentResult:  # fmt: skip
     """Baseline, change, measure again. The caller creates and destroys the sandbox."""
+    for request in generate or []:
+        monitor("Generating rows", 0.15)
+        try:
+            for statement in insert_statements(sandbox, request):  # type: ignore[arg-type]
+                sandbox.execute(statement)
+        except (CannotGenerate, AdapterError) as exc:
+            reason = exc.message if isinstance(exc, AdapterError) else str(exc)
+            raise ExperimentRefused(
+                f"rows could not be generated for {request.table}: {reason}"[:500]
+            ) from None
     sandbox.analyze()
     size_before = sandbox.size_bytes()
     before = [
@@ -310,6 +333,11 @@ def conduct(
     notes = [
         "Times are client-side, on one connection, on a copy without production load.",
     ]
+    for request in generate or []:
+        notes.append(
+            f"{request.rows} made-up rows were added to {request.table} in the copy. Their "
+            "values are regular, so selectivity and timings differ from real data."
+        )
     if failed:
         notes.append("The change failed, so nothing was measured after it.")
     return ExperimentResult(

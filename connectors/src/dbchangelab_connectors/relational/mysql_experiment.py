@@ -30,6 +30,7 @@ from ..sdk.experiment import (
     finish,
     validate,
 )
+from ..sdk.generate import Column
 from ..sdk.policy import AdapterContext
 from ..sdk.rehearsal import RehearsalContract, RehearsalResult, RehearsalSpec, State
 from ..sdk.types import AccessMode
@@ -203,6 +204,67 @@ class _Sandbox:
                     raise ExperimentRefused("a contract reads another database")
                 table.set("db", exp.to_identifier(self._name, quoted=True))
         return self._read(tree.sql(dialect="mysql"), max_rows)
+
+    def scalar(self, sql: str) -> Any:
+        return self._conn.rows(sql)[0][0]
+
+    def columns(self, table: str) -> tuple[str, list[Column]]:
+        leaf = _unqualified(table, self._source)
+        found = self._conn.rows(
+            "SELECT column_name, data_type, column_type, is_nullable, column_default, extra, "
+            "column_key, character_maximum_length, numeric_precision, numeric_scale "
+            "FROM information_schema.columns WHERE table_schema = %s AND table_name = %s "
+            "ORDER BY ordinal_position",
+            (self._name, leaf),
+        )
+        keys = {
+            str(r[0])
+            for r in self._conn.rows(
+                "SELECT column_name FROM information_schema.statistics "
+                "WHERE table_schema = %s AND table_name = %s AND non_unique = 0",
+                (self._name, leaf),
+            )
+        }
+        # The copy's foreign keys still name tables of its own database.
+        links = self._conn.rows(
+            "SELECT constraint_name, column_name, referenced_table_name, referenced_column_name "
+            "FROM information_schema.key_column_usage WHERE table_schema = %s "
+            "AND table_name = %s AND referenced_table_name IS NOT NULL",
+            (self._name, leaf),
+        )
+        points = {
+            str(column): (_name(str(parent)), _name(str(target)))
+            for constraint, column, parent, target in links
+            if sum(1 for other in links if other[0] == constraint) == 1
+        }
+        documents: set[str] = set()
+        if self.engine == "mariadb":  # its JSON is text with a check
+            checks = self._conn.rows(
+                "SELECT check_clause FROM information_schema.check_constraints "
+                "WHERE constraint_schema = %s AND table_name = %s",
+                (self._name, leaf),
+            )
+            found_in = (re.match(r"json_valid\(`((?:[^`]|``)+)`\)", str(r[0])) for r in checks)
+            documents = {m[1].replace("``", "`") for m in found_in if m}
+        columns = []
+        for name, kind, full, null, default, extra, _, length, precision, scale in found:
+            choice = re.match(r"enum\('((?:[^']|'')*)'", str(full))
+            automatic = str(extra).lower()
+            columns.append(
+                Column(
+                    name=str(name), nullable=null == "YES",
+                    type="json" if str(name) in documents else str(kind).lower(),
+                    # MariaDB reports no default as the text NULL.
+                    automatic=(default is not None and str(default) != "NULL")
+                    or "auto_increment" in automatic or ("generated" in automatic
+                    and "default_generated" not in automatic),
+                    unique=str(name) in keys, max_length=length,
+                    digits=None if precision is None or scale is None else precision - scale,
+                    choice=choice[1].replace("''", "'") if choice else None,
+                    references=points.get(str(name)),
+                )
+            )  # fmt: skip
+        return _name(leaf), columns
 
     def begin(self) -> None:
         self.execute("START TRANSACTION")
@@ -425,7 +487,8 @@ def run(
     monitor("Copying the database", 0.1)
     sandbox, removed = _clone(server, source, sandbox_name, leftovers)
     result = finish(
-        sandbox, lambda: conduct(sandbox, statements, queries, spec.iterations, monitor)
+        sandbox,
+        lambda: conduct(sandbox, statements, queries, spec.iterations, monitor, spec.generate),
     )
     result.notes.append(NOT_COPIED)
     return result, removed

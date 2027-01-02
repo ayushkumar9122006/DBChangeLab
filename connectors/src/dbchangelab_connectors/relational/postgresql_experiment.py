@@ -26,6 +26,7 @@ from ..sdk.experiment import (
     validate,
 )
 from ..sdk.files import PrivateTempFiles
+from ..sdk.generate import Column, quote
 from ..sdk.policy import AdapterContext
 from ..sdk.rehearsal import RehearsalContract, RehearsalResult, RehearsalSpec, State
 from ..sdk.workload import PlanReport, postgres_plan
@@ -53,6 +54,28 @@ _SCHEMA = (
 _TABLES = (
     "SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "  # noqa: S608
     f"WHERE c.relkind = 'r' AND n.nspname {_NOT_SYSTEM} ORDER BY 1, 2"
+)
+
+_COLUMNS = (
+    "SELECT c.table_schema, c.column_name, c.data_type, c.udt_name, c.is_nullable, "
+    "c.column_default, c.is_identity, c.is_generated, c.character_maximum_length, "
+    "c.numeric_precision, c.numeric_scale, "
+    "(SELECT e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid "
+    "WHERE t.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1) "
+    "FROM information_schema.columns c "
+    "WHERE c.table_schema = coalesce(%s::text, current_schema()) AND c.table_name = %s "
+    "ORDER BY c.ordinal_position"
+)
+_UNIQUE = (
+    "SELECT a.attname FROM pg_index x JOIN pg_attribute a ON a.attrelid = x.indrelid "
+    "AND a.attnum = ANY(x.indkey) WHERE x.indrelid = %s::regclass AND x.indisunique"
+)
+_FOREIGN = (
+    "SELECT a.attname, k.confrelid::regclass::text, b.attname, cardinality(k.conkey) "
+    "FROM pg_constraint k "
+    "JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = ANY(k.conkey) "
+    "JOIN pg_attribute b ON b.attrelid = k.confrelid AND b.attnum = k.confkey[1] "
+    "WHERE k.conrelid = %s::regclass AND k.contype = 'f'"
 )
 
 _ACCOUNT = (
@@ -113,6 +136,12 @@ def _drop(admin: Any, name: str) -> bool:
     return True
 
 
+def _type_name(kind: str, udt: str, enum_label: str | None) -> str:
+    if enum_label is not None:
+        return "enum"
+    return udt if kind == "USER-DEFINED" else kind
+
+
 class _Sandbox:
     isolation = "disposable database cloned with CREATE DATABASE ... TEMPLATE"
     engine = "postgresql"
@@ -153,6 +182,35 @@ class _Sandbox:
             cur.execute("SET TRANSACTION READ ONLY")
             cur.execute(sql)
             return to_result(cur, max_rows)
+
+    def scalar(self, sql: str) -> Any:
+        with _errors():
+            return self._conn.execute(sql).fetchone()[0]
+
+    def columns(self, table: str) -> tuple[str, list[Column]]:
+        schema, _, leaf = table.rpartition(".")
+        with _errors():
+            found = self._conn.execute(_COLUMNS, [schema or None, leaf]).fetchall()
+            if not found:
+                return "", []
+            schema = found[0][0]
+            name = quote(schema, "postgres") + "." + quote(leaf, "postgres")
+            keys = {r[0] for r in self._conn.execute(_UNIQUE, [name]).fetchall()}
+            points = {}
+            for column, parent, target, width in self._conn.execute(_FOREIGN, [name]).fetchall():
+                if width == 1:
+                    points[column] = (parent, quote(target, "postgres"))
+        return name, [
+            Column(
+                name=c, type=_type_name(kind, udt, label), nullable=null == "YES",
+                automatic=default is not None or identity == "YES" or generated == "ALWAYS",
+                unique=c in keys, max_length=length,
+                digits=None if precision is None or scale is None else precision - scale,
+                choice=label, references=points.get(c),
+            )
+            for _, c, kind, udt, null, default, identity, generated, length, precision, scale, label
+            in found
+        ]  # fmt: skip
 
     def begin(self) -> None:
         self.execute("BEGIN")
@@ -294,7 +352,8 @@ def run(
         monitor("Cloning the database", 0.1)
         sandbox, removed = _clone(config, context, files, sandbox_name, leftovers)
         result = finish(
-            sandbox, lambda: conduct(sandbox, statements, queries, spec.iterations, monitor)
+            sandbox,
+            lambda: conduct(sandbox, statements, queries, spec.iterations, monitor, spec.generate),
         )
         return result, removed
     finally:

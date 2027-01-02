@@ -71,11 +71,13 @@ describe("experiments", () => {
     await user.type(screen.getByLabelText("Workload queries"), "SELECT 1; SELECT 2;");
     expect(run).toBeDisabled();
     await user.click(screen.getByRole("checkbox"));
+    await user.type(screen.getByLabelText("Table to fill with made-up rows"), "orders");
+    await user.type(screen.getByLabelText("Made-up rows"), "500");
     await user.click(run);
     expect(await screen.findByText("Already running.")).toBeInTheDocument();
     expect(posted).toEqual([{
       connection_id: CONNECTION_ID, label: "", change: "DROP INDEX i",
-      queries: ["SELECT 1", "SELECT 2"], iterations: 20, authorized: true,
+      queries: ["SELECT 1", "SELECT 2"], iterations: 20, generate: [{ table: "orders", rows: 500 }], authorized: true,
     }]);
     await user.click(screen.getByRole("button", { name: "drop index" }));
     const view = await screen.findByRole("region", { name: "Experiment result" });

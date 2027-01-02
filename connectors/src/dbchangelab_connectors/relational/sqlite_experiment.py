@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import sqlite3
 import tempfile
@@ -24,6 +25,7 @@ from ..sdk.experiment import (
     finish,
     validate,
 )
+from ..sdk.generate import Column, quote
 from ..sdk.policy import AdapterContext
 from ..sdk.rehearsal import RehearsalContract, RehearsalResult, RehearsalSpec, State
 from ..sdk.workload import PlanReport, sqlite_plan
@@ -102,6 +104,43 @@ class _Sandbox:
                 raise _map_error(exc) from None
         finally:
             self._run("PRAGMA query_only = OFF")
+
+    def scalar(self, sql: str) -> Any:
+        return self._run(sql)[0][0]
+
+    def columns(self, table: str) -> tuple[str, list[Column]]:
+        schema, _, leaf = table.rpartition(".")
+        if schema not in ("", "main"):
+            return "", []
+        name = quote(leaf, "sqlite")
+        found = self._run(f"PRAGMA table_xinfo({name})")
+        keys: set[str] = set()
+        for _, index, unique, *_ in self._run(f"PRAGMA index_list({name})"):
+            if unique:
+                listed = self._run(f"PRAGMA index_info({quote(str(index), 'sqlite')})")
+                keys |= {str(r[2]) for r in listed}
+        keys |= {str(r[1]) for r in found if r[5]}
+        foreign = self._run(f"PRAGMA foreign_key_list({name})")
+        points = {
+            str(r[3]): (quote(str(r[2]), "sqlite"), quote(str(r[4] or "rowid"), "sqlite"))
+            for r in foreign
+            if sum(1 for other in foreign if other[0] == r[0]) == 1
+        }
+        rowid = [str(r[1]) for r in found if r[5]]
+        columns = []
+        for _, column, declared, notnull, default, key, hidden in found:
+            kind = str(declared).lower()
+            length = re.search(r"char\w*\s*\((\d+)\)", kind)
+            alone = rowid == [column] and kind == "integer"  # numbered by SQLite itself
+            columns.append(
+                Column(
+                    name=str(column), type=kind, nullable=not notnull and not key,
+                    automatic=default is not None or bool(hidden) or alone,
+                    unique=column in keys, max_length=int(length[1]) if length else None,
+                    references=points.get(column),
+                )
+            )  # fmt: skip
+        return name, columns
 
     def begin(self) -> None:
         self._run("BEGIN")
@@ -188,7 +227,10 @@ def run(
     source = _check_source(config, context, max_bytes)
     monitor("Copying the database", 0.1)
     sandbox = _copy(source, config.statement_timeout_s)
-    return finish(sandbox, lambda: conduct(sandbox, statements, queries, spec.iterations, monitor))
+    return finish(
+        sandbox,
+        lambda: conduct(sandbox, statements, queries, spec.iterations, monitor, spec.generate),
+    )
 
 
 def rehearse(

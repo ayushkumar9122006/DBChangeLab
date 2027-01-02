@@ -3360,6 +3360,15 @@
             "title": "Connection Id",
             "type": "string"
           },
+          "generate": {
+            "description": "Made-up rows added to tables of the copy before anything is measured.",
+            "items": {
+              "$ref": "#/components/schemas/GenerateRows"
+            },
+            "maxItems": 5,
+            "title": "Generate",
+            "type": "array"
+          },
           "iterations": {
             "default": 20,
             "maximum": 200.0,
@@ -3486,6 +3495,15 @@
             "minLength": 1,
             "title": "Change",
             "type": "string"
+          },
+          "generate": {
+            "description": "Made-up rows added to tables of the copy before anything is measured.",
+            "items": {
+              "$ref": "#/components/schemas/GenerateRows"
+            },
+            "maxItems": 5,
+            "title": "Generate",
+            "type": "array"
           },
           "iterations": {
             "default": 20,
@@ -3881,6 +3899,28 @@
           "evidence"
         ],
         "title": "FindingOut",
+        "type": "object"
+      },
+      "GenerateRows": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Rows",
+            "type": "integer"
+          },
+          "table": {
+            "pattern": "^[^\\x00.`\\\"]{1,128}(\\.[^\\x00.`\\\"]{1,128})?$",
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "rows"
+        ],
+        "title": "GenerateRows",
         "type": "object"
       },
       "GithubStatusOut": {

@@ -102,3 +102,33 @@ def test_mysql_copy_is_complete_and_isolated(
     ):
         with pytest.raises(ExperimentRefused):
             _run(adapter, config, context, bad, "SELECT 1")
+
+
+def test_made_up_rows_fill_the_copy(
+    target: Target, adapter: Adapter, context: AdapterContext
+) -> None:
+    if target.adapter_id not in LEFT:
+        pytest.skip("experiments copy PostgreSQL, MySQL and MariaDB databases only")
+    public, _ = target.ro
+    config = adapter.parse_config({**public, **SOURCE}, {"password": "exp-test-password"})
+    query = "SELECT id FROM orders"
+
+    def grow(table: str, rows: int) -> Any:
+        spec = ExperimentSpec(
+            change=DROP[target.adapter_id], queries=[query], iterations=5,
+            generate=[{"table": table, "rows": rows}],  # type: ignore[list-item]
+        )  # fmt: skip
+        return adapter.run_experiment(
+            config, context, spec, lambda stage, fraction: None,
+            sandbox_name=f"dbcl_exp_{uuid.uuid4().hex}", leftovers=[], max_bytes=10**9,
+        )[0]  # fmt: skip
+
+    query = "SELECT id FROM orders WHERE customer_id = 7"  # few enough that all are fetched
+    plain = _run(adapter, config, context, DROP[target.adapter_id], query)
+    grown = grow("orders", 2000)
+    assert grown.queries[0].before.rows > plain.queries[0].before.rows, grown
+    assert grown.cleaned
+    again = _run(adapter, config, context, DROP[target.adapter_id], query)
+    assert again.queries[0].before.rows == plain.queries[0].before.rows  # the source did not grow
+    with pytest.raises(ExperimentRefused, match="no such table"):
+        grow("nowhere", 5)
