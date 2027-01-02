@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 from datetime import UTC, datetime
 from typing import Any
@@ -12,14 +13,31 @@ import pytest
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pydantic import SecretStr
+from pypdf import PdfReader
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.errors import ServiceUnavailable
-from app.passports import document, render, signing
+from app.passports import document, pdf, render, signing
 from tests.test_connections import _member
 from tests.test_graph import _run_all, demo, demo_databases_ready  # noqa: F401  (fixtures)
 from tests.test_source import fake, src  # noqa: F401  (pytest fixtures)
+
+
+def _pdf_text(data: bytes) -> str:
+    return "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(data)).pages)
+
+
+def test_pdf_shows_everything() -> None:
+    sql = "SELECT '<b>' & name\n  FROM größe -- 表"
+    doc = {"change": {"statements": ["x"], "queries": [sql]},
+           "rows": [{"name": "<i>" + "long " * 3000, "ok": True}, {"name": "last", "ok": None}],
+           "nested": [{"deep": {"list": ["one", {"two": 2}]}}], "empty": []}  # fmt: skip
+    shown = _pdf_text(pdf.to_pdf(doc, "abc", "signed"))
+    for part in ("SHA-256 of the document: abc", "signed", "SELECT '<b>' & name", "größe",
+                 "\\u8868", "<i>long", "last", "one", "Empty: none"):  # fmt: skip
+        assert part in shown.replace("\xa0", " "), part
+    assert shown.count("long") == 3000  # a cell longer than a page is split, not cut
 
 
 def test_exports_show_everything_and_escape_content() -> None:
@@ -86,7 +104,11 @@ async def test_passport_seals_the_evidence_of_one_change(
     page = await owner.get(f"{url}/{full['id']}/export/html")
     assert page.text.startswith("<!doctype html>") and full["sha256"] in page.text
     assert page.text.index("<h2>Change</h2>") < page.text.index("<h2>Risk estimate</h2>")
-    assert (await owner.get(f"{url}/{full['id']}/export/pdf")).status_code == 422
+    printed = await owner.get(f"{url}/{full['id']}/export/pdf")
+    assert printed.headers["content-type"] == "application/pdf"
+    text_ = _pdf_text(printed.content)
+    assert full["sha256"] in text_ and text_.index("Risk estimate") > text_.index("Change")
+    assert (await owner.get(f"{url}/{full['id']}/export/docx")).status_code == 422
 
     approval = {"assessment_id": doc["risk_estimate"]["assessment_id"], "approved": True,
                 "override_block": True}  # fmt: skip

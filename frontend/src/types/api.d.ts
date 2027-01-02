@@ -9526,7 +9526,7 @@ export interface operations {
             path: {
                 project_id: string;
                 passport_id: string;
-                format: "json" | "md" | "html";
+                format: "json" | "md" | "html" | "pdf";
                 org_id: string;
             };
             cookie?: never;

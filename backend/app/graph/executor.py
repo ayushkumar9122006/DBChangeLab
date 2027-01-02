@@ -118,7 +118,8 @@ async def run_graph_job(
         })  # fmt: skip
     duration_ms = round((time.monotonic() - started) * 1000, 1)
     try:
-        stored = await _store(database, job_id, org_id, claim, inputs, built, duration_ms)
+        stored = await _store(database, job_id, org_id, claim, inputs, built, duration_ms,
+                              settings.graph_keep_versions)  # fmt: skip
     except IntegrityError:
         # An input was deleted, or another build took the same version, while this one ran.
         log.info("graph_build_conflict", job_id=str(job_id))
@@ -147,6 +148,7 @@ async def _store(
     inputs: tuple[list[uuid.UUID], list[uuid.UUID]],
     built: BuiltGraph,
     duration_ms: float,
+    keep: int | None,
 ) -> bool:
     async with database.sessionmaker() as db, db.begin():
         await set_tenant_context(db, org_id=org_id)
@@ -161,6 +163,7 @@ async def _store(
             created_by=claim.created_by, scan_ids=inputs[0], snapshot_ids=inputs[1],
             built=built, duration_ms=duration_ms,
         )  # fmt: skip
+        removed = await service.apply_retention(db, claim.project_id, keep)
         finish(job, JobStatus.SUCCEEDED, result={
             "graph_id": str(graph.id), "version": graph.version, "nodes": graph.node_count,
             "edges": graph.edge_count, "warnings": len(graph.warnings),
@@ -170,7 +173,7 @@ async def _store(
             resource_type="dependency_graph", resource_id=graph.id,
             details={"project_id": str(claim.project_id), "version": graph.version,
                      "scans": len(inputs[0]), "snapshots": len(inputs[1]),
-                     "job_id": str(job_id)},
+                     "removed_versions": removed, "job_id": str(job_id)},
         )  # fmt: skip
         return True
 

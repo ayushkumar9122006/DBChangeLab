@@ -17,7 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.audit.models import AuditEvent
 from app.core.db import set_tenant_context
 from app.core.errors import InvalidInput
-from app.jobs.runner import execute_job
+from app.graph import service as graphs
+from app.graph.builder import build_graph
 from app.snapshots import alerts
 from app.snapshots.models import SnapshotSchedule
 from app.snapshots.scheduler import queue_due_snapshots
@@ -237,11 +238,17 @@ async def test_retention_keeps_analysed_versions(ctx: dict[str, Any]) -> None:  
         json={"connection_id": ctx["conn"]["id"], "sql": "CREATE TABLE kept (id int)"},
     )
     graphed = await _capture(ctx)
-    graph = (await owner.post(f"{ctx['project_url']}/graphs")).json()
-    await execute_job(
-        ctx["app"].state.database, ctx["app"].state.vault, ctx["app"].state.connector_runtime,
-        uuid.UUID(graph["id"]), uuid.UUID(ctx["org"]["id"]),
-    )  # fmt: skip
+    async with ctx["app"].state.database.sessionmaker() as db, db.begin():
+        await set_tenant_context(db, org_id=uuid.UUID(ctx["org"]["id"]))
+        for _ in range(3):  # only the newest may stay, and it needs the snapshot
+            graph = await graphs.store_graph(
+                db, org_id=uuid.UUID(ctx["org"]["id"]), project_id=uuid.UUID(ctx["project"]["id"]),
+                job_id=None, created_by=None, scan_ids=[],
+                snapshot_ids=[uuid.UUID(graphed["result"]["snapshot_id"])],
+                built=build_graph([], []), duration_ms=1.0,
+            )  # fmt: skip
+        removed = await graphs.apply_retention(db, uuid.UUID(ctx["project"]["id"]), 1)
+        assert removed == [1, 2] and graph.version == 3
     for _ in range(3):
         await _capture(ctx)
     await owner.put(_url(ctx), json={"interval_hours": 1, "keep_versions": 2})

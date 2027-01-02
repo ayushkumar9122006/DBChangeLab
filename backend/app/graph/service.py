@@ -7,7 +7,7 @@ import uuid
 from collections import OrderedDict
 from typing import Any
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import delete, func, insert, select, text
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -383,3 +383,28 @@ def node_summary(n: GNode | GraphNode) -> dict[str, Any]:
         "id": node_id, "key": n.key, "layer": n.layer, "kind": n.kind, "label": n.label,
         "status": n.status, "parent_id": n.parent_id, "attributes": n.attributes,
     }  # fmt: skip
+
+
+async def apply_retention(db: AsyncSession, project_id: uuid.UUID, keep: int | None) -> list[int]:
+    """Delete graphs beyond the newest ``keep``. Deleting a graph deletes the change analyses
+    made from it, so a graph that has any is kept."""
+    if keep is None:
+        return []
+    newest = (
+        select(DependencyGraph.id)
+        .where(DependencyGraph.project_id == project_id)
+        .order_by(DependencyGraph.version.desc())
+        .limit(keep)
+    )
+    versions = await db.scalars(
+        delete(DependencyGraph)
+        .where(
+            DependencyGraph.project_id == project_id,
+            DependencyGraph.id.not_in(newest),
+            text("NOT EXISTS (SELECT 1 FROM change_analyses a "
+                 "WHERE a.graph_id = dependency_graphs.id)"),
+        )
+        .returning(DependencyGraph.version)
+        .execution_options(synchronize_session=False)
+    )  # fmt: skip
+    return sorted(versions)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -22,7 +23,7 @@ from app.core.pagination import Page, PageParams, page_params
 from app.jobs.service import utcnow
 from app.organizations.deps import OrgContext, require_permission
 from app.passports import document as passport_document
-from app.passports import render, signing
+from app.passports import pdf, render, signing
 from app.passports.models import ChangePassport
 from app.passports.schemas import PassportOut, PassportRequest, PassportSummaryOut, SigningKeyOut
 from app.projects.service import get_project
@@ -172,12 +173,13 @@ async def get_passport(
 async def export_passport(
     project_id: uuid.UUID,
     passport_id: uuid.UUID,
-    format: Literal["json", "md", "html"],
+    format: Literal["json", "md", "html", "pdf"],
     ctx: Read,
     db: DbSession,
     meta: RequestMetaDep,
 ) -> Response:
     row = await _get(db, ctx.organization.id, project_id, passport_id)
+    body: str | bytes
     if format == "json":
         sealed: dict[str, Any] = {"sha256": row.sha256, "document": row.document}
         if row.signature is not None:
@@ -185,6 +187,9 @@ async def export_passport(
                                    "value": row.signature}  # fmt: skip
         body = json.dumps(sealed, indent=2, ensure_ascii=False)
         media = "application/json"
+    elif format == "pdf":
+        body = await asyncio.to_thread(pdf.to_pdf, row.document, row.sha256, row.signature)
+        media = "application/pdf"
     elif format == "md":
         body, media = (
             render.markdown(row.document, row.sha256, row.signature),

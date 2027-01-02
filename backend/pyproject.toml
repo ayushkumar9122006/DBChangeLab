@@ -29,6 +29,7 @@ dependencies = [
     "dbchangelab-connectors[group1,group2,group3]",
     "dbchangelab-analysis",
     "anthropic>=2.25.0",
+    "reportlab>=4.2",
 ]
 
 [tool.uv.sources]
@@ -45,6 +46,7 @@ dev = [
     "import-linter>=2.0",
     "celery-types>=0.22",
     "aiosmtpd>=1.4.6",
+    "pypdf>=7.4.2",
 ]
 
 [build-system]
@@ -90,6 +92,10 @@ ignore = ["PLR0913", "PLR0917", "PLR2004", "PLC0415", "S101", "RUF012"]
 "tests/test_graph*.py" = ["E501", "S608"]
 # Long argument lists are kept on one line per call inside "fmt: skip" blocks.
 "app/source/*.py" = ["E501", "PLR0911", "PLR0912", "PLR0915"]
+
+[[tool.mypy.overrides]]
+module = ["reportlab.*"]
+ignore_missing_imports = true
 
 [tool.mypy]
 python_version = "3.12"

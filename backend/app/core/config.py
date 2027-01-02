@@ -210,6 +210,12 @@ class Settings(BaseSettings):
     graph_auto_build: bool = Field(
         True, description="Rebuild a project's dependency graph after each scan or snapshot."
     )
+    graph_keep_versions: int | None = Field(
+        None,
+        ge=1,
+        description="Keep this many dependency graphs per project, and any older one that a "
+        "change analysis was made from. Unset: keep all.",
+    )
     graph_build_timeout_s: int = Field(600, ge=10, le=7200)
     graph_build_max_attempts: int = Field(2, ge=1, le=10)
     graph_build_rate_per_hour: int = Field(60, ge=1, description="Manual builds per project.")

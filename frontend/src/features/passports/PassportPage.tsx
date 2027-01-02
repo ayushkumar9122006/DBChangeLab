@@ -12,6 +12,7 @@ const FORMATS = [
   ["json", "JSON"],
   ["md", "Markdown"],
   ["html", "HTML"],
+  ["pdf", "PDF"],
 ] as const;
 
 export function PassportPage() {
@@ -151,7 +152,6 @@ function Detail({ orgId, projectId, id }: { orgId: string; projectId: string; id
             </a>
           ))}
         </p>
-        <p className="text-xs text-slate-500">For a PDF, open the HTML file and print it.</p>
       </Card>
     </section>
   );

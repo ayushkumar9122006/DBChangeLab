@@ -16888,7 +16888,8 @@
               "enum": [
                 "json",
                 "md",
-                "html"
+                "html",
+                "pdf"
               ],
               "title": "Format",
               "type": "string"
