@@ -27,7 +27,7 @@ def _rehearse(
     **fields: Any,
 ) -> RehearsalResult:
     if target.adapter_id not in LEFT:
-        pytest.skip("experiments copy PostgreSQL and MySQL databases only")
+        pytest.skip("experiments copy PostgreSQL, MySQL and MariaDB databases only")
     public, _ = target.ro
     config = adapter.parse_config({**public, **SOURCE}, {"password": "exp-test-password"})
     change = CHANGE.replace("text", "varchar(50)")  # MySQL needs a length to index it
@@ -72,7 +72,7 @@ def test_lock_timeout(target: Target, adapter: Adapter, context: AdapterContext)
 
 
 def test_contracts_read_the_copy(target: Target, adapter: Adapter, context: AdapterContext) -> None:
-    schema = "experiments" if target.adapter_id == "mysql" else "public"
+    schema = "public" if target.adapter_id == "postgresql" else "experiments"
     contract = RehearsalContract(
         name="has a customer", severity="error", table=f"{schema}.orders",
         rule={"type": "not_null", "columns": ["customer_id"]},

@@ -9,7 +9,8 @@ CREATE TABLE experiments.orders (
   tax DECIMAL(10,2) AS (total * 0.2) STORED, place POINT, extra JSON, raw BLOB,
   created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY orders_customer (customer_id)) ENGINE=InnoDB;
-SET SESSION cte_max_recursion_depth = 100000;
+/*!80000 SET SESSION cte_max_recursion_depth = 100000 */;
+/*M!100000 SET SESSION max_recursive_iterations = 100000 */;
 INSERT INTO experiments.orders (customer_id, total, place, extra, raw)
   WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 60000)
   SELECT n % 500 + 1, n / 7, POINT(n, n), JSON_OBJECT('n', n), UNHEX('00ff') FROM seq;

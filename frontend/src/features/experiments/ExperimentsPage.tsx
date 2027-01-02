@@ -15,7 +15,7 @@ import {
   type Experiment,
 } from "./hooks";
 
-const ENGINES = ["postgresql", "mysql", "sqlite"];
+const ENGINES = ["postgresql", "mysql", "mariadb", "sqlite"];
 const ENVIRONMENTS = ["development", "test"];
 const ms = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(2)} ms`);
 const BAD = ["change_failed", "queries_broke", "broke", "failed", "refused", "migration_fails", "left_partial", "not_recovered", "recovery_failed", "violated", "partially_applied", "block", "critical", "high", "fail"];
@@ -130,7 +130,7 @@ function Experiments({ orgId, projectId, selected, onOpen }: ProjectViewProps) {
         <p className="text-sm text-slate-400">Your role can read experiments but not run them.</p>
       ) : usable.length === 0 ? (
         <p className="text-sm text-slate-400">
-          Experiments need a PostgreSQL, MySQL or SQLite connection marked development or test.
+          Experiments need a PostgreSQL, MySQL, MariaDB or SQLite connection marked development or test.
         </p>
       ) : (
         <NewExperiment orgId={orgId} projectId={projectId} connections={usable} />

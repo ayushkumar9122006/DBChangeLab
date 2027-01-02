@@ -150,7 +150,9 @@ def _forbidden(node: exp.Expr, dialect: str) -> str | None:
 
 
 def _check_comments(text: str, dialect: str) -> None:
-    if dialect == "mysql" and "/*!" in text:  # MySQL runs what is inside
+    if dialect == "mysql" and (
+        "/*!" in text or "/*m!" in text.lower()
+    ):  # MySQL runs what is inside
         raise ExperimentRefused("executable comments (/*! ... */) are not allowed")
 
 

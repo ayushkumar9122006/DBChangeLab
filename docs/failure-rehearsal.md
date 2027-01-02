@@ -3,7 +3,7 @@
 A rehearsal answers: if this change is stopped part-way, what is left, and does the recovery
 work? It runs only on disposable copies, made as for
 [experiments](experiments.md#isolation-by-engine), with the same
-[setup and safety rules](experiments.md#safety-rules). PostgreSQL, MySQL and SQLite only.
+[setup and safety rules](experiments.md#safety-rules). PostgreSQL, MySQL, MariaDB and SQLite only.
 
 ## What happens
 
@@ -16,7 +16,7 @@ work? It runs only on disposable copies, made as for
 
 ## Failures that can be injected
 
-| Failure | PostgreSQL | MySQL | SQLite |
+| Failure | PostgreSQL | MySQL, MariaDB | SQLite |
 |---|---|---|---|
 | Connection lost after statement *n* | the server terminates the session | the server kills the session | the connection is closed without commit |
 | Another session holds a lock | `SHARE ROW EXCLUSIVE` on the table you name | `LOCK TABLES … READ` on the table you name | a write lock on the whole database |

@@ -8,14 +8,21 @@ from __future__ import annotations
 
 from typing import Any
 
+from dbchangelab_connectors.relational import mysql_experiment
 from dbchangelab_connectors.relational.mysql import MySQLConfig, MySQLSession
 from dbchangelab_connectors.relational.mysql_discovery import discover_mysql
 from dbchangelab_connectors.sdk.adapter import Adapter
 from dbchangelab_connectors.sdk.capabilities import CapabilityProfile, P, S, U, cap
 from dbchangelab_connectors.sdk.config import ConnectionConfig
 from dbchangelab_connectors.sdk.errors import ConfigurationError, UnsupportedOperation
+from dbchangelab_connectors.sdk.experiment import ExperimentResult, ExperimentSpec, Monitor
 from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
+from dbchangelab_connectors.sdk.rehearsal import (
+    RehearsalContract,
+    RehearsalResult,
+    RehearsalSpec,
+)
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
     AdapterInfo,
@@ -41,6 +48,13 @@ _CAPS = CapabilityProfile.build(
     cap("permissions.probe", P, "Privileges granted through roles are reported but not expanded."),
     cap("query.read", S),
     cap("contracts.execute", S),
+    cap(
+        "experiment.isolation",
+        P,
+        "Copies tables, rows and views to a disposable database. The account must only be able "
+        "to change databases named dbcl_exp_...; triggers, routines and events are not copied.",
+    ),
+    cap("failure.injection", P, "Interrupted change and lock timeout, on a copy."),
     cap("plan.explain", S, "SELECT only; never ANALYZE."),
     cap(
         "metadata.discovery",
@@ -111,6 +125,41 @@ class MariaDBAdapter(Adapter):
     )
     config_model = MySQLConfig
     declared_capabilities = _CAPS
+
+    def run_rehearsal(
+        self,
+        config: ConnectionConfig,
+        context: AdapterContext,
+        spec: RehearsalSpec,
+        contracts: list[RehearsalContract],
+        monitor: Monitor,
+        *,
+        sandbox_name: str,
+        leftovers: list[str],
+        max_bytes: int,
+    ) -> tuple[RehearsalResult, list[str]]:
+        assert isinstance(config, MySQLConfig)
+        return mysql_experiment.rehearse(
+            self, config, context, spec, contracts, monitor,
+            sandbox_name=sandbox_name, leftovers=leftovers, max_bytes=max_bytes,
+        )  # fmt: skip
+
+    def run_experiment(
+        self,
+        config: ConnectionConfig,
+        context: AdapterContext,
+        spec: ExperimentSpec,
+        monitor: Monitor,
+        *,
+        sandbox_name: str,
+        leftovers: list[str],
+        max_bytes: int,
+    ) -> tuple[ExperimentResult, list[str]]:
+        assert isinstance(config, MySQLConfig)
+        return mysql_experiment.run(
+            self, config, context, spec, monitor,
+            sandbox_name=sandbox_name, leftovers=leftovers, max_bytes=max_bytes,
+        )  # fmt: skip
 
     def _open(
         self, config: ConnectionConfig, context: AdapterContext, mode: AccessMode

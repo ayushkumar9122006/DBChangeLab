@@ -200,7 +200,8 @@ def test_mysql_account_without_rights_on_copies_is_refused() -> None:
 
 @pytest.mark.parametrize(
     "statement",
-    ["ALTER TABLE shop.orders ADD c INT", "DROP TABLE t /*! , u */", "CREATE DATABASE other",
+    ["ALTER TABLE shop.orders ADD c INT", "DROP TABLE t /*! , u */", "DROP TABLE t /*M! , u */",
+     "CREATE DATABASE other",
      "GRANT ALL ON *.* TO x", "SET GLOBAL read_only = 0", "UPDATE t SET a = LOAD_FILE('/x')"],
 )  # fmt: skip
 def test_mysql_statements_that_leave_the_copy_are_refused(statement: str) -> None:

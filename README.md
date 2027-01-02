@@ -19,7 +19,7 @@ analytical, graph and time-series), without forcing them into a single relationa
 > Migrations can be analysed statically for their impact and for compatibility across
 > application versions, data contracts can be run against the SQL engines, and workload statistics, plans and
 > index advice are available for PostgreSQL, MySQL and SQLite.
-> Changes can be tried on disposable copies of PostgreSQL, MySQL and SQLite test databases. Lost connections and lock
+> Changes can be tried on disposable copies of PostgreSQL, MySQL, MariaDB and SQLite test databases. Lost connections and lock
 > timeouts can be rehearsed there too. An analysed change gets a
 > verdict from that evidence. After deployment the result is
 > compared with the baseline and the prediction. The evidence can be exported as a change

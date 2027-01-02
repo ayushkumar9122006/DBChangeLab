@@ -1,5 +1,7 @@
 # After release 0.1.0, round 10: alerts, more sources, secure connections, single sign-on
 
+Approved and merged.
+
 The owner asked for every feature that was still missing, within a few hours. Most of the list
 from round 9 is now built, **not all of it**: see "Not implemented".
 

@@ -24,9 +24,17 @@ Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** 
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
+## After release 0.1.0, eleventh round
+
+Waiting for approval.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Experiments and failure rehearsals on MariaDB | ✅ | ✅ | ✅ real MariaDB 10.11 and 11.4 |
+
 ## After release 0.1.0, tenth round
 
-[Report](reports/post-0.1.0-round-10-report.md). Waiting for approval.
+[Report](reports/post-0.1.0-round-10-report.md). Approved.
 
 | Capability | Backend | Frontend | Tests |
 |---|---|---|---|

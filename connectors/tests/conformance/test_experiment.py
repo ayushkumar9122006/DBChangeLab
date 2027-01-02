@@ -1,4 +1,4 @@
-"""Experiments on a disposable clone of a real PostgreSQL or MySQL database."""
+"""Experiments on a disposable clone of a real PostgreSQL, MySQL or MariaDB database."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ SOURCE = {"database": "experiments", "username": "dbcl_exp"}
 DROP = {
     "postgresql": "DROP INDEX orders_customer",
     "mysql": "ALTER TABLE orders DROP INDEX orders_customer",
+    "mariadb": "ALTER TABLE orders DROP INDEX orders_customer",
 }
 # The source's index, and the copies that still exist.
 LEFT = {
@@ -27,6 +28,7 @@ LEFT = {
     "index_name = 'orders_customer' AND table_schema = 'experiments'), (SELECT count(*) "
     "FROM information_schema.schemata WHERE schema_name LIKE 'dbcl!_exp!_%' ESCAPE '!')",
 }
+LEFT["mariadb"] = LEFT["mysql"]
 
 
 def _run(adapter: Adapter, config: Any, context: AdapterContext, change: str, query: str) -> Any:
@@ -42,7 +44,7 @@ def test_clone_change_measure_and_drop(
     target: Target, adapter: Adapter, context: AdapterContext
 ) -> None:
     if target.adapter_id not in LEFT:
-        pytest.skip("experiments copy PostgreSQL and MySQL databases only")
+        pytest.skip("experiments copy PostgreSQL, MySQL and MariaDB databases only")
     public, _ = target.ro
     config = adapter.parse_config({**public, **SOURCE}, {"password": "exp-test-password"})
     query = "SELECT id FROM orders WHERE customer_id = 7"
@@ -62,7 +64,7 @@ def test_powerful_or_unrelated_accounts_are_refused(
     target: Target, adapter: Adapter, context: AdapterContext
 ) -> None:
     if target.adapter_id not in LEFT:
-        pytest.skip("experiments copy PostgreSQL and MySQL databases only")
+        pytest.skip("experiments copy PostgreSQL, MySQL and MariaDB databases only")
     for public, secrets in (target.admin, target.ro):
         config = adapter.parse_config(public, secrets)
         with pytest.raises(ExperimentRefused):
@@ -72,8 +74,8 @@ def test_powerful_or_unrelated_accounts_are_refused(
 def test_mysql_copy_is_complete_and_isolated(
     target: Target, adapter: Adapter, context: AdapterContext
 ) -> None:
-    if target.adapter_id != "mysql":
-        pytest.skip("MySQL only")
+    if target.adapter_id not in ("mysql", "mariadb"):
+        pytest.skip("MySQL and MariaDB only")
     public, _ = target.ro
     config = adapter.parse_config({**public, **SOURCE}, {"password": "exp-test-password"})
     change = "DELETE FROM orders WHERE id > 10; DELETE FROM notes"
@@ -93,6 +95,10 @@ def test_mysql_copy_is_complete_and_isolated(
     with adapter.open(config, context=context) as session:
         count = session.query("SELECT count(*) FROM orders")  # type: ignore[attr-defined]
     assert count.rows == [[60000]]
-    for bad in ("DELETE FROM experiments.orders", "DELETE FROM orders /*! WHERE 1 */"):
+    for bad in (
+        "DELETE FROM experiments.orders",
+        "DELETE FROM orders /*! WHERE 1 */",
+        "DELETE FROM orders /*M! WHERE 1 */",
+    ):
         with pytest.raises(ExperimentRefused):
             _run(adapter, config, context, bad, "SELECT 1")

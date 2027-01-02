@@ -1,4 +1,4 @@
-"""MySQL experiments on a disposable database filled from the connection's database.
+"""MySQL and MariaDB experiments on a disposable database filled from the connection's database.
 
 The account may only read outside databases named ``dbcl_exp_...``. Any other account is
 refused, so the server itself keeps the statements away from real data. Tables and their rows
@@ -36,7 +36,8 @@ from ..sdk.types import AccessMode
 from ..sdk.workload import PlanReport, mysql_plan
 
 if TYPE_CHECKING:
-    from .mysql import MySQLAdapter, MySQLConfig
+    from ..sdk.adapter import Adapter
+    from .mysql import MySQLConfig
 
 SETUP = (
     "GRANT SELECT, SHOW VIEW ON `<database>`.* TO the account; "
@@ -45,7 +46,14 @@ SETUP = (
 NOT_COPIED = "Triggers, routines and events are not copied, so their effect is not seen."
 _COPIES = "`dbcl\\_exp\\_%`.*"
 _READS = {"USAGE", "SELECT", "SHOW VIEW", "SHOW_ROUTINE", "SHOW DATABASES", "PROCESS"}
-_ENGINES = {"InnoDB", "MyISAM", "MEMORY", "ARCHIVE", "CSV"}  # all local; not FEDERATED or MERGE
+_ENGINES = {
+    "InnoDB",
+    "MyISAM",
+    "MEMORY",
+    "ARCHIVE",
+    "CSV",
+    "Aria",
+}  # all local; not FEDERATED or MERGE
 _GRANT = re.compile(r"^GRANT (?P<privs>.+?) ON (?P<on>.+?) TO ", re.IGNORECASE)
 _DEFINER = re.compile(r" DEFINER=`(?:[^`]|``)*`@`(?:[^`]|``)*` SQL SECURITY (?:DEFINER|INVOKER) ")
 
@@ -84,17 +92,20 @@ def check_grants(lines: Iterable[str]) -> None:
 class _Server:
     """Connections of the experiment's account."""
 
-    def __init__(self, adapter: MySQLAdapter, config: MySQLConfig, context: AdapterContext) -> None:
+    def __init__(self, adapter: Adapter, config: MySQLConfig, context: AdapterContext) -> None:
         self._adapter, self._config, self._context = adapter, config, context
 
     def connect(self, database: str | None, *, write: bool) -> _Connection:
+        from .mariadb import MariaDBSession
         from .mysql import MySQLSession
 
-        class Writable(MySQLSession):
+        base = MariaDBSession if self._adapter.info.engine == "mariadb" else MySQLSession
+
+        class Writable(base):  # type: ignore[valid-type, misc]
             init_command = "SET SESSION TRANSACTION READ WRITE"
 
         config = self._config.model_copy(update={"database": database})
-        kind = Writable if write else MySQLSession
+        kind = Writable if write else base
         return _Connection(kind(self._adapter, config, AccessMode.READ_ONLY, self._context))
 
 
@@ -150,12 +161,12 @@ _SPATIAL = {"geometry", "point", "linestring", "polygon", "multipoint", "multili
 
 class _Sandbox:
     isolation = "disposable database filled from the connection's database"
-    engine = "mysql"
     dialect = "mysql"
 
     def __init__(self, server: _Server, admin: _Connection, name: str, source: str) -> None:
         self._server, self._admin, self._name, self._source = server, admin, name, source
         self._conn = server.connect(name, write=True)
+        self.engine = self._conn.session.adapter.info.engine
         self.version = self._conn.session.server_info().version
 
     def execute(self, statement: str) -> None:
@@ -273,7 +284,8 @@ class _Sandbox:
 
 
 def _size(conn: _Connection, database: str) -> int:
-    conn.run("SET SESSION information_schema_stats_expiry = 0")
+    if conn.session.adapter.info.engine == "mysql":  # MariaDB's figures are not cached
+        conn.run("SET SESSION information_schema_stats_expiry = 0")
     found = conn.rows(
         "SELECT COALESCE(SUM(data_length + index_length), 0) FROM information_schema.tables "
         "WHERE table_schema = %s",
@@ -301,7 +313,17 @@ def _check_account(server: _Server, source: str, max_bytes: int) -> None:
     conn = server.connect(source, write=False)
     try:
         if conn.session.server_info().flavour is not None:
-            raise ExperimentRefused("experiments were only verified on MySQL itself")
+            raise ExperimentRefused(
+                "experiments were only verified on MySQL and MariaDB; for MariaDB use the "
+                "MariaDB connector"
+            )
+        other = conn.rows(
+            "SELECT table_name, table_type FROM information_schema.tables "
+            "WHERE table_schema = %s AND table_type NOT IN ('BASE TABLE', 'VIEW') LIMIT 1",
+            (source,),
+        )
+        if other:  # sequences and system-versioned tables
+            raise ExperimentRefused(f"{other[0][0]} is a {other[0][1]}, which is not copied")
         check_grants(str(row[0]) for row in conn.rows("SHOW GRANTS"))
         size = _size(conn, source)
         if size > max_bytes:
@@ -390,7 +412,7 @@ def _check_name(name: str) -> None:
 
 
 def run(
-    adapter: MySQLAdapter, config: MySQLConfig, context: AdapterContext, spec: ExperimentSpec,
+    adapter: Adapter, config: MySQLConfig, context: AdapterContext, spec: ExperimentSpec,
     monitor: Monitor, *, sandbox_name: str, leftovers: list[str], max_bytes: int,
 ) -> tuple[ExperimentResult, list[str]]:  # fmt: skip
     """Returns the result and the leftover copies of earlier runs that were removed."""
@@ -410,7 +432,7 @@ def run(
 
 
 def rehearse(
-    adapter: MySQLAdapter, config: MySQLConfig, context: AdapterContext, spec: RehearsalSpec,
+    adapter: Adapter, config: MySQLConfig, context: AdapterContext, spec: RehearsalSpec,
     contracts: list[RehearsalContract], monitor: Monitor,
     *, sandbox_name: str, leftovers: list[str], max_bytes: int,
 ) -> tuple[RehearsalResult, list[str]]:  # fmt: skip
