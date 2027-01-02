@@ -16,6 +16,7 @@ import {
   useNeighbourhood,
   useNodeDetail,
   useNodeSearch,
+  usePath,
   type BlastRadius,
   type GraphDetail,
   type GraphNode,
@@ -456,6 +457,54 @@ function DependenciesView(props: {
   );
 }
 
+/** The dependency path from the selected node to another one. */
+function PathView(props: {
+  orgId: string;
+  projectId: string;
+  graphId: string;
+  nodeId: number;
+  onNode: (id: number) => void;
+  onEdge: (id: number) => void;
+}) {
+  const [target, setTarget] = useState<number | null>(null);
+  const path = usePath(props.orgId, props.projectId, props.graphId, props.nodeId, target);
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-slate-400">
+        How the selected node depends on another one: the most certain path, then the shortest.
+        Choose where it should lead.
+      </p>
+      <NodeSearch
+        orgId={props.orgId}
+        projectId={props.projectId}
+        graphId={props.graphId}
+        selected={target}
+        onSelect={setTarget}
+      />
+      {target === null ? null : target === props.nodeId ? (
+        <p className="text-sm text-slate-400">Choose a node other than the selected one.</p>
+      ) : path.isPending ? (
+        <Spinner />
+      ) : path.isError ? (
+        <ErrorBanner message={errorMessage(path.error)} />
+      ) : !path.data.found ? (
+        <p className="text-sm text-slate-400">
+          No path: the selected node does not depend on that one. Try the other direction.
+        </p>
+      ) : (
+        <section aria-label="Path" className="rounded border border-slate-800 p-3">
+          {path.data.certainty ? <GraphCertainty certainty={path.data.certainty} /> : null}
+          <PathSteps
+            path={path.data.steps}
+            nodes={new Map(path.data.nodes.map((n) => [n.id, n.label]))}
+            onEdge={props.onEdge}
+          />
+        </section>
+      )}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- evidence
 
 function EdgePanel(props: { orgId: string; projectId: string; graphId: string; edgeId: number; onClose: () => void; onNode: (id: number) => void }) {
@@ -567,6 +616,7 @@ const TABS = [
   { id: "graph", label: "Neighbourhood" },
   { id: "blast", label: "Blast radius" },
   { id: "deps", label: "Dependencies" },
+  { id: "path", label: "Path to…" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -659,8 +709,10 @@ function Explorer({ orgId, projectId, graph }: { orgId: string; projectId: strin
         <NeighbourhoodView {...common} nodeId={nodeId} selectedEdge={edgeId} />
       ) : tab === "blast" ? (
         <BlastRadiusView {...common} nodeId={nodeId} />
-      ) : (
+      ) : tab === "deps" ? (
         <DependenciesView {...common} nodeId={nodeId} />
+      ) : (
+        <PathView {...common} nodeId={nodeId} />
       );
   }
 

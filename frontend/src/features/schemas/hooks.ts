@@ -7,6 +7,8 @@ export type Diff = Schemas["DiffOut"];
 export type ObjectChange = Schemas["ObjectChangeOut"];
 export type Job = Schemas["JobOut"];
 export type SnapshotRequest = Schemas["SnapshotRequest"];
+export type ScheduleRequest = Schemas["ScheduleRequest"];
+export type Schedule = Schemas["ScheduleOut"];
 
 const ACTIVE = new Set(["queued", "running"]);
 export const isActive = (job: Job | undefined) => Boolean(job && ACTIVE.has(job.status));
@@ -198,13 +200,13 @@ export function useSchedule(orgId: string, projectId: string, connectionId: stri
     queryFn: async () => (await unwrap(api.GET(SCHEDULE, { params }))) ?? null,
   });
   const save = useMutation({
-    mutationFn: async (hours: number | null) => {
-      if (hours === null) {
+    mutationFn: async (body: ScheduleRequest | null) => {
+      if (body === null) {
         const { error } = await api.DELETE(SCHEDULE, { params });
         if (error) throw error;
         return null;
       }
-      return unwrap(api.PUT(SCHEDULE, { params, body: { interval_hours: hours } }));
+      return unwrap(api.PUT(SCHEDULE, { params, body }));
     },
     onSuccess: (schedule) => qc.setQueryData(key, schedule),
   });

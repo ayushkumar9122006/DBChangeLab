@@ -45,7 +45,9 @@ class InstallationRepoOut(BaseModel):
 
 class RepositoryCreate(BaseModel):
     repository: str = Field(
-        min_length=3, max_length=300, description="'owner/name' or a github.com URL"
+        min_length=3,
+        max_length=300,
+        description="'owner/name' on GitHub, or a github.com, gitlab.com or bitbucket.org URL",
     )
     access: Literal["public", "github_app"] = "public"
     installation_id: uuid.UUID | None = Field(
@@ -77,8 +79,19 @@ class RepositoryOut(BaseModel):
     installation_id: uuid.UUID | None
     store_query_text: bool
     html_url: str
+    push_webhook: bool = Field(description="A push to the default branch starts a scan.")
+    webhook_received_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+
+class WebhookSecretOut(BaseModel):
+    url: str = Field(description="Where the host should send push events (JSON).")
+    secret: str = Field(description="Shown once. Creating it again replaces it.")
+
+
+class WebhookResultOut(BaseModel):
+    scan: Literal["started", "already_running", "not_needed"]
 
 
 class ScanRequest(BaseModel):
@@ -119,7 +132,7 @@ class LocationOut(BaseModel):
     line: int
     end_line: int
     symbol: str | None
-    url: str = Field(description="Link to the lines on GitHub at the scanned commit")
+    url: str = Field(description="Link to the lines on the code host at the scanned commit")
 
 
 class ComponentOut(BaseModel):

@@ -79,6 +79,12 @@ function History({
                   >
                     Explore
                   </Link>
+                  <a
+                    className="ml-3 text-xs text-sky-300 hover:underline"
+                    href={`/api/v1/organizations/${orgId}/projects/${projectId}/snapshots/${s.id}/export`}
+                  >
+                    Export
+                  </a>
                   {canDelete ? (
                     <Button
                       variant="ghost"
@@ -201,6 +207,23 @@ function DiffView({ diff }: { diff: Diff }) {
           </span>
         ))}
       </div>
+      {diff.possible_renames.length > 0 ? (
+        <div className="rounded border border-slate-800 p-3 text-sm">
+          <p className="text-slate-300">Possibly renamed</p>
+          <p className="text-xs text-slate-500">
+            Same place and definition, different name. A guess: both are still listed as removed and
+            added.
+          </p>
+          <ul className="mt-1 space-y-0.5 text-slate-300" aria-label="Possible renames">
+            {diff.possible_renames.map((r) => (
+              <li key={r.before_key}>
+                <span className="text-slate-500">{r.kind}</span> {r.before_path.join(".")} →{" "}
+                {r.after_path.join(".")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         {(["all", "added", "removed", "modified"] as const).map((f) => (
           <button

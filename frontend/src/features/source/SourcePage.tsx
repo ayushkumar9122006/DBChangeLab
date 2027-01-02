@@ -17,6 +17,7 @@ import {
   useScans,
   useStartScan,
   useUpdateRepository,
+  useWebhook,
   type Repository,
 } from "./hooks";
 
@@ -156,6 +157,70 @@ function ScanHistory({ orgId, projectId, repo }: { orgId: string; projectId: str
   );
 }
 
+const PUSH_HELP: Record<string, string> = {
+  github: "Settings → Webhooks → Add webhook; content type application/json; just the push event.",
+  gitlab: "Settings → Webhooks → Add new webhook; enter the secret as the secret token; push events.",
+  bitbucket: "Repository settings → Webhooks → Add webhook; enter the secret; repository push.",
+};
+
+function PushWebhook({ orgId, projectId, repo }: { orgId: string; projectId: string; repo: Repository }) {
+  const canManage = useCan(orgId, "repository.manage");
+  const { create, remove } = useWebhook(orgId, projectId, repo.id);
+  const made = create.data;
+  const error = create.error ?? remove.error;
+  return (
+    <details className="text-sm text-slate-400">
+      <summary className="cursor-pointer">
+        Scan on push
+        <span className="ml-2 text-xs text-slate-500">
+          {repo.push_webhook
+            ? repo.webhook_received_at
+              ? `on, last event ${new Date(repo.webhook_received_at).toLocaleString()}`
+              : "on, no event received yet"
+            : "off"}
+        </span>
+      </summary>
+      <div className="mt-2 space-y-2">
+        <p className="text-xs">
+          A push to {repo.default_branch} starts a scan. {PUSH_HELP[repo.provider]}
+        </p>
+        {made ? (
+          <dl className="space-y-1 rounded border border-slate-800 p-3 text-xs">
+            <dt className="text-slate-500">Address</dt>
+            <dd className="break-all font-mono">{new URL(made.url, window.location.origin).href}</dd>
+            <dt className="text-slate-500">Secret (shown only now)</dt>
+            <dd className="break-all font-mono">{made.secret}</dd>
+          </dl>
+        ) : null}
+        {canManage ? (
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              disabled={create.isPending}
+              onClick={() => {
+                if (!repo.push_webhook || window.confirm("Replace the secret? The old one stops working."))
+                  create.mutate();
+              }}
+            >
+              {repo.push_webhook ? "Make a new secret" : "Turn on"}
+            </Button>
+            {repo.push_webhook ? (
+              <Button
+                variant="ghost"
+                disabled={remove.isPending}
+                onClick={() => remove.mutate(undefined, { onSuccess: () => create.reset() })}
+              >
+                Turn off
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        {error ? <ErrorBanner message={errorMessage(error)} /> : null}
+      </div>
+    </details>
+  );
+}
+
 function RepositoryCard({ orgId, projectId, repo }: { orgId: string; projectId: string; repo: Repository }) {
   const canManage = useCan(orgId, "repository.manage");
   const update = useUpdateRepository(orgId, projectId, repo.id);
@@ -197,6 +262,7 @@ function RepositoryCard({ orgId, projectId, repo }: { orgId: string; projectId: 
         </div>
       </div>
       <ScanPanel orgId={orgId} projectId={projectId} repo={repo} />
+      <PushWebhook orgId={orgId} projectId={projectId} repo={repo} />
       <ScanHistory orgId={orgId} projectId={projectId} repo={repo} />
       {update.error ? <ErrorBanner message={errorMessage(update.error)} /> : null}
       {remove.error ? <ErrorBanner message={errorMessage(remove.error)} /> : null}
@@ -234,7 +300,7 @@ function AddRepositoryForm({ orgId, projectId }: { orgId: string; projectId: str
       >
         <h2 className="text-sm font-semibold text-slate-100">Add a repository</h2>
         <div className="grid gap-4 md:grid-cols-[2fr_1fr_1fr]">
-          <Field label="Repository" htmlFor="repo-name" hint="owner/name or a github.com URL">
+          <Field label="Repository" htmlFor="repo-name" hint="owner/name on GitHub, or a github.com, gitlab.com or bitbucket.org URL">
             <Input
               id="repo-name"
               required
@@ -355,7 +421,7 @@ export function SourcePage() {
           ) : repos.data.length === 0 ? (
             <EmptyState
               title="No repositories in this project"
-              description="Add a GitHub repository to analyse how the application uses its databases."
+              description="Add a repository to analyse how the application uses its databases."
             />
           ) : (
             repos.data.map((r) => <RepositoryCard key={r.id} orgId={orgId} projectId={projectId} repo={r} />)

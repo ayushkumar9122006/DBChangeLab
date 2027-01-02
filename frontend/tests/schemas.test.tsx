@@ -121,7 +121,9 @@ describe("database explorer", () => {
         calls.push(await request.json());
         return HttpResponse.json({
           connection_id: CONN_ID, interval_hours: 24,
-          next_run_at: "2026-01-01T00:00:00Z", last_run_at: null,
+          next_run_at: "2026-01-01T00:00:00Z", last_run_at: null, alert_email: false,
+          email_available: false, webhook_host: null, keep_versions: null,
+          last_alert_at: null, last_alert_error: null,
         });
       }),
       http.delete(url, () => {
@@ -136,8 +138,23 @@ describe("database explorer", () => {
     await user.selectOptions(picker, "24");
     await waitFor(() => expect(picker).toHaveValue("24"));
     await waitFor(() => expect(picker).toBeEnabled());
+    await user.click(screen.getByText("Alerts and retention"));
+    await user.type(screen.getByLabelText(/Webhook address/), "https://chat.example.com/hook");
+    await user.type(screen.getByLabelText(/Versions to keep/), "5");
+    expect(screen.getByLabelText(/Email me/)).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Save alerts" }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    await waitFor(() => expect(picker).toBeEnabled());
     await user.selectOptions(picker, "");
-    await waitFor(() => expect(calls).toEqual([{ interval_hours: 24 }, "off"]));
+    await waitFor(() =>
+      expect(calls).toEqual([
+        { interval_hours: 24, alert_email: false, keep_versions: null },
+        {
+          interval_hours: 24, alert_email: false, keep_versions: 5,
+          webhook_url: "https://chat.example.com/hook",
+        },
+        "off",
+      ]));
   });
 
   it("captures a snapshot and shows job progress with cancel", async () => {
@@ -203,6 +220,10 @@ describe("schema intelligence", () => {
     base: { id: SNAP1, connection_id: CONN_ID, version: 1, fingerprint: "a".repeat(64) },
     target: { id: SNAP2, connection_id: CONN_ID, version: 2, fingerprint: "b".repeat(64) },
     same_fingerprint: false, comparable: true, total_changes: 2, truncated: false,
+    possible_renames: [{
+      kind: "column", before_key: "a", after_key: "b",
+      before_path: ["public", "customers", "fax"], after_path: ["public", "customers", "facsimile"],
+    }],
     summary: { added: 1, removed: 0, modified: 1, structural: 2,
                by_kind: { column: { added: 1, modified: 1 } } },
     changes: [

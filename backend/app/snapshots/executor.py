@@ -36,7 +36,8 @@ from app.core.errors import AppError
 from app.jobs.models import FINAL_STATUSES, BackgroundJob, JobStatus
 from app.jobs.service import finish, utcnow
 from app.observability.logging import get_logger
-from app.snapshots.service import latest_snapshot, store_snapshot
+from app.snapshots.alerts import send_drift_alert
+from app.snapshots.service import apply_retention, latest_snapshot, store_snapshot
 from app.vault.service import Vault
 
 log = get_logger(__name__)
@@ -290,6 +291,8 @@ async def _succeed(
             resource_id=claim.connection_id,
             details={"snapshot_id": str(stored.id), "version": stored.version},
         )
+    if job.params.get("scheduled"):
+        await apply_retention(db, org_id, claim.connection_id)
 
 
 async def _fail(
@@ -332,6 +335,7 @@ async def run_snapshot_job(
     if claim is None:
         return JobOutcome()
     result = await _discover(database, runtime, claim, job_id, org_id)
+    alert_for: str | None = None
     async with database.sessionmaker() as db, db.begin():
         await set_tenant_context(db, org_id=org_id)
         job = await db.scalar(
@@ -341,6 +345,8 @@ async def run_snapshot_job(
             return JobOutcome()
         if result.snapshot is not None and not job.cancel_requested:
             await _succeed(db, job, claim, org_id, result.snapshot)
+            if job.params.get("scheduled"):
+                alert_for = (job.result or {}).get("snapshot_id")
         elif result.cancelled or job.cancel_requested:
             finish(
                 job, JobStatus.CANCELLED, error={"category": "cancelled", "message": "Cancelled."}
@@ -351,4 +357,10 @@ async def run_snapshot_job(
                 db, job, claim, org_id, result.error, runtime.settings.snapshot_retry_base_s
             )
             return JobOutcome(retry_in=retry_in)
+        unchanged = bool((job.result or {}).get("unchanged"))
+    if alert_for is not None and not unchanged:
+        try:
+            await send_drift_alert(database, vault, runtime.settings, org_id, uuid.UUID(alert_for))
+        except Exception:  # the snapshot stands; a failed alert is only logged
+            log.exception("drift_alert_failed", job_id=str(job_id))
     return JobOutcome()

@@ -198,3 +198,20 @@ export function useEdgeDetail(orgId: string, projectId: string, graphId: string 
       ),
   });
 }
+
+export function usePath(orgId: string, projectId: string, graphId: string, from: number, to: number | null) {
+  return useQuery({
+    queryKey: ["graph-path", orgId, graphId, from, to],
+    enabled: to !== null && to !== from,
+    staleTime: Infinity,
+    queryFn: () =>
+      unwrap(
+        api.GET(`${GRAPH}/path`, {
+          params: {
+            path: { org_id: orgId, project_id: projectId, graph_id: graphId },
+            query: { from, to: to ?? 0 },
+          },
+        }),
+      ),
+  });
+}

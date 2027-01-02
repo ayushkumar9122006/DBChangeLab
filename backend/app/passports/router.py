@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import uuid
@@ -21,9 +22,9 @@ from app.core.pagination import Page, PageParams, page_params
 from app.jobs.service import utcnow
 from app.organizations.deps import OrgContext, require_permission
 from app.passports import document as passport_document
-from app.passports import render
+from app.passports import render, signing
 from app.passports.models import ChangePassport
-from app.passports.schemas import PassportOut, PassportRequest, PassportSummaryOut
+from app.passports.schemas import PassportOut, PassportRequest, PassportSummaryOut, SigningKeyOut
 from app.projects.service import get_project
 
 router = APIRouter(tags=["change passports"])
@@ -101,10 +102,14 @@ async def create_passport(
     content = json.loads(passport_document.canonical(content))
     risk = content["risk_estimate"]
     checks = content["post_deployment_verification"]
+    digest = hashlib.sha256(passport_document.canonical(content)).hexdigest()
+    signer = signing.signer(settings)
     row = ChangePassport(
         id=passport_id, org_id=org_id, project_id=project_id,
         connection_id=analysis.connection_id, analysis_id=analysis.id,
-        sha256=hashlib.sha256(passport_document.canonical(content)).hexdigest(),
+        sha256=digest,
+        signature=signer.sign(digest) if signer else None,
+        signing_key_id=signer.key_id if signer else None,
         verdict=risk.get("verdict"),
         outcome=_latest_outcome(checks),
         document=content, created_by=ctx.principal.user.id,
@@ -141,6 +146,21 @@ async def list_passports(
     )
 
 
+@router.get(PROJECT + "/passport-signing-key", response_model=SigningKeyOut)
+async def signing_key(
+    project_id: uuid.UUID, ctx: Read, db: DbSession, settings: SettingsDep
+) -> SigningKeyOut:
+    """The public key that checks the signature of an exported passport."""
+    await get_project(db, ctx.organization.id, project_id)
+    signer = signing.signer(settings)
+    if signer is None:
+        raise NotFound("Passports are not signed: no signing key is configured.")
+    return SigningKeyOut(
+        algorithm="Ed25519", key_id=signer.key_id, signed_text=signing.PREFIX + "<sha256>",
+        public_key=base64.b64encode(signer.public_bytes).decode(),
+    )  # fmt: skip
+
+
 @router.get(PROJECT + "/passports/{passport_id}", response_model=PassportOut)
 async def get_passport(
     project_id: uuid.UUID, passport_id: uuid.UUID, ctx: Read, db: DbSession
@@ -159,13 +179,22 @@ async def export_passport(
 ) -> Response:
     row = await _get(db, ctx.organization.id, project_id, passport_id)
     if format == "json":
-        body = json.dumps({"sha256": row.sha256, "document": row.document}, indent=2,
-                          ensure_ascii=False)  # fmt: skip
+        sealed: dict[str, Any] = {"sha256": row.sha256, "document": row.document}
+        if row.signature is not None:
+            sealed["signature"] = {"algorithm": "Ed25519", "key_id": row.signing_key_id,
+                                   "value": row.signature}  # fmt: skip
+        body = json.dumps(sealed, indent=2, ensure_ascii=False)
         media = "application/json"
     elif format == "md":
-        body, media = render.markdown(row.document, row.sha256), "text/markdown; charset=utf-8"
+        body, media = (
+            render.markdown(row.document, row.sha256, row.signature),
+            "text/markdown; charset=utf-8",
+        )
     else:
-        body, media = render.to_html(row.document, row.sha256), "text/html; charset=utf-8"
+        body, media = (
+            render.to_html(row.document, row.sha256, row.signature),
+            "text/html; charset=utf-8",
+        )
     await record(
         db, "passport.exported", meta=meta, org_id=ctx.organization.id,
         actor_user_id=ctx.principal.user.id, resource_type="change_passport",

@@ -1,8 +1,9 @@
 """Snapshot comparison.
 
-Objects are matched by identity (``kind`` + ``path``). No rename detection is
-attempted: a renamed object is reported as removed and added, because guessing would
-fabricate a relationship. ``statistics`` are never compared.
+Objects are matched by identity (``kind`` + ``path``), so a renamed object is reported as
+removed and added. ``possible_renames`` points out pairs that look like a rename; a snapshot
+cannot prove one, so it never changes what the comparison reports.
+``statistics`` are never compared.
 """
 
 from __future__ import annotations
@@ -108,6 +109,59 @@ def diff_objects(
             if attrs:
                 changes.append(_change(a, ChangeType.MODIFIED, attrs))
     return changes
+
+
+class PossibleRename(BaseModel):
+    kind: str
+    before_key: str
+    after_key: str
+    before_path: list[str]
+    after_path: list[str]
+
+
+def _shape(obj: SchemaObject, children: dict[str, list[SchemaObject]]) -> str | None:
+    """What the object is apart from its name; None when too little is known to compare."""
+    inside = sorted(
+        canonical_json([c.kind, c.name, c.definition])
+        for c in children.get(obj.key, [])
+        # Names of constraints and indexes often follow the table's, so they say nothing.
+        if c.kind in ("column", "field")
+    )
+    if not obj.definition and not inside:
+        return None
+    return canonical_json([obj.definition, inside])
+
+
+def possible_renames(
+    base: Iterable[SchemaObject], target: Iterable[SchemaObject]
+) -> list[PossibleRename]:
+    """Objects that went away and appeared in the same place with the same definition, where
+    exactly one of each fits. ``base`` and ``target`` hold at least the changed objects."""
+    before = {o.key: o for o in base}
+    after = {o.key: o for o in target}
+    groups: dict[tuple[str, str | None, str], tuple[list[SchemaObject], list[SchemaObject]]] = {}
+    for side, (own, other) in enumerate(((before, after), (after, before))):
+        children: dict[str, list[SchemaObject]] = {}
+        for o in own.values():
+            if o.parent_key is not None:
+                children.setdefault(o.parent_key, []).append(o)
+        for o in own.values():
+            # What lies inside a renamed object moved with it: only the outermost is reported.
+            inside_a_moved_one = o.parent_key in own and o.parent_key not in other
+            if o.key in other or o.origin is not ObjectOrigin.CATALOG or inside_a_moved_one:
+                continue
+            shape = _shape(o, children)
+            if shape is not None:
+                groups.setdefault((o.kind, o.parent_key, shape), ([], []))[side].append(o)
+    found = [
+        PossibleRename(
+            kind=kind, before_key=gone[0].key, after_key=new[0].key,
+            before_path=gone[0].path, after_path=new[0].path,
+        )
+        for (kind, _, _), (gone, new) in groups.items()
+        if len(gone) == 1 and len(new) == 1
+    ]  # fmt: skip
+    return sorted(found, key=lambda r: r.before_key)
 
 
 def _change(obj: SchemaObject, change: ChangeType, attrs: list[AttributeChange]) -> ObjectChange:

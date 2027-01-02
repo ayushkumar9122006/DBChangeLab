@@ -73,6 +73,18 @@ class Settings(BaseSettings):
         None, description="Bearer token for GET /metrics. Unset disables the endpoint."
     )
 
+    # Drift alerts
+    alert_webhook_allow_private: bool = Field(
+        False,
+        description="Let alert webhooks use http:// and private addresses (a chat server on your "
+        "own network). Anyone who may take snapshots can then make the server call them.",
+    )
+    alert_retry_base_s: float = Field(2.0, ge=0, le=60)
+    passport_signing_key: SecretStr | None = Field(
+        None,
+        description="Ed25519 private key (32 bytes, base64) that signs new change passports.",
+    )
+
     registration_enabled: bool = Field(
         True, description="Allow self-service sign-up. See python -m app.admin create-user."
     )

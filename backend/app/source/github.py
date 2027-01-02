@@ -74,7 +74,7 @@ def _rate_limit_wait(response: httpx.Response, now: float | None = None) -> floa
 @dataclass(frozen=True)
 class RepoInfo:
     full_name: str
-    external_id: int
+    external_id: int | None
     default_branch: str
     private: bool
 
@@ -99,6 +99,10 @@ def validate_ref(ref: str) -> str:
 
 
 class GithubClient:
+    """Also the base of the clients in ``providers.py``, which differ in their addresses."""
+
+    label = "GitHub"
+
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
         self.settings = settings
         self.api = settings.github_api_url.rstrip("/")
@@ -128,8 +132,7 @@ class GithubClient:
         return (secret.get_secret_value() or None) if secret else None
 
     # -- errors --------------------------------------------------------------------------
-    @staticmethod
-    def _raise_for(response: httpx.Response, what: str) -> None:
+    def _raise_for(self, response: httpx.Response, what: str) -> None:
         if response.is_success:
             return
         status = response.status_code
@@ -139,15 +142,17 @@ class GithubClient:
         ):
             wait = _rate_limit_wait(response)
             when = f" Try again in about {max(1, round(wait / 60))} minute(s)." if wait else ""
-            raise GithubError("rate_limited", f"GitHub API rate limit reached.{when}", True, wait)
+            raise GithubError(
+                "rate_limited", f"{self.label} API rate limit reached.{when}", True, wait
+            )
         if status in (401, 403):
-            raise GithubError("access_denied", f"GitHub denied access to {what}.")
+            raise GithubError("access_denied", f"{self.label} denied access to {what}.")
         if status == 404:
             raise GithubError("not_found", f"{what} was not found, or is not accessible.")
         if status >= 500:
-            raise GithubError("network_error", f"GitHub returned HTTP {status}.", True)
+            raise GithubError("network_error", f"{self.label} returned HTTP {status}.", True)
         raise GithubError(
-            "invalid_input", f"GitHub rejected the request for {what} (HTTP {status})."
+            "invalid_input", f"{self.label} rejected the request for {what} (HTTP {status})."
         )
 
     async def _get_json(self, client: httpx.AsyncClient, path: str, what: str) -> Any:
@@ -155,7 +160,7 @@ class GithubClient:
             response = await client.get(self.api + path)
         except httpx.HTTPError as exc:
             raise GithubError(
-                "network_error", f"Could not reach GitHub ({type(exc).__name__}).", True
+                "network_error", f"Could not reach {self.label} ({type(exc).__name__}).", True
             ) from exc
         self._raise_for(response, what)
         return response.json()
@@ -173,15 +178,22 @@ class GithubClient:
             private=bool(data["private"]),
         )
 
+    def _commit_path(self, owner: str, name: str, ref: str) -> tuple[str, str]:
+        """Where a ref is resolved, and the field of the answer that holds the commit."""
+        return f"/repos/{quote(owner)}/{quote(name)}/commits/{quote(ref, safe='')}", "sha"
+
+    def _archive_url(self, owner: str, name: str, sha: str) -> str:
+        return f"{self.api}/repos/{quote(owner)}/{quote(name)}/tarball/{sha}"
+
     async def resolve_commit(
         self, owner: str, name: str, ref: str, token: str | None = None
     ) -> str:
         if SHA_RE.match(ref):
             return ref
-        path = f"/repos/{quote(owner)}/{quote(name)}/commits/{quote(ref, safe='')}"
+        path, field = self._commit_path(owner, name, ref)
         async with self._client(token) as client:
             data = await self._get_json(client, path, f"Ref '{ref}'")
-        sha = str(data.get("sha", ""))
+        sha = str(data.get(field, ""))
         if not SHA_RE.match(sha):
             raise GithubError("invalid_input", f"Could not resolve '{ref}' to a commit.")
         return sha
@@ -193,7 +205,7 @@ class GithubClient:
         limit while downloading. Follows the one redirect GitHub issues to its archive host
         (without forwarding the token)."""
         limit = self.settings.source_archive_max_bytes
-        url = f"{self.api}/repos/{quote(owner)}/{quote(name)}/tarball/{sha}"
+        url = self._archive_url(owner, name, sha)
         digest = hashlib.sha256()
         try:
             async with self._client(token) as client:

@@ -906,7 +906,8 @@ export interface paths {
         /**
          * Set Schedule
          * @description Take a snapshot every ``interval_hours``, starting within a minute. One that differs from
-         *     the latest is stored and recorded as drift; one that does not is not stored.
+         *     the latest is stored, recorded as drift and announced where the schedule says; one that does
+         *     not is not stored. Emails go to whoever saved the schedule last.
          */
         put: operations["set_schedule_api_v1_organizations__org_id__projects__project_id__connections__connection_id__schedule_put"];
         post?: never;
@@ -1381,6 +1382,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/passport-signing-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signing Key
+         * @description The public key that checks the signature of an exported passport.
+         */
+        get: operations["signing_key_api_v1_organizations__org_id__projects__project_id__passport_signing_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/passports": {
         parameters: {
             query?: never;
@@ -1554,6 +1575,28 @@ export interface paths {
          */
         post: operations["start_scan_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__scans_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/repositories/{repository_id}/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Webhook
+         * @description Make the secret for a push webhook, replacing any earlier one. Enter the address and the
+         *     secret in the repository's webhook settings, with push events sent as JSON.
+         */
+        post: operations["create_webhook_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__webhook_post"];
+        /** Delete Webhook */
+        delete: operations["delete_webhook_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__webhook_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1758,6 +1801,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/snapshots/{snapshot_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Snapshot
+         * @description The whole snapshot as one JSON file: its description and every object.
+         */
+        get: operations["export_snapshot_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/projects/{project_id}/snapshots/{snapshot_id}/object": {
         parameters: {
             query?: never;
@@ -1921,6 +1984,27 @@ export interface paths {
         get: operations["compare_captures_api_v1_organizations__org_id__projects__project_id__workload_comparison_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/push/{org}/{repository_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive Push
+         * @description Called by GitHub, GitLab or Bitbucket, not by people. A push to the default branch starts
+         *     a scan. The sender is checked with the repository's webhook secret.
+         */
+        post: operations["receive_push_api_v1_webhooks_push__org___repository_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2953,6 +3037,11 @@ export interface components {
              * @description False when either snapshot is incomplete (object limit reached).
              */
             comparable: boolean;
+            /**
+             * Possible Renames
+             * @description Removed and added pairs that look like a rename. Guesses, not facts: the pairs are still counted as removed and added.
+             */
+            possible_renames: components["schemas"]["PossibleRenameOut"][];
             /** Same Fingerprint */
             same_fingerprint: boolean;
             summary: components["schemas"]["DiffSummaryOut"];
@@ -3761,7 +3850,7 @@ export interface components {
             symbol: string | null;
             /**
              * Url
-             * @description Link to the lines on GitHub at the scanned commit
+             * @description Link to the lines on the code host at the scanned commit
              */
             url: string;
         };
@@ -4213,6 +4302,10 @@ export interface components {
             outcome: string | null;
             /** Sha256 */
             sha256: string;
+            /** Signature */
+            signature: string | null;
+            /** Signing Key Id */
+            signing_key_id: string | null;
             /** Unavailable */
             unavailable: string[];
             /** Verdict */
@@ -4247,6 +4340,10 @@ export interface components {
             outcome: string | null;
             /** Sha256 */
             sha256: string;
+            /** Signature */
+            signature: string | null;
+            /** Signing Key Id */
+            signing_key_id: string | null;
             /** Verdict */
             verdict: string | null;
         };
@@ -4342,6 +4439,19 @@ export interface components {
             nodes: components["schemas"]["PlanNode"][];
             /** Warnings */
             warnings: string[];
+        };
+        /** PossibleRenameOut */
+        PossibleRenameOut: {
+            /** After Key */
+            after_key: string;
+            /** After Path */
+            after_path: string[];
+            /** Before Key */
+            before_key: string;
+            /** Before Path */
+            before_path: string[];
+            /** Kind */
+            kind: string;
         };
         /** PredictionOut */
         PredictionOut: {
@@ -4908,7 +5018,7 @@ export interface components {
             installation_id?: string | null;
             /**
              * Repository
-             * @description 'owner/name' or a github.com URL
+             * @description 'owner/name' on GitHub, or a github.com, gitlab.com or bitbucket.org URL
              */
             repository: string;
             /**
@@ -4973,6 +5083,11 @@ export interface components {
             project_id: string;
             /** Provider */
             provider: string;
+            /**
+             * Push Webhook
+             * @description A push to the default branch starts a scan.
+             */
+            push_webhook: boolean;
             /** Store Query Text */
             store_query_text: boolean;
             /**
@@ -4980,6 +5095,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Webhook Received At */
+            webhook_received_at: string | null;
         };
         /** RepositoryUpdate */
         RepositoryUpdate: {
@@ -5369,13 +5486,23 @@ export interface components {
         };
         /** ScheduleOut */
         ScheduleOut: {
+            /** Alert Email */
+            alert_email: boolean;
             /**
              * Connection Id
              * Format: uuid
              */
             connection_id: string;
+            /** Email Available */
+            email_available: boolean;
             /** Interval Hours */
             interval_hours: number;
+            /** Keep Versions */
+            keep_versions: number | null;
+            /** Last Alert At */
+            last_alert_at: string | null;
+            /** Last Alert Error */
+            last_alert_error: string | null;
             /** Last Run At */
             last_run_at: string | null;
             /**
@@ -5383,11 +5510,29 @@ export interface components {
              * Format: date-time
              */
             next_run_at: string;
+            /** Webhook Host */
+            webhook_host: string | null;
         };
         /** ScheduleRequest */
         ScheduleRequest: {
+            /**
+             * Alert Email
+             * @description Email you when the schema changed.
+             * @default false
+             */
+            alert_email: boolean;
             /** Interval Hours */
             interval_hours: number;
+            /**
+             * Keep Versions
+             * @description Delete older versions beyond this number after each scheduled snapshot, except those an analysis or a compatibility report was made from.
+             */
+            keep_versions?: number | null;
+            /**
+             * Webhook Url
+             * @description POST to this address when the schema changed. Stored encrypted and never returned. Leave out to keep the current one; an empty string removes it.
+             */
+            webhook_url?: string | null;
         };
         /** SchemaObjectOut */
         SchemaObjectOut: {
@@ -5456,6 +5601,17 @@ export interface components {
             last_seen_at: string;
             /** User Agent */
             user_agent: string | null;
+        };
+        /** SigningKeyOut */
+        SigningKeyOut: {
+            /** Algorithm */
+            algorithm: string;
+            /** Key Id */
+            key_id: string;
+            /** Public Key */
+            public_key: string;
+            /** Signed Text */
+            signed_text: string;
         };
         /** SnapshotOut */
         SnapshotOut: {
@@ -5970,6 +6126,27 @@ export interface components {
             severity: "critical" | "high" | "medium" | "low";
             /** Version */
             version: number;
+        };
+        /** WebhookResultOut */
+        WebhookResultOut: {
+            /**
+             * Scan
+             * @enum {string}
+             */
+            scan: "started" | "already_running" | "not_needed";
+        };
+        /** WebhookSecretOut */
+        WebhookSecretOut: {
+            /**
+             * Secret
+             * @description Shown once. Creating it again replaces it.
+             */
+            secret: string;
+            /**
+             * Url
+             * @description Where the host should send push events (JSON).
+             */
+            url: string;
         };
         /** WorkloadComparisonOut */
         WorkloadComparisonOut: {
@@ -9013,6 +9190,38 @@ export interface operations {
             };
         };
     };
+    signing_key_api_v1_organizations__org_id__projects__project_id__passport_signing_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SigningKeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_passports_api_v1_organizations__org_id__projects__project_id__passports_get: {
         parameters: {
             query?: {
@@ -9529,6 +9738,70 @@ export interface operations {
             };
         };
     };
+    create_webhook_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__webhook_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                repository_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSecretOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_webhook_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__webhook_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                repository_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_assessments_api_v1_organizations__org_id__projects__project_id__risk_assessments_get: {
         parameters: {
             query?: {
@@ -9988,6 +10261,37 @@ export interface operations {
             };
         };
     };
+    export_snapshot_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                snapshot_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_object_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__object_get: {
         parameters: {
             query: {
@@ -10362,6 +10666,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkloadComparisonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_push_api_v1_webhooks_push__org___repository_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                repository_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookResultOut"];
                 };
             };
             /** @description Validation Error */

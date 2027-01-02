@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 from datetime import UTC, datetime
 from typing import Any
 
+import pytest
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.passports import document, render
+from app.core.errors import ServiceUnavailable
+from app.passports import document, render, signing
 from tests.test_connections import _member
 from tests.test_graph import _run_all, demo, demo_databases_ready  # noqa: F401  (fixtures)
 from tests.test_source import fake, src  # noqa: F401  (pytest fixtures)
@@ -99,6 +105,26 @@ async def test_passport_seals_the_evidence_of_one_change(
     again = (await owner.get(f"{url}/{full['id']}")).json()
     assert again["sha256"] == full["sha256"] and again["outcome"] is None  # sealed
 
+    assert full["signature"] is None  # no key was configured
+    assert (await owner.get(f"{project}/passport-signing-key")).status_code == 404
+    original = demo["app"].state.settings
+    key = SecretStr(base64.b64encode(bytes(range(32))).decode())
+    demo["app"].state.settings = original.model_copy(update={"passport_signing_key": key})
+    try:
+        signed = (await owner.post(url, json={"analysis_id": analysis["id"]})).json()
+        published = (await owner.get(f"{project}/passport-signing-key")).json()
+        body = (await owner.get(f"{url}/{signed['id']}/export/json")).json()
+        page = await owner.get(f"{url}/{signed['id']}/export/html")
+    finally:
+        demo["app"].state.settings = original
+    digest = hashlib.sha256(document.canonical(body["document"])).hexdigest()
+    assert body["signature"]["key_id"] == published["key_id"]
+    Ed25519PublicKey.from_public_bytes(base64.b64decode(published["public_key"])).verify(
+        base64.b64decode(body["signature"]["value"]),
+        published["signed_text"].replace("<sha256>", digest).encode(),
+    )
+    assert "Ed25519 signature" in page.text
+
     viewer = await _member(make_user, demo, "viewer@example.com", "viewer")
     assert (await viewer.get(f"{url}/{full['id']}")).status_code == 200
     assert (await viewer.post(url, json={"analysis_id": analysis["id"]})).status_code == 403
@@ -107,3 +133,19 @@ async def test_passport_seals_the_evidence_of_one_change(
         assert (await conn.execute(text("SELECT count(*) FROM change_passports"))).scalar() == 0
         can_update = text("SELECT has_table_privilege('change_passports', 'UPDATE')")
         assert (await conn.execute(can_update)).scalar() is False
+
+
+def test_signature_is_checked_with_the_public_key_alone(settings: Any) -> None:
+    raw = bytes(range(32))
+    key = SecretStr(base64.b64encode(raw).decode())
+    signer = signing.signer(settings.model_copy(update={"passport_signing_key": key}))
+    assert signer is not None
+    digest = hashlib.sha256(b"document").hexdigest()
+    public = Ed25519PublicKey.from_public_bytes(signer.public_bytes)
+    signature = base64.b64decode(signer.sign(digest))
+    public.verify(signature, f"dbchangelab-passport-v1:{digest}".encode())
+    with pytest.raises(InvalidSignature):
+        public.verify(signature, f"dbchangelab-passport-v1:{digest[::-1]}".encode())
+    assert signing.signer(settings) is None
+    with pytest.raises(ServiceUnavailable):
+        signing.signer(settings.model_copy(update={"passport_signing_key": SecretStr("bad")}))

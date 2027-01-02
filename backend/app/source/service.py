@@ -23,6 +23,7 @@ from app.source.models import (
     SourceRepository,
     SourceScan,
 )
+from app.source.providers import code_url, web_url
 from app.source.schemas import (
     ComponentOut,
     FactOut,
@@ -84,13 +85,18 @@ async def upsert_installation(
 
 # -- repositories ---------------------------------------------------------------------------
 def html_url(settings: Settings, repo: SourceRepository) -> str:
-    return f"{settings.github_web_url.rstrip('/')}/{repo.full_name}"
+    return web_url(settings.github_web_url, repo.full_name)
 
 
 def repository_out(settings: Settings, repo: SourceRepository) -> RepositoryOut:
     return RepositoryOut.model_validate(
         {
-            **{c: getattr(repo, c) for c in RepositoryOut.model_fields if c != "html_url"},
+            **{
+                c: getattr(repo, c)
+                for c in RepositoryOut.model_fields
+                if c not in ("html_url", "push_webhook")
+            },
+            "push_webhook": repo.webhook_key_id is not None,
             "html_url": html_url(settings, repo),
         }
     )
@@ -269,8 +275,7 @@ def _location(
     end_line: int,
     symbol: str | None,
 ) -> LocationOut:
-    anchor = f"#L{line}" + (f"-L{end_line}" if end_line > line else "")
-    url = f"{settings.github_web_url.rstrip('/')}/{repo_full_name}/blob/{sha}/{path}{anchor}"
+    url = code_url(settings.github_web_url, repo_full_name, sha, path, line, end_line)
     return LocationOut(path=path, line=line, end_line=end_line, symbol=symbol, url=url)
 
 

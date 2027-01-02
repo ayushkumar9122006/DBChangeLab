@@ -35,6 +35,7 @@ from app.source.models import (
     SourceRepository,
     SourceScan,
 )
+from app.source.providers import code_url
 
 INSERT_BATCH = 2000
 
@@ -366,15 +367,14 @@ async def load_graph(db: AsyncSession, graph: DependencyGraph) -> LoadedGraph:
 
 
 def source_url(web_url: str, data: dict[str, Any]) -> str | None:
-    """The GitHub link to a code location (repository, commit, path and line)."""
+    """The link to a code location (repository, commit, path and line)."""
     repo, sha, path, line = (
         data.get("repository"), data.get("commit_sha"), data.get("path"), data.get("line")
     )  # fmt: skip
     if not (repo and sha and path and isinstance(line, int)):
         return None
     end = data.get("end_line")
-    anchor = f"#L{line}" + (f"-L{end}" if isinstance(end, int) and end > line else "")
-    return f"{web_url.rstrip('/')}/{repo}/blob/{sha}/{path}{anchor}"
+    return code_url(web_url, repo, sha, path, line, end if isinstance(end, int) else None)
 
 
 def node_summary(n: GNode | GraphNode) -> dict[str, Any]:

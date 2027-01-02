@@ -29,6 +29,7 @@ const repo = {
   id: REPO_ID, org_id: ORG_ID, project_id: PROJECT_ID, provider: "github", full_name: "acme/shop",
   default_branch: "main", private: false, access: "public", installation_id: null,
   store_query_text: false, html_url: "https://github.com/acme/shop",
+  push_webhook: false, webhook_received_at: null,
   created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z",
 };
 const scan = {
@@ -111,6 +112,31 @@ function common(repos: unknown[], scans: unknown[] = [], jobs: unknown[] = []) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("source analysis", () => {
+  it("turns on scanning on push and shows the secret once", async () => {
+    const repos: Record<string, unknown>[] = [{ ...repo }];
+    server.use(
+      ...signedIn(),
+      ...common(repos),
+      http.post(`${PROJECT}/repositories/${REPO_ID}/webhook`, () => {
+        repos[0] = { ...repo, push_webhook: true };
+        return HttpResponse.json({ url: "/api/v1/webhooks/push/o/r", secret: "made-up-secret" });
+      }),
+      http.delete(`${PROJECT}/repositories/${REPO_ID}/webhook`, () => {
+        repos[0] = { ...repo };
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderAt(`/orgs/${ORG_ID}/source`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("Scan on push"));
+    await user.click(screen.getByRole("button", { name: "Turn on" }));
+    expect(await screen.findByText("made-up-secret")).toBeInTheDocument();
+    expect(screen.getByText(/^http.*\/api\/v1\/webhooks\/push\/o\/r$/)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Turn off" }));
+    await waitFor(() => expect(screen.queryByText("made-up-secret")).toBeNull());
+    expect(await screen.findByRole("button", { name: "Turn on" })).toBeInTheDocument();
+  });
+
   it("adds a public repository without storing query text by default", async () => {
     let body: Record<string, unknown> | undefined;
     const repos: unknown[] = [];

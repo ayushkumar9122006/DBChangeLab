@@ -300,3 +300,15 @@ export function useFiles(orgId: string, projectId: string, scanId: string, statu
 }
 
 export const shortSha = (sha: string) => sha.slice(0, 10);
+
+/** Makes the push webhook's secret, which is shown once, or removes the webhook. */
+export function useWebhook(orgId: string, projectId: string, repositoryId: string) {
+  const qc = useQueryClient();
+  const params = { path: { org_id: orgId, project_id: projectId, repository_id: repositoryId } };
+  const path = `${ORG}/projects/{project_id}/repositories/{repository_id}/webhook` as const;
+  const onSuccess = () => qc.invalidateQueries({ queryKey: reposKey(orgId, projectId) });
+  return {
+    create: useMutation({ mutationFn: () => unwrap(api.POST(path, { params })), onSuccess }),
+    remove: useMutation({ mutationFn: () => unwrap(api.DELETE(path, { params })), onSuccess }),
+  };
+}

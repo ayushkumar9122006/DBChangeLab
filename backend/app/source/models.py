@@ -11,7 +11,16 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    BigInteger,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -48,8 +57,8 @@ class SourceRepository(IdMixin, TimestampMixin, Base):
     project_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE"), index=True
     )
-    provider: Mapped[str] = mapped_column(String(16))  # github
-    full_name: Mapped[str] = mapped_column(String(200))  # owner/name
+    provider: Mapped[str] = mapped_column(String(16))  # github, gitlab, bitbucket
+    full_name: Mapped[str] = mapped_column(String(200))  # owner/name; see providers.py
     external_id: Mapped[int | None] = mapped_column(BigInteger)
     default_branch: Mapped[str] = mapped_column(String(255))
     private: Mapped[bool]
@@ -60,6 +69,10 @@ class SourceRepository(IdMixin, TimestampMixin, Base):
         ForeignKey("github_installations.id", ondelete="SET NULL")
     )
     store_query_text: Mapped[bool] = mapped_column(default=False)
+    # The secret of the push webhook, encrypted; no webhook when unset.
+    webhook_key_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("org_data_keys.id"))
+    webhook_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    webhook_received_at: Mapped[datetime | None]
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )

@@ -29,6 +29,8 @@ class ChangePassport(IdMixin, Base):
         ForeignKey("change_analyses.id", ondelete="CASCADE"), index=True
     )
     sha256: Mapped[str] = mapped_column(String(64))
+    signature: Mapped[str | None] = mapped_column(String(128))  # base64, see signing.py
+    signing_key_id: Mapped[str | None] = mapped_column(String(16))
     verdict: Mapped[str | None] = mapped_column(String(16))  # of the risk assessment
     outcome: Mapped[str | None] = mapped_column(String(16))  # of the latest verification
     document: Mapped[dict[str, Any]] = mapped_column(JSONB)

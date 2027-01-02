@@ -37,11 +37,16 @@ from app.source import service
 from app.source.archive import ArchiveError, extract
 from app.source.github import GithubClient, GithubError, validate_ref
 from app.source.models import GithubInstallation, SourceRepository
+from app.source.providers import CLIENTS, parse_repository
 
 log = get_logger(__name__)
 
 # Replaced in tests to talk to a fake GitHub.
 github_client_factory: Callable[[Settings], GithubClient] = GithubClient
+
+
+def client_for(provider: str, settings: Settings) -> GithubClient:
+    return CLIENTS.get(provider, github_client_factory)(settings)
 
 
 @dataclass
@@ -60,6 +65,7 @@ class _Shared:
 class _Claim:
     repository_id: uuid.UUID
     project_id: uuid.UUID
+    provider: str
     full_name: str
     default_branch: str
     access: str
@@ -140,6 +146,7 @@ async def _claim(
             installation = inst.installation_id
         return _Claim(
             repository_id=repo.id, project_id=repo.project_id, full_name=repo.full_name,
+            provider=repo.provider,
             default_branch=repo.default_branch, access=repo.access, installation=installation,
             ref=job.params.get("ref"), created_by=job.created_by, attempt=job.attempts,
             max_attempts=job.max_attempts,
@@ -181,10 +188,10 @@ async def _with_heartbeat[T](
 async def _fetch_and_scan(
     database: Database, settings: Settings, claim: _Claim, job_id: uuid.UUID, org_id: uuid.UUID
 ) -> _Fetched:
-    client = github_client_factory(settings)
+    client = client_for(claim.provider, settings)
     shared = _Shared()
     out = _Fetched()
-    owner, name = claim.full_name.split("/", 1)
+    _, owner, name = parse_repository(claim.full_name)
     started = time.monotonic()
     # mkdtemp creates the directory with mode 0700 (private to the worker's user).
     workdir = Path(

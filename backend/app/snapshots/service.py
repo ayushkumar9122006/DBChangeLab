@@ -2,21 +2,26 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from typing import Any
 
 from dbchangelab_connectors.sdk.metadata import ObjectOrigin, SchemaObject, Snapshot
-from dbchangelab_connectors.sdk.schema_diff import diff_objects, summarize
-from sqlalchemy import func, insert, or_, select, text
+from dbchangelab_connectors.sdk.schema_diff import diff_objects, possible_renames, summarize
+from sqlalchemy import delete, exists, func, insert, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.audit.service import record
+from app.changes.models import ChangeAnalysis
+from app.compatibility.models import CompatibilityReport
 from app.core.errors import InvalidInput, NotFound
-from app.snapshots.models import SchemaObjectRecord, SchemaSnapshot
+from app.snapshots.models import SchemaObjectRecord, SchemaSnapshot, SnapshotSchedule
 from app.snapshots.schemas import (
     DiffOut,
     DiffSummaryOut,
     ObjectChangeOut,
+    PossibleRenameOut,
     SchemaObjectOut,
     SnapshotOut,
     SnapshotRef,
@@ -47,7 +52,7 @@ async def store_snapshot(
     )
     previous = await latest_snapshot(db, connection_id)
     comparable = previous is not None and previous.complete and snapshot.complete
-    record = SchemaSnapshot(
+    stored = SchemaSnapshot(
         changed_from_previous=(previous.fingerprint != snapshot.fingerprint)
         if previous is not None and comparable
         else None,
@@ -77,11 +82,11 @@ async def store_snapshot(
         duration_ms=snapshot.duration_ms,
         created_by=created_by,
     )
-    db.add(record)
+    db.add(stored)
     await db.flush()
     rows = [
         {
-            "snapshot_id": record.id,
+            "snapshot_id": stored.id,
             "org_id": org_id,
             "key": o.key,
             "kind": o.kind,
@@ -98,7 +103,43 @@ async def store_snapshot(
     ]
     for start in range(0, len(rows), INSERT_BATCH):
         await db.execute(insert(SchemaObjectRecord), rows[start : start + INSERT_BATCH])
-    return record
+    return stored
+
+
+async def apply_retention(db: AsyncSession, org_id: uuid.UUID, connection_id: uuid.UUID) -> int:
+    """Delete versions beyond the schedule's limit. Deleting a snapshot deletes the analyses made
+    from it, so those that have any are kept whatever their age."""
+    schedule = await db.get(SnapshotSchedule, connection_id)
+    if schedule is None or schedule.keep_versions is None:
+        return 0
+    newest = (
+        select(SchemaSnapshot.id)
+        .where(SchemaSnapshot.connection_id == connection_id)
+        .order_by(SchemaSnapshot.version.desc())
+        .limit(schedule.keep_versions)
+    )
+    removed = list(
+        await db.scalars(
+            delete(SchemaSnapshot)
+            .where(
+                SchemaSnapshot.connection_id == connection_id,
+                SchemaSnapshot.id.not_in(newest),
+                ~exists().where(ChangeAnalysis.snapshot_id == SchemaSnapshot.id),
+                ~exists().where(CompatibilityReport.snapshot_id == SchemaSnapshot.id),
+            )
+            .returning(SchemaSnapshot.version)
+        )
+    )
+    if removed:
+        await record(
+            db,
+            "schema.snapshot.retention",
+            org_id=org_id,
+            resource_type="connection",
+            resource_id=connection_id,
+            details={"versions": sorted(removed), "keep": schedule.keep_versions},
+        )
+    return len(removed)
 
 
 async def latest_snapshot(db: AsyncSession, connection_id: uuid.UUID) -> SchemaSnapshot | None:
@@ -222,6 +263,24 @@ async def get_object(db: AsyncSession, snapshot: SchemaSnapshot, key: str) -> Sc
     return _object_out(row[0], int(row[1]))
 
 
+async def export_json(db: AsyncSession, snapshot: SchemaSnapshot) -> str:
+    rows = await db.scalars(
+        select(SchemaObjectRecord)
+        .where(SchemaObjectRecord.snapshot_id == snapshot.id)
+        .order_by(SchemaObjectRecord.key)
+    )
+    fields = ("key", "kind", "path", "parent_key", "origin", "fingerprint", "definition",
+              "details", "statistics")  # fmt: skip
+    return json.dumps(
+        {
+            "format": "dbchangelab-snapshot-v1",
+            "snapshot": snapshot_out(snapshot).model_dump(mode="json"),
+            "objects": [{f: getattr(row, f) for f in fields} for row in rows],
+        },
+        ensure_ascii=False,
+    )
+
+
 def _to_sdk(row: SchemaObjectRecord) -> SchemaObject:
     return SchemaObject(
         kind=row.kind,
@@ -283,6 +342,7 @@ async def diff_snapshots(
     for row in rows:
         (before if row.snapshot_id == base.id else after).append(_to_sdk(row))
     changes = diff_objects(before, after)
+    renames = possible_renames(before, after)
     summary = summarize(changes)
     return DiffOut(
         base=_ref(base),
@@ -293,4 +353,5 @@ async def diff_snapshots(
         total_changes=len(changes),
         truncated=len(changes) > max_changes,
         changes=[ObjectChangeOut.model_validate(c.model_dump()) for c in changes[:max_changes]],
+        possible_renames=[PossibleRenameOut.model_validate(r.model_dump()) for r in renames],
     )

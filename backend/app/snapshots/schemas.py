@@ -114,6 +114,14 @@ class DiffSummaryOut(BaseModel):
     )
 
 
+class PossibleRenameOut(BaseModel):
+    kind: str
+    before_key: str
+    after_key: str
+    before_path: list[str]
+    after_path: list[str]
+
+
 class DiffOut(BaseModel):
     base: SnapshotRef
     target: SnapshotRef
@@ -125,12 +133,30 @@ class DiffOut(BaseModel):
     total_changes: int
     truncated: bool
     changes: list[ObjectChangeOut]
+    possible_renames: list[PossibleRenameOut] = Field(
+        description="Removed and added pairs that look like a rename. Guesses, not facts: the "
+        "pairs are still counted as removed and added."
+    )
 
 
 class ScheduleRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     interval_hours: int = Field(ge=1, le=720)
+    alert_email: bool = Field(False, description="Email you when the schema changed.")
+    webhook_url: str | None = Field(
+        None,
+        max_length=2000,
+        description="POST to this address when the schema changed. Stored encrypted and never "
+        "returned. Leave out to keep the current one; an empty string removes it.",
+    )
+    keep_versions: int | None = Field(
+        None,
+        ge=2,
+        le=1000,
+        description="Delete older versions beyond this number after each scheduled snapshot, "
+        "except those an analysis or a compatibility report was made from.",
+    )
 
 
 class ScheduleOut(BaseModel):
@@ -140,3 +166,9 @@ class ScheduleOut(BaseModel):
     interval_hours: int
     next_run_at: datetime
     last_run_at: datetime | None
+    alert_email: bool
+    email_available: bool
+    webhook_host: str | None
+    keep_versions: int | None
+    last_alert_at: datetime | None
+    last_alert_error: str | None

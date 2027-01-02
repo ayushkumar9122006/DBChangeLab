@@ -8,7 +8,7 @@ from fastapi import Depends, Request
 
 from app.connections.runner import ConnectorRuntime
 from app.organizations.deps import require_permission_detached
-from app.vault.service import Vault
+from app.vault.deps import VaultDep, get_vault
 
 
 def get_runtime(request: Request) -> ConnectorRuntime:
@@ -16,13 +16,7 @@ def get_runtime(request: Request) -> ConnectorRuntime:
     return runtime
 
 
-def get_vault(request: Request) -> Vault:
-    vault: Vault = request.app.state.vault
-    return vault
-
-
 RuntimeDep = Annotated[ConnectorRuntime, Depends(get_runtime)]
-VaultDep = Annotated[Vault, Depends(get_vault)]
 
 
 __all__ = ["RuntimeDep", "VaultDep", "get_runtime", "get_vault", "require_permission_detached"]

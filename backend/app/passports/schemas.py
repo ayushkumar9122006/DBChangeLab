@@ -19,9 +19,18 @@ class PassportSummaryOut(BaseModel):
     id: uuid.UUID
     analysis_id: uuid.UUID
     sha256: str
+    signature: str | None
+    signing_key_id: str | None
     verdict: str | None
     outcome: str | None
     created_at: datetime
+
+
+class SigningKeyOut(BaseModel):
+    algorithm: str
+    key_id: str
+    public_key: str
+    signed_text: str
 
 
 class PassportOut(PassportSummaryOut):

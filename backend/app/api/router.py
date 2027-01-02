@@ -50,5 +50,7 @@ PUBLIC_ENDPOINTS = frozenset(
         ("POST", "/api/v1/auth/password-reset"),
         ("POST", "/api/v1/auth/invitations/preview"),
         ("POST", "/api/v1/auth/password-reset/confirm"),
+        # Authenticated by the webhook secret of the one repository it names.
+        ("POST", "/api/v1/webhooks/push/{org}/{repository_id}"),
     }
 )

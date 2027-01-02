@@ -2833,6 +2833,14 @@
             "title": "Comparable",
             "type": "boolean"
           },
+          "possible_renames": {
+            "description": "Removed and added pairs that look like a rename. Guesses, not facts: the pairs are still counted as removed and added.",
+            "items": {
+              "$ref": "#/components/schemas/PossibleRenameOut"
+            },
+            "title": "Possible Renames",
+            "type": "array"
+          },
           "same_fingerprint": {
             "title": "Same Fingerprint",
             "type": "boolean"
@@ -2860,7 +2868,8 @@
           "summary",
           "total_changes",
           "truncated",
-          "changes"
+          "changes",
+          "possible_renames"
         ],
         "title": "DiffOut",
         "type": "object"
@@ -4907,7 +4916,7 @@
             "title": "Symbol"
           },
           "url": {
-            "description": "Link to the lines on GitHub at the scanned commit",
+            "description": "Link to the lines on the code host at the scanned commit",
             "title": "Url",
             "type": "string"
           }
@@ -6279,6 +6288,28 @@
             "title": "Sha256",
             "type": "string"
           },
+          "signature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature"
+          },
+          "signing_key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signing Key Id"
+          },
           "unavailable": {
             "items": {
               "type": "string"
@@ -6302,6 +6333,8 @@
           "id",
           "analysis_id",
           "sha256",
+          "signature",
+          "signing_key_id",
           "verdict",
           "outcome",
           "created_at",
@@ -6358,6 +6391,28 @@
             "title": "Sha256",
             "type": "string"
           },
+          "signature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature"
+          },
+          "signing_key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signing Key Id"
+          },
           "verdict": {
             "anyOf": [
               {
@@ -6374,6 +6429,8 @@
           "id",
           "analysis_id",
           "sha256",
+          "signature",
+          "signing_key_id",
           "verdict",
           "outcome",
           "created_at"
@@ -6690,6 +6747,45 @@
           "warnings"
         ],
         "title": "PlanReport",
+        "type": "object"
+      },
+      "PossibleRenameOut": {
+        "properties": {
+          "after_key": {
+            "title": "After Key",
+            "type": "string"
+          },
+          "after_path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "After Path",
+            "type": "array"
+          },
+          "before_key": {
+            "title": "Before Key",
+            "type": "string"
+          },
+          "before_path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Before Path",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "before_key",
+          "after_key",
+          "before_path",
+          "after_path"
+        ],
+        "title": "PossibleRenameOut",
         "type": "object"
       },
       "PredictionOut": {
@@ -8253,7 +8349,7 @@
             "title": "Installation Id"
           },
           "repository": {
-            "description": "'owner/name' or a github.com URL",
+            "description": "'owner/name' on GitHub, or a github.com, gitlab.com or bitbucket.org URL",
             "maxLength": 300,
             "minLength": 3,
             "title": "Repository",
@@ -8368,6 +8464,11 @@
             "title": "Provider",
             "type": "string"
           },
+          "push_webhook": {
+            "description": "A push to the default branch starts a scan.",
+            "title": "Push Webhook",
+            "type": "boolean"
+          },
           "store_query_text": {
             "title": "Store Query Text",
             "type": "boolean"
@@ -8376,6 +8477,18 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "webhook_received_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Received At"
           }
         },
         "required": [
@@ -8390,6 +8503,8 @@
           "installation_id",
           "store_query_text",
           "html_url",
+          "push_webhook",
+          "webhook_received_at",
           "created_at",
           "updated_at"
         ],
@@ -9318,14 +9433,56 @@
       },
       "ScheduleOut": {
         "properties": {
+          "alert_email": {
+            "title": "Alert Email",
+            "type": "boolean"
+          },
           "connection_id": {
             "format": "uuid",
             "title": "Connection Id",
             "type": "string"
           },
+          "email_available": {
+            "title": "Email Available",
+            "type": "boolean"
+          },
           "interval_hours": {
             "title": "Interval Hours",
             "type": "integer"
+          },
+          "keep_versions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Versions"
+          },
+          "last_alert_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Alert At"
+          },
+          "last_alert_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Alert Error"
           },
           "last_run_at": {
             "anyOf": [
@@ -9343,13 +9500,30 @@
             "format": "date-time",
             "title": "Next Run At",
             "type": "string"
+          },
+          "webhook_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Host"
           }
         },
         "required": [
           "connection_id",
           "interval_hours",
           "next_run_at",
-          "last_run_at"
+          "last_run_at",
+          "alert_email",
+          "email_available",
+          "webhook_host",
+          "keep_versions",
+          "last_alert_at",
+          "last_alert_error"
         ],
         "title": "ScheduleOut",
         "type": "object"
@@ -9357,11 +9531,44 @@
       "ScheduleRequest": {
         "additionalProperties": false,
         "properties": {
+          "alert_email": {
+            "default": false,
+            "description": "Email you when the schema changed.",
+            "title": "Alert Email",
+            "type": "boolean"
+          },
           "interval_hours": {
             "maximum": 720.0,
             "minimum": 1.0,
             "title": "Interval Hours",
             "type": "integer"
+          },
+          "keep_versions": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Delete older versions beyond this number after each scheduled snapshot, except those an analysis or a compatibility report was made from.",
+            "title": "Keep Versions"
+          },
+          "webhook_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "POST to this address when the schema changed. Stored encrypted and never returned. Leave out to keep the current one; an empty string removes it.",
+            "title": "Webhook Url"
           }
         },
         "required": [
@@ -9523,6 +9730,34 @@
           "current"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SigningKeyOut": {
+        "properties": {
+          "algorithm": {
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "public_key": {
+            "title": "Public Key",
+            "type": "string"
+          },
+          "signed_text": {
+            "title": "Signed Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "key_id",
+          "public_key",
+          "signed_text"
+        ],
+        "title": "SigningKeyOut",
         "type": "object"
       },
       "SnapshotOut": {
@@ -10764,6 +10999,44 @@
           "created_at"
         ],
         "title": "VersionOut",
+        "type": "object"
+      },
+      "WebhookResultOut": {
+        "properties": {
+          "scan": {
+            "enum": [
+              "started",
+              "already_running",
+              "not_needed"
+            ],
+            "title": "Scan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan"
+        ],
+        "title": "WebhookResultOut",
+        "type": "object"
+      },
+      "WebhookSecretOut": {
+        "properties": {
+          "secret": {
+            "description": "Shown once. Creating it again replaces it.",
+            "title": "Secret",
+            "type": "string"
+          },
+          "url": {
+            "description": "Where the host should send push events (JSON).",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "secret"
+        ],
+        "title": "WebhookSecretOut",
         "type": "object"
       },
       "WorkloadComparisonOut": {
@@ -14000,7 +14273,7 @@
         ]
       },
       "put": {
-        "description": "Take a snapshot every ``interval_hours``, starting within a minute. One that differs from\nthe latest is stored and recorded as drift; one that does not is not stored.",
+        "description": "Take a snapshot every ``interval_hours``, starting within a minute. One that differs from\nthe latest is stored, recorded as drift and announced where the schedule says; one that does\nnot is not stored. Emails go to whoever saved the schedule last.",
         "operationId": "set_schedule_api_v1_organizations__org_id__projects__project_id__connections__connection_id__schedule_put",
         "parameters": [
           {
@@ -16112,6 +16385,60 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/passport-signing-key": {
+      "get": {
+        "description": "The public key that checks the signature of an exported passport.",
+        "operationId": "signing_key_api_v1_organizations__org_id__projects__project_id__passport_signing_key_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SigningKeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Signing Key",
+        "tags": [
+          "change passports"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/projects/{project_id}/passports": {
       "get": {
         "operationId": "list_passports_api_v1_organizations__org_id__projects__project_id__passports_get",
@@ -17132,6 +17459,124 @@
           }
         },
         "summary": "Start Scan",
+        "tags": [
+          "source"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/repositories/{repository_id}/webhook": {
+      "delete": {
+        "operationId": "delete_webhook_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__webhook_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "repository_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Repository Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Webhook",
+        "tags": [
+          "source"
+        ]
+      },
+      "post": {
+        "description": "Make the secret for a push webhook, replacing any earlier one. Enter the address and the\nsecret in the repository's webhook settings, with push events sent as JSON.",
+        "operationId": "create_webhook_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__webhook_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "repository_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Repository Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSecretOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Webhook",
         "tags": [
           "source"
         ]
@@ -18285,6 +18730,63 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/snapshots/{snapshot_id}/export": {
+      "get": {
+        "description": "The whole snapshot as one JSON file: its description and every object.",
+        "operationId": "export_snapshot_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Snapshot",
+        "tags": [
+          "schemas"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/projects/{project_id}/snapshots/{snapshot_id}/object": {
       "get": {
         "operationId": "get_object_api_v1_organizations__org_id__projects__project_id__snapshots__snapshot_id__object_get",
@@ -19122,6 +19624,60 @@
         "summary": "Compare Captures",
         "tags": [
           "workload"
+        ]
+      }
+    },
+    "/api/v1/webhooks/push/{org}/{repository_id}": {
+      "post": {
+        "description": "Called by GitHub, GitLab or Bitbucket, not by people. A push to the default branch starts\na scan. The sender is checked with the repository's webhook secret.",
+        "operationId": "receive_push_api_v1_webhooks_push__org___repository_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "repository_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Repository Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Receive Push",
+        "tags": [
+          "source"
         ]
       }
     }

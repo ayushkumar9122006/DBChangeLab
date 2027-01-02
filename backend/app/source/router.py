@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Body, Depends, Query, Response, status
+from fastapi import APIRouter, Body, Depends, Query, Request, Response, status
+from sqlalchemy import select
 
 from app.audit.service import Outcome, record, record_detached
 from app.auth.permissions import Permission
@@ -19,16 +21,16 @@ from app.jobs.router import DispatcherDep
 from app.jobs.schemas import JobOut
 from app.organizations.deps import OrgContext, require_permission, require_permission_detached
 from app.projects.service import get_project
-from app.source import executor, service
+from app.source import executor, service, webhooks
 from app.source.github import (
     GithubClient,
     GithubError,
     check_state,
     make_state,
-    split_full_name,
     validate_ref,
 )
 from app.source.models import SourceRepository, SourceScan
+from app.source.providers import parse_repository
 from app.source.schemas import (
     ComponentOut,
     FactOut,
@@ -45,7 +47,10 @@ from app.source.schemas import (
     ScanOut,
     ScanRequest,
     TargetSummaryOut,
+    WebhookResultOut,
+    WebhookSecretOut,
 )
+from app.vault.deps import VaultDep
 
 router = APIRouter(tags=["source"])
 ORG = "/organizations/{org_id}"
@@ -80,7 +85,15 @@ def _github_failure(exc: GithubError) -> Exception:
         return InvalidInput(exc.message)
     if exc.category == "configuration_error":
         return ServiceUnavailable(exc.message)
-    return ServiceUnavailable(f"GitHub request failed: {exc.message}")
+    return ServiceUnavailable(exc.message)
+
+
+def _not_public(client: GithubClient, name: str) -> InvalidInput:
+    hint = " Private repositories need a GitHub App installation."
+    return InvalidInput(
+        f"{name} is not a public {client.label} repository."
+        + (hint if client.label == "GitHub" else "")
+    )
 
 
 # -- GitHub App -----------------------------------------------------------------------------
@@ -215,9 +228,13 @@ async def add_repository(
     GitHub App installation that includes them."""
     org_id, user_id = ctx.organization.id, ctx.principal.user.id
     try:
-        owner, name = split_full_name(body.repository)
+        provider, owner, name = parse_repository(body.repository)
     except ValueError as exc:
         raise InvalidInput(str(exc)) from exc
+    if provider != "github":
+        if body.access != "public":
+            raise InvalidInput("Only public repositories can be read from this host.")
+        github = executor.client_for(provider, settings)
     installation_github_id: int | None = None
     async with database.sessionmaker() as db, db.begin():
         await set_tenant_context(db, user_id=user_id, org_id=org_id)
@@ -236,23 +253,17 @@ async def add_repository(
         info = await github.repository(owner, name, token)
     except GithubError as exc:
         if body.access == "public" and exc.category in ("not_found", "access_denied"):
-            raise InvalidInput(
-                f"{owner}/{name} is not a public GitHub repository. Private repositories "
-                "need a GitHub App installation."
-            ) from exc
+            raise _not_public(github, f"{owner}/{name}") from exc
         raise _github_failure(exc) from exc
     if body.access == "public" and info.private:
         # The same answer as for a missing one: the server's token must reveal nothing.
-        raise InvalidInput(
-            f"{owner}/{name} is not a public GitHub repository. Private repositories "
-            "need a GitHub App installation."
-        )
+        raise _not_public(github, f"{owner}/{name}")
     async with database.sessionmaker() as db, db.begin():
         await set_tenant_context(db, user_id=user_id, org_id=org_id)
         repo = await service.add_repository(
             db,
             SourceRepository(
-                org_id=org_id, project_id=project_id, provider="github", full_name=info.full_name,
+                org_id=org_id, project_id=project_id, provider=provider, full_name=info.full_name,
                 external_id=info.external_id, default_branch=info.default_branch,
                 private=info.private, access=body.access,
                 installation_id=body.installation_id if body.access == "github_app" else None,
@@ -327,6 +338,103 @@ async def delete_repository(
         resource_id=repository_id, details={"full_name": repo.full_name},
     )  # fmt: skip
     return Response(status_code=204)
+
+
+# -- push webhooks --------------------------------------------------------------------------
+@router.post(REPO + "/webhook", response_model=WebhookSecretOut)
+async def create_webhook(
+    project_id: uuid.UUID,
+    repository_id: uuid.UUID,
+    ctx: ManageRepos,
+    db: DbSession,
+    vault: VaultDep,
+    settings: SettingsDep,
+    meta: RequestMetaDep,
+) -> WebhookSecretOut:
+    """Make the secret for a push webhook, replacing any earlier one. Enter the address and the
+    secret in the repository's webhook settings, with push events sent as JSON."""
+    repo = await service.get_repository(db, ctx.organization.id, project_id, repository_id)
+    secret = await webhooks.set_secret(db, vault, repo)
+    await record(
+        db, "repository.webhook.create", meta=meta, org_id=ctx.organization.id,
+        actor_user_id=ctx.principal.user.id, resource_type="source_repository",
+        resource_id=repo.id, details={"full_name": repo.full_name},
+    )  # fmt: skip
+    base = (settings.public_url or "").rstrip("/")
+    path = f"/api/v1/webhooks/push/{ctx.organization.id}/{repo.id}"
+    return WebhookSecretOut(url=base + path, secret=secret)
+
+
+@router.delete(REPO + "/webhook", status_code=204)
+async def delete_webhook(
+    project_id: uuid.UUID,
+    repository_id: uuid.UUID,
+    ctx: ManageRepos,
+    db: DbSession,
+    meta: RequestMetaDep,
+) -> Response:
+    repo = await service.get_repository(db, ctx.organization.id, project_id, repository_id)
+    repo.webhook_key_id = repo.webhook_ciphertext = None
+    await record(
+        db, "repository.webhook.delete", meta=meta, org_id=ctx.organization.id,
+        actor_user_id=ctx.principal.user.id, resource_type="source_repository",
+        resource_id=repo.id, details={"full_name": repo.full_name},
+    )  # fmt: skip
+    return Response(status_code=204)
+
+
+@router.post("/webhooks/push/{org}/{repository_id}", response_model=WebhookResultOut)
+async def receive_push(
+    org: uuid.UUID,
+    repository_id: uuid.UUID,
+    request: Request,
+    database: DatabaseDep,
+    vault: VaultDep,
+    dispatcher: DispatcherDep,
+    limiter: RateLimiterDep,
+    settings: SettingsDep,
+) -> WebhookResultOut:
+    """Called by GitHub, GitLab or Bitbucket, not by people. A push to the default branch starts
+    a scan. The sender is checked with the repository's webhook secret."""
+    await limiter.hit(f"push-webhook:{repository_id}", 120, 60)
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > webhooks.MAX_BODY:
+            raise InvalidInput("The event is too large.")
+    async with database.sessionmaker() as db, db.begin():
+        await set_tenant_context(db, org_id=org)
+        repo = await db.scalar(
+            select(SourceRepository).where(
+                SourceRepository.id == repository_id, SourceRepository.org_id == org
+            )
+        )
+        secret = await webhooks.read_secret(db, vault, repo) if repo else None
+        if repo is None or secret is None:
+            raise NotFound("No such webhook.")
+        if not webhooks.authentic(repo.provider, secret, request.headers, body):
+            raise NotFound("No such webhook.")
+        repo.webhook_received_at = datetime.now(UTC)
+        if repo.default_branch not in webhooks.pushed_branches(
+            repo.provider, request.headers, body
+        ):
+            return WebhookResultOut(scan="not_needed")
+        await limiter.hit(f"source-scan:org:{org}", settings.source_scan_rate_per_hour, 3600)
+        job, created = await jobs.create_job(
+            db, org_id=org, project_id=repo.project_id, kind=JobKind.SOURCE_SCAN.value,
+            resource_type="source_repository", resource_id=repo.id,
+            params={"ref": None, "trigger": "push"}, created_by=None,
+            max_attempts=settings.source_scan_max_attempts,
+        )  # fmt: skip
+        if created:
+            await record(
+                db, "source.scan.request", org_id=org, resource_type="source_repository",
+                resource_id=repo.id, details={"job_id": str(job.id), "trigger": "push"},
+            )  # fmt: skip
+        job_id = job.id
+    if created:
+        dispatcher.enqueue(job_id, org)
+    return WebhookResultOut(scan="started" if created else "already_running")
 
 
 # -- scans ----------------------------------------------------------------------------------

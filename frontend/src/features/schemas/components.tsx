@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Badge, Button, Card, EmptyState, ErrorBanner, Spinner } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
@@ -11,6 +12,8 @@ import {
   useCaptureSnapshot,
   useLatestJob,
   useSchedule,
+  type Schedule,
+  type ScheduleRequest,
   type Snapshot,
 } from "./hooks";
 
@@ -207,7 +210,17 @@ function SchedulePicker({
           className={selectClass}
           value={hours ?? ""}
           disabled={!canChange || query.isPending || save.isPending}
-          onChange={(e) => save.mutate(e.target.value === "" ? null : Number(e.target.value))}
+          onChange={(e) =>
+            save.mutate(
+              e.target.value === ""
+                ? null
+                : {
+                    interval_hours: Number(e.target.value),
+                    alert_email: query.data?.alert_email ?? false,
+                    keep_versions: query.data?.keep_versions ?? null,
+                  },
+            )
+          }
         >
           <option value="">Off</option>
           {INTERVALS.map(([h, label]) => (
@@ -221,12 +234,131 @@ function SchedulePicker({
           A new version is kept only when the schema changed.
         </span>
       </label>
+      {query.data ? (
+        <AlertSettings
+          key={`${query.data.webhook_host}-${query.data.alert_email}-${query.data.keep_versions}`}
+          schedule={query.data}
+          canChange={canChange}
+          saving={save.isPending}
+          onSave={(body) => save.mutate(body)}
+        />
+      ) : null}
       {save.error || query.error ? (
         <div className="mt-2">
           <ErrorBanner message={errorMessage(save.error ?? query.error)} />
         </div>
       ) : null}
     </div>
+  );
+}
+
+function AlertSettings({
+  schedule,
+  canChange,
+  saving,
+  onSave,
+}: {
+  schedule: Schedule;
+  canChange: boolean;
+  saving: boolean;
+  onSave: (body: ScheduleRequest) => void;
+}) {
+  const [email, setEmail] = useState(schedule.alert_email);
+  const [webhook, setWebhook] = useState("");
+  const [keep, setKeep] = useState(schedule.keep_versions?.toString() ?? "");
+  const submit = (webhookUrl: string | undefined) =>
+    onSave({
+      interval_hours: schedule.interval_hours,
+      alert_email: email,
+      webhook_url: webhookUrl,
+      keep_versions: keep === "" ? null : Number(keep),
+    });
+  const last = schedule.last_alert_at ? new Date(schedule.last_alert_at).toLocaleString() : null;
+  return (
+    <details className="mt-3 text-sm text-slate-400">
+      <summary className="cursor-pointer">
+        Alerts and retention
+        <span className="ml-2 text-xs text-slate-500">
+          {[
+            schedule.webhook_host ? `webhook to ${schedule.webhook_host}` : null,
+            schedule.alert_email ? "email" : null,
+            schedule.keep_versions ? `keeps ${schedule.keep_versions} versions` : null,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "no alerts"}
+        </span>
+      </summary>
+      <form
+        className="mt-3 space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit(webhook || undefined);
+        }}
+      >
+        <label className="block">
+          Webhook address for schema changes
+          <input
+            type="url"
+            className={`${selectClass} mt-1 w-full`}
+            placeholder={schedule.webhook_host ? "Leave empty to keep the current one" : "https://"}
+            value={webhook}
+            disabled={!canChange}
+            onChange={(e) => setWebhook(e.target.value)}
+          />
+          <span className="text-xs text-slate-500">
+            Slack-compatible. Stored encrypted and never shown again.
+          </span>
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={email}
+            disabled={!canChange || !schedule.email_available}
+            onChange={(e) => setEmail(e.target.checked)}
+          />
+          Email me
+          {schedule.email_available ? null : (
+            <span className="text-xs text-slate-500">(email is not set up on this server)</span>
+          )}
+        </label>
+        <label className="flex flex-wrap items-center gap-2">
+          Versions to keep
+          <input
+            type="number"
+            min={2}
+            max={1000}
+            className={`${selectClass} w-24`}
+            placeholder="all"
+            value={keep}
+            disabled={!canChange}
+            onChange={(e) => setKeep(e.target.value)}
+          />
+          <span className="text-xs text-slate-500">
+            Older ones are deleted, except those an analysis was made from.
+          </span>
+        </label>
+        {last ? (
+          <p className="text-xs">
+            Last alert {last}
+            {schedule.last_alert_error ? (
+              <span className="text-amber-300">: the webhook {schedule.last_alert_error}</span>
+            ) : null}
+          </p>
+        ) : null}
+        {canChange ? (
+          <div className="flex gap-2">
+            <Button type="submit" variant="secondary" disabled={saving}>
+              Save alerts
+            </Button>
+            {schedule.webhook_host ? (
+              <Button type="button" variant="ghost" disabled={saving} onClick={() => submit("")}>
+                Remove webhook
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </form>
+    </details>
   );
 }
 

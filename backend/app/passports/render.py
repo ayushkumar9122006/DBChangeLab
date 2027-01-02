@@ -86,8 +86,10 @@ def _md_block(key: str, value: Any, depth: int) -> list[str]:
     return [*lines, ""]
 
 
-def markdown(document: dict[str, Any], digest: str) -> str:
+def markdown(document: dict[str, Any], digest: str, signature: str | None = None) -> str:
     lines = ["# Change passport", "", f"SHA-256 of the document: `{digest}`", ""]
+    if signature:
+        lines += [f"Ed25519 signature: `{signature}`", ""]
     for key, value in _sections(document):
         lines += _md_block(key, value, 2)
     return "\n".join(lines) + "\n"
@@ -127,7 +129,7 @@ STYLE = (
 )
 
 
-def to_html(document: dict[str, Any], digest: str) -> str:
+def to_html(document: dict[str, Any], digest: str, signature: str | None = None) -> str:
     """One self-contained page without scripts or external resources."""
     body = "".join(_html(key, value, 2) for key, value in _sections(document))
     return (
@@ -135,5 +137,7 @@ def to_html(document: dict[str, Any], digest: str) -> str:
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
         "style-src 'unsafe-inline'\">"
         f"<title>Change passport</title><style>{STYLE}</style><h1>Change passport</h1>"
-        f"<p>SHA-256 of the document: <code>{html.escape(digest)}</code></p>{body}</html>"
+        f"<p>SHA-256 of the document: <code>{html.escape(digest)}</code></p>"
+        + (f"<p>Ed25519 signature: <code>{html.escape(signature)}</code></p>" if signature else "")
+        + f"{body}</html>"
     )

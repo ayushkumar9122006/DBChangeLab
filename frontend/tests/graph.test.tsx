@@ -192,6 +192,35 @@ describe("dependency graph", () => {
     expect(within(evidence).getByText("confidence 1.00")).toBeInTheDocument();
   });
 
+  it("finds the path between two nodes", async () => {
+    const asked: string[] = [];
+    server.use(...signedIn(), ...baseHandlers(),
+      http.get(`${GRAPH}/path`, ({ request }) => {
+        const url = new URL(request.url);
+        asked.push(`${url.searchParams.get("from")}>${url.searchParams.get("to")}`);
+        return HttpResponse.json(
+          url.searchParams.get("to") === "1"
+            ? { found: true, certainty: "confirmed", nodes: [cancel, orders], steps: [
+                { src: cancel.id, dst: 1, edge_id: 10, kind: "writes", relation: "writes",
+                  certainty: "confirmed", edge_certainty: "confirmed" }] }
+            : { found: false, certainty: null, nodes: [], steps: [] },
+        );
+      }),
+    );
+    renderAt(`/orgs/${ORG_ID}/graph`);
+    const list = await screen.findByRole("list", { name: "Nodes" });
+    await userEvent.click(within(list).getByText(cancel.label));
+    await userEvent.click(await screen.findByRole("tab", { name: "Path to…" }));
+    const lists = await screen.findAllByRole("list", { name: "Nodes" });
+    await userEvent.click(await within(lists[1]!).findByText("public.orders"));
+    const path = await screen.findByRole("region", { name: "Path" });
+    expect(within(path).getByText("writes")).toBeInTheDocument();
+    expect(path).toHaveTextContent("→ public.orders");
+    await userEvent.click(within(lists[1]!).getByText("product_reviews"));
+    expect(await screen.findByText(/No path/)).toBeInTheDocument();
+    expect(asked[0]).toBe(`${cancel.id}>1`);
+  });
+
   it("draws the neighbourhood of a node", async () => {
     server.use(...signedIn(), ...baseHandlers());
     renderAt(`/orgs/${ORG_ID}/graph`);

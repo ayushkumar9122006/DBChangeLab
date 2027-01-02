@@ -9,6 +9,8 @@ real GitHub API and only runs when ``DBCL_LIVE_GITHUB=1``.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import io
 import json
 import os
@@ -30,9 +32,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.config import Settings
 from app.jobs.runner import execute_job
-from app.source import executor
+from app.source import executor, webhooks
 from app.source.archive import ArchiveError, extract
 from app.source.github import GithubClient, check_state, make_state, split_full_name, validate_ref
+from app.source.providers import code_url, parse_repository
 from tests.conftest import ORGS, ApiUser
 from tests.test_connections import _member
 
@@ -629,6 +632,127 @@ async def test_server_token_never_reads_a_private_repository(
     job = await _scan(src, repo)
     assert job["status"] == "failed" and job["error"]["category"] == "not_found"
     assert not any("tarball" in r.url.path for r in fake.requests)
+
+
+# -- other hosts and push webhooks ----------------------------------------------------------
+def test_repository_hosts_and_links() -> None:
+    assert parse_repository("acme/shop") == ("github", "acme", "shop")
+    assert parse_repository("https://gitlab.com/a/b/c.git") == ("gitlab", "a/b", "c")
+    assert parse_repository("bitbucket.org/team/app") == ("bitbucket", "team", "app")
+    for bad in ("gitlab.com/a", "bitbucket.org/a/b/c", "gitlab.com/a/../b", "example.com/a/b",
+                "https://gitlab.com.evil.test/a/b"):  # fmt: skip
+        with pytest.raises(ValueError):
+            parse_repository(bad)
+    web = "https://github.com"
+    assert code_url(web, "a/b", "s", "x.py", 3, 5) == f"{web}/a/b/blob/s/x.py#L3-L5"
+    assert code_url(web, "gitlab.com/a/b", "s", "x.py", 3, 5) == (
+        "https://gitlab.com/a/b/-/blob/s/x.py#L3-5"
+    )
+    assert code_url(web, "bitbucket.org/a/b", "s", "x.py", 3) == (
+        "https://bitbucket.org/a/b/src/s/x.py#lines-3"
+    )
+
+
+@pytest.mark.parametrize("provider", ["github", "gitlab", "bitbucket"])
+def test_webhook_senders_are_checked(provider: str) -> None:
+    after = {"ref": "refs/heads/feature/x", "after": SHA}
+    body = json.dumps(
+        {"push": {"changes": [{"new": {"type": "branch", "name": "feature/x"}}, {"new": None}]}}
+        if provider == "bitbucket" else after
+    ).encode()  # fmt: skip
+    signed = "sha256=" + hmac.new(b"s3cret", body, hashlib.sha256).hexdigest()
+    headers = {
+        "github": {"x-github-event": "push", "x-hub-signature-256": signed},
+        "gitlab": {"x-gitlab-event": "Push Hook", "x-gitlab-token": "s3cret"},
+        "bitbucket": {"x-event-key": "repo:push", "x-hub-signature": signed},
+    }[provider]
+    assert webhooks.authentic(provider, "s3cret", headers, body)
+    assert not webhooks.authentic(provider, "other", headers, body)
+    assert not webhooks.authentic(provider, "s3cret", {}, body)
+    assert webhooks.pushed_branches(provider, headers, body) == {"feature/x"}
+    assert webhooks.pushed_branches(provider, {}, body) == set()
+    for junk in (b"", b"[]", b"null", b'{"push": 1}'):
+        assert webhooks.pushed_branches(provider, headers, junk) == set()
+    deleted = json.dumps(after | {"after": "0" * 40}).encode()
+    assert webhooks.pushed_branches(provider, headers, deleted) == set()
+
+
+async def test_push_webhook_starts_a_scan(
+    src: dict[str, Any], client: httpx.AsyncClient, make_user: Any
+) -> None:
+    repo = (await _add(src)).json()
+    assert repo["push_webhook"] is False
+    hook = f"{src['repos']}/{repo['id']}/webhook"
+    made = (await src["owner"].post(hook)).json()
+    path = made["url"]
+    assert path == f"/api/v1/webhooks/push/{src['org']['id']}/{repo['id']}"
+    shown = await src["owner"].get(f"{src['repos']}/{repo['id']}")
+    assert shown.json()["push_webhook"] is True and made["secret"] not in shown.text
+
+    async def push(ref: str, secret: str, event: str = "push") -> httpx.Response:
+        body = json.dumps({"ref": ref, "after": SHA}).encode()
+        sig = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+        return await client.post(path, content=body, headers={
+            "content-type": "application/json", "x-github-event": event,
+            "x-hub-signature-256": sig,
+        })  # fmt: skip
+
+    queue = src["app"].state.job_dispatcher.enqueued
+    assert (await push("refs/heads/main", "wrong")).status_code == 404
+    assert (await push("refs/heads/other", made["secret"])).json() == {"scan": "not_needed"}
+    assert (await push("", made["secret"], "ping")).json() == {"scan": "not_needed"}
+    assert queue == []
+    assert (await push("refs/heads/main", made["secret"])).json() == {"scan": "started"}
+    assert (await push("refs/heads/main", made["secret"])).json() == {"scan": "already_running"}
+    assert len(queue) == 1
+    await execute_job(
+        src["app"].state.database, src["app"].state.vault, src["app"].state.connector_runtime,
+        *queue[0][:2],
+    )  # fmt: skip
+    scans = (await src["owner"].get(f"{src['repos']}/{repo['id']}/scans")).json()["items"]
+    assert [s["commit_sha"] for s in scans] == [SHA]
+    assert (await src["owner"].get(f"{src['repos']}/{repo['id']}")).json()["webhook_received_at"]
+
+    again = (await src["owner"].post(hook)).json()  # a new secret ends the old one
+    assert (await push("refs/heads/main", made["secret"])).status_code == 404
+    viewer = await _member(make_user, src, "hooks@example.com", "viewer")
+    assert (await viewer.post(hook)).status_code == 403
+    assert (await src["owner"].delete(hook)).status_code == 204
+    assert (await push("refs/heads/main", again["secret"])).status_code == 404
+
+
+@pytest.mark.skipif(os.environ.get("DBCL_LIVE_HOSTS") != "1", reason="set DBCL_LIVE_HOSTS=1")
+@pytest.mark.parametrize(
+    ("url", "code_link"),
+    [
+        ("https://gitlab.com/docker-web/postgresql-flask-rest-api-docker-example", "/-/blob/"),
+        ("https://bitbucket.org/atlassian/django_scim", "/src/"),
+    ],
+)
+async def test_live_scan_of_other_hosts(
+    setup: dict[str, Any], app: Any, url: str, code_link: str
+) -> None:
+    """Fetches a small public repository from the real host and analyses it."""
+    org_id, project_id = setup["org"]["id"], setup["project"]["id"]
+    project = f"{ORGS}/{org_id}/projects/{project_id}"
+    resp = await setup["owner"].post(f"{project}/repositories", json={"repository": url})
+    assert resp.status_code == 201, resp.text
+    repo = resp.json()
+    assert repo["html_url"] == url and repo["access"] == "public"
+    job = (await setup["owner"].post(f"{project}/repositories/{repo['id']}/scans")).json()
+    await _run(app, job)
+    done = (await setup["owner"].get(f"{ORGS}/{org_id}/jobs/{job['id']}")).json()
+    assert done["status"] == "succeeded", done.get("error")
+    scan = f"{project}/scans/{done['result']['scan_id']}"
+    files = (await setup["owner"].get(scan)).json()["languages"]
+    assert files.get("python")
+    components = (await setup["owner"].get(f"{scan}/components")).json()["items"]
+    links = [c["location"]["url"] for c in components]
+    print(url, files, links[:3])
+    assert all(code_link in link for link in links)
+    if links:
+        async with httpx.AsyncClient(follow_redirects=True) as web:
+            assert (await web.get(links[0].split("#")[0])).status_code == 200
 
 
 @pytest.mark.skipif(os.environ.get("DBCL_LIVE_GITHUB") != "1", reason="set DBCL_LIVE_GITHUB=1")

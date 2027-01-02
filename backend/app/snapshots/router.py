@@ -9,10 +9,12 @@ from fastapi import APIRouter, Body, Depends, Query, Response, status
 from app.audit.service import record
 from app.auth.permissions import Permission
 from app.connections import service as connections
-from app.connections.deps import RuntimeDep, require_permission_detached
+from app.connections.deps import RuntimeDep, VaultDep, require_permission_detached
+from app.core.config import Settings
 from app.core.db import set_tenant_context
 from app.core.deps import DatabaseDep, DbSession, RateLimiterDep, RequestMetaDep, SettingsDep
 from app.core.errors import InvalidInput
+from app.core.mail import mail_configured
 from app.core.pagination import Page, PageParams, page_params
 from app.jobs import service as jobs
 from app.jobs.models import JobKind
@@ -20,7 +22,7 @@ from app.jobs.router import DispatcherDep
 from app.jobs.schemas import JobOut
 from app.organizations.deps import OrgContext, require_permission
 from app.projects.service import get_project
-from app.snapshots import service
+from app.snapshots import alerts, service
 from app.snapshots.models import SchemaSnapshot, SnapshotSchedule
 from app.snapshots.schemas import (
     DiffOut,
@@ -131,6 +133,34 @@ async def get_snapshot(
     return service.snapshot_out(await _snapshot(db, ctx, project_id, snapshot_id))
 
 
+@router.get(SNAPSHOT + "/export", response_class=Response)
+async def export_snapshot(
+    project_id: uuid.UUID,
+    snapshot_id: uuid.UUID,
+    ctx: ReadSchemas,
+    db: DbSession,
+    meta: RequestMetaDep,
+) -> Response:
+    """The whole snapshot as one JSON file: its description and every object."""
+    snap = await _snapshot(db, ctx, project_id, snapshot_id)
+    body = await service.export_json(db, snap)
+    await record(
+        db,
+        "schema.snapshot.export",
+        meta=meta,
+        org_id=ctx.organization.id,
+        actor_user_id=ctx.principal.user.id,
+        resource_type="schema_snapshot",
+        resource_id=snap.id,
+        details={"version": snap.version},
+    )
+    return Response(
+        body,
+        media_type="application/json",
+        headers={"content-disposition": f'attachment; filename="snapshot-{snap.id}.json"'},
+    )
+
+
 @router.get(SNAPSHOT + "/objects", response_model=ObjectPage)
 async def list_objects(
     project_id: uuid.UUID,
@@ -184,13 +214,27 @@ SCHEDULE = PROJECT + "/connections/{connection_id}/schedule"
 ManageSchedules = Annotated[OrgContext, Depends(require_permission(Permission.SCHEMA_SNAPSHOT))]
 
 
+def _schedule_out(schedule: SnapshotSchedule, settings: Settings) -> ScheduleOut:
+    return ScheduleOut(
+        connection_id=schedule.connection_id, interval_hours=schedule.interval_hours,
+        next_run_at=schedule.next_run_at, last_run_at=schedule.last_run_at,
+        alert_email=schedule.alert_email, email_available=mail_configured(settings),
+        webhook_host=schedule.webhook_host, keep_versions=schedule.keep_versions,
+        last_alert_at=schedule.last_alert_at, last_alert_error=schedule.last_alert_error,
+    )  # fmt: skip
+
+
 @router.get(SCHEDULE, response_model=ScheduleOut | None)
 async def get_schedule(
-    project_id: uuid.UUID, connection_id: uuid.UUID, ctx: ReadSchemas, db: DbSession
+    project_id: uuid.UUID,
+    connection_id: uuid.UUID,
+    ctx: ReadSchemas,
+    db: DbSession,
+    settings: SettingsDep,
 ) -> ScheduleOut | None:
     await connections.get_connection(db, ctx.organization.id, project_id, connection_id)
     schedule = await db.get(SnapshotSchedule, connection_id)
-    return ScheduleOut.model_validate(schedule) if schedule else None
+    return _schedule_out(schedule, settings) if schedule else None
 
 
 @router.put(SCHEDULE, response_model=ScheduleOut)
@@ -201,10 +245,13 @@ async def set_schedule(
     ctx: ManageSchedules,
     db: DbSession,
     runtime: RuntimeDep,
+    vault: VaultDep,
+    settings: SettingsDep,
     meta: RequestMetaDep,
 ) -> ScheduleOut:
     """Take a snapshot every ``interval_hours``, starting within a minute. One that differs from
-    the latest is stored and recorded as drift; one that does not is not stored."""
+    the latest is stored, recorded as drift and announced where the schedule says; one that does
+    not is not stored. Emails go to whoever saved the schedule last."""
     org_id, user_id = ctx.organization.id, ctx.principal.user.id
     conn = await connections.get_connection(db, org_id, project_id, connection_id)
     adapter = connections.resolve_adapter(runtime, conn.adapter_id)
@@ -212,12 +259,22 @@ async def set_schedule(
         raise InvalidInput(f"The {conn.adapter_id} adapter does not support discovery.")
     schedule = await db.get(SnapshotSchedule, connection_id)
     if schedule is None:
-        schedule = SnapshotSchedule(
-            connection_id=conn.id, org_id=org_id, project_id=project_id, created_by=user_id
-        )
+        schedule = SnapshotSchedule(connection_id=conn.id, org_id=org_id, project_id=project_id)
         db.add(schedule)
-    schedule.interval_hours = body.interval_hours
+    schedule.created_by = user_id
     schedule.next_run_at = datetime.now(UTC)
+    schedule.interval_hours = body.interval_hours
+    schedule.alert_email = body.alert_email
+    schedule.keep_versions = body.keep_versions
+    if body.webhook_url:
+        host = alerts.check_url(body.webhook_url, settings)
+        sealed = await vault.encrypt(
+            db, org_id, alerts.webhook_record(conn.id), {"url": body.webhook_url}
+        )
+        schedule.webhook_host = host
+        schedule.webhook_key_id, schedule.webhook_ciphertext = sealed.data_key_id, sealed.ciphertext
+    elif body.webhook_url == "":
+        schedule.webhook_host = schedule.webhook_key_id = schedule.webhook_ciphertext = None
     await db.flush()
     await record(
         db,
@@ -227,9 +284,14 @@ async def set_schedule(
         actor_user_id=user_id,
         resource_type="connection",
         resource_id=conn.id,
-        details={"interval_hours": body.interval_hours},
+        details={
+            "interval_hours": body.interval_hours,
+            "alert_email": body.alert_email,
+            "webhook_host": schedule.webhook_host,
+            "keep_versions": body.keep_versions,
+        },
     )
-    return ScheduleOut.model_validate(schedule)
+    return _schedule_out(schedule, settings)
 
 
 @router.delete(SCHEDULE, status_code=status.HTTP_204_NO_CONTENT)

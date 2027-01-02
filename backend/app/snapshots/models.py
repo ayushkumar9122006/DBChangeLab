@@ -6,7 +6,16 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -84,7 +93,10 @@ class SnapshotSchedule(Base):
     """Take a snapshot of a connection every so often, to notice drift."""
 
     __tablename__ = "snapshot_schedules"
-    __table_args__ = (CheckConstraint("interval_hours BETWEEN 1 AND 720", name="interval_range"),)
+    __table_args__ = (
+        CheckConstraint("interval_hours BETWEEN 1 AND 720", name="interval_range"),
+        CheckConstraint("keep_versions BETWEEN 2 AND 1000", name="keep_range"),
+    )
 
     connection_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("database_connections.id", ondelete="CASCADE"), primary_key=True
@@ -96,6 +108,14 @@ class SnapshotSchedule(Base):
     interval_hours: Mapped[int]
     next_run_at: Mapped[datetime] = mapped_column(index=True)
     last_run_at: Mapped[datetime | None]
+    alert_email: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The whole address is encrypted; the host alone is kept to show where alerts go.
+    webhook_key_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("org_data_keys.id"))
+    webhook_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    webhook_host: Mapped[str | None] = mapped_column(String(255))
+    keep_versions: Mapped[int | None]
+    last_alert_at: Mapped[datetime | None]
+    last_alert_error: Mapped[str | None] = mapped_column(String(200))
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
