@@ -140,13 +140,36 @@ def test_registry_rejects_id_mismatch() -> None:
 )
 def test_secret_fields_are_write_only(adapter_cls: type[Adapter]) -> None:
     model = adapter_cls.config_model
-    assert model.secret_field_names() == {"password"}
-    prop = model.form_schema()["properties"]["password"]
-    assert any(b.get("writeOnly") and b.get("x-secret") for b in [prop, *prop.get("anyOf", [])])
+    names = model.secret_field_names()
+    assert "password" in names
+    assert names <= {"password", "client_key", "ssh_private_key", "sentinel_password"}
+    for name in names:
+        prop = model.form_schema()["properties"][name]
+        assert any(b.get("writeOnly") and b.get("x-secret") for b in [prop, *prop.get("anyOf", [])])
+
+
+PEM = "-----BEGIN CERTIFICATE-----\nAA==\n-----END CERTIFICATE-----"
 
 
 def _pg(**overrides: Any) -> dict[str, Any]:
     return {"host": "db.example.test", "database": "app", "username": "ro", **overrides}
+
+
+@pytest.mark.parametrize(
+    ("public", "secrets", "message"),
+    [
+        ({"client_certificate": PEM}, {}, "needed together"),
+        ({}, {"client_key": "-----BEGIN PRIVATE KEY-----"}, "needed together"),
+        ({"client_certificate": PEM}, {"client_key": "no key"}, "PEM form"),
+        ({"ssh_host": "bastion"}, {}, "needs a username"),
+        ({"ssh_host": "me@bastion"}, {}, "ssh_host"),
+    ],
+)
+def test_incomplete_certificates_and_tunnels_are_refused(
+    public: dict[str, Any], secrets: dict[str, str | None], message: str
+) -> None:
+    with pytest.raises(ConfigurationError, match=message):
+        PostgresConfig.from_parts(_pg(**public), secrets)
 
 
 def test_config_rejects_secrets_in_public_part() -> None:

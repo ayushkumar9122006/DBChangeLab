@@ -9554,7 +9554,7 @@
                 "type": "null"
               }
             ],
-            "description": "Delete older versions beyond this number after each scheduled snapshot, except those an analysis or a compatibility report was made from.",
+            "description": "Delete older versions beyond this number after each scheduled snapshot, except those an analysis, a compatibility report or the current graph was made from.",
             "title": "Keep Versions"
           },
           "webhook_url": {
@@ -9730,6 +9730,27 @@
           "current"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SignInOptionsOut": {
+        "properties": {
+          "sso_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name of the single sign-on provider, if any.",
+            "title": "Sso Label"
+          }
+        },
+        "required": [
+          "sso_label"
+        ],
+        "title": "SignInOptionsOut",
         "type": "object"
       },
       "SigningKeyOut": {
@@ -10048,6 +10069,21 @@
           }
         },
         "title": "SnapshotRequest",
+        "type": "object"
+      },
+      "SsoCode": {
+        "properties": {
+          "code": {
+            "maxLength": 32,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "SsoCode",
         "type": "object"
       },
       "StepOut": {
@@ -11434,6 +11470,178 @@
         "summary": "Mfa Setup",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/callback": {
+      "get": {
+        "description": "Where the provider sends the browser back to.",
+        "operationId": "callback_api_v1_auth_oidc_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "dbcl_sso_flow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dbcl Sso Flow"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Callback",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/code": {
+      "post": {
+        "description": "The authentication code of an account that has two-factor authentication turned on here.",
+        "operationId": "second_factor_api_v1_auth_oidc_code_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "dbcl_sso_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dbcl Sso Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SsoCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Second Factor",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/start": {
+      "get": {
+        "operationId": "start_api_v1_auth_oidc_start_get",
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/options": {
+      "get": {
+        "operationId": "sign_in_options_api_v1_auth_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sign In Options",
+        "tags": [
+          "auth"
         ]
       }
     },

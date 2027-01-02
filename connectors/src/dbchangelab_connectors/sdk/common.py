@@ -6,9 +6,9 @@ import ssl
 from enum import StrEnum
 from typing import Annotated, Any
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, model_validator
 
-from dbchangelab_connectors.sdk.config import ui
+from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField, ui
 
 
 def _no_scheme(value: str) -> str:
@@ -48,6 +48,40 @@ def validate_pem(value: str | None) -> str | None:
 
 
 Pem = Annotated[str | None, AfterValidator(validate_pem)]
+
+
+class ClientCertificateFields(ConnectionConfig):
+    """For servers that ask the client for a certificate (mutual TLS)."""
+
+    client_certificate: Pem = Field(
+        None,
+        max_length=65536,
+        title="Client certificate (PEM)",
+        description="Only for servers that ask for one, with any intermediate certificates.",
+        json_schema_extra=ui("TLS", 40, **{"x-ui-widget": "textarea"}),
+    )
+    client_key: SecretField | None = Field(
+        None,
+        max_length=65536,
+        title="Client key (PEM)",
+        description="The certificate's private key, without a passphrase.",
+        json_schema_extra=ui("TLS", 50, **{"x-ui-widget": "textarea"}),
+    )
+
+    @model_validator(mode="after")
+    def _certificate_and_key(self) -> ClientCertificateFields:
+        if (self.client_certificate is None) != (self.client_key is None):
+            raise ValueError("a client certificate and its key are needed together")
+        if self.client_key and "PRIVATE KEY-----" not in self.client_key.get_secret_value():
+            raise ValueError("the client key must be in PEM form")
+        return self
+
+    def client_pem(self) -> tuple[str, str] | None:
+        """(certificate, key), each ending in a newline."""
+        if self.client_certificate is None or self.client_key is None:
+            return None
+        key = self.client_key.get_secret_value()
+        return self.client_certificate.strip() + "\n", key.strip() + "\n"
 
 
 class TlsMode(StrEnum):

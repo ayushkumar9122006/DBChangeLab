@@ -42,7 +42,7 @@ class TiDBConfig(MySQLConfig):
 
 _CAPS = CapabilityProfile.build(
     cap("connection.basic", S),
-    cap("connection.tls", S, "Client certificates (mTLS) are not configurable yet."),
+    cap("connection.tls", S, "Client certificates can be entered; not tested with this engine."),
     cap("connection.timeouts", S, "max_execution_time and the client read timeout."),
     cap(
         "connection.read_only_session",

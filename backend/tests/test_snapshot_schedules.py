@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.audit.models import AuditEvent
 from app.core.db import set_tenant_context
 from app.core.errors import InvalidInput
+from app.jobs.runner import execute_job
 from app.snapshots import alerts
 from app.snapshots.models import SnapshotSchedule
 from app.snapshots.scheduler import queue_due_snapshots
@@ -235,6 +236,12 @@ async def test_retention_keeps_analysed_versions(ctx: dict[str, Any]) -> None:  
         f"{ctx['project_url']}/change-analyses",
         json={"connection_id": ctx["conn"]["id"], "sql": "CREATE TABLE kept (id int)"},
     )
+    graphed = await _capture(ctx)
+    graph = (await owner.post(f"{ctx['project_url']}/graphs")).json()
+    await execute_job(
+        ctx["app"].state.database, ctx["app"].state.vault, ctx["app"].state.connector_runtime,
+        uuid.UUID(graph["id"]), uuid.UUID(ctx["org"]["id"]),
+    )  # fmt: skip
     for _ in range(3):
         await _capture(ctx)
     await owner.put(_url(ctx), json={"interval_hours": 1, "keep_versions": 2})
@@ -248,7 +255,11 @@ async def test_retention_keeps_analysed_versions(ctx: dict[str, Any]) -> None:  
     )
     versions = [s["version"] for s in listed.json()["items"]]
     newest = last["result"]["version"]
-    assert versions == [newest, newest - 1, first["result"]["version"]]
+    assert versions == [
+        newest, newest - 1, graphed["result"]["version"], first["result"]["version"],
+    ]  # fmt: skip
+    current = await owner.get(f"{ctx['project_url']}/graphs/latest")
+    assert current.json()["id"]
 
 
 async def test_export_and_possible_renames(ctx: dict[str, Any]) -> None:  # noqa: F811

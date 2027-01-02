@@ -21,7 +21,13 @@ from dbchangelab_connectors.sdk.capabilities import (
     U,
     cap,
 )
-from dbchangelab_connectors.sdk.common import Host, Pem, pem_field, port_field
+from dbchangelab_connectors.sdk.common import (
+    ClientCertificateFields,
+    Host,
+    Pem,
+    pem_field,
+    port_field,
+)
 from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField, ui
 from dbchangelab_connectors.sdk.errors import (
     AdapterError,
@@ -33,6 +39,7 @@ from dbchangelab_connectors.sdk.errors import (
     TimeoutExceeded,
     TlsError,
 )
+from dbchangelab_connectors.sdk.files import PrivateTempFiles
 from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
 from dbchangelab_connectors.sdk.types import (
@@ -47,10 +54,24 @@ from dbchangelab_connectors.sdk.types import (
 )
 
 
-class RedisConfig(ConnectionConfig):
+class RedisConfig(ClientCertificateFields):
     host: Host
     port: int = port_field(6379)
     db: int = Field(0, ge=0, le=15, title="Database number", json_schema_extra=ui("Connection", 30))
+    sentinel_master: str | None = Field(
+        None,
+        max_length=255,
+        title="Sentinel master name",
+        description="Fill in when the host above is a Redis Sentinel: the server it names as "
+        "master is used.",
+        json_schema_extra=ui("Connection", 40),
+    )
+    sentinel_password: SecretField | None = Field(
+        None,
+        title="Sentinel password",
+        description="Only if Sentinel itself asks for one.",
+        json_schema_extra=ui("Authentication", 30),
+    )
     username: str | None = Field(
         None,
         max_length=255,
@@ -75,9 +96,9 @@ _CAPS = CapabilityProfile.build(
     cap(
         "connection.basic",
         S,
-        "Standalone servers only; Cluster and Sentinel discovery are not supported yet.",
+        "A single server, or the master named by a Sentinel. Redis Cluster is not supported yet.",
     ),
-    cap("connection.tls", S, "Client certificates (mTLS) are not configurable yet."),
+    cap("connection.tls", S, "Client certificates are supported."),
     cap(
         "connection.timeouts",
         S,
@@ -318,6 +339,7 @@ class RedisSession(Session):
         from redis.backoff import NoBackoff
         from redis.retry import Retry
 
+        self._files = PrivateTempFiles()
         timeout = min(config.operation_timeout_s, context.max_operation_timeout_s)
         kwargs: dict[str, Any] = {
             "host": config.host,
@@ -340,8 +362,15 @@ class RedisSession(Session):
             kwargs["ssl_check_hostname"] = config.verify_hostname
             if config.ca_certificate:
                 kwargs["ssl_ca_data"] = config.ca_certificate
+            if pem := config.client_pem():
+                kwargs["ssl_certfile"] = self._files.write("client.pem", pem[0])
+                kwargs["ssl_keyfile"] = self._files.write("client.key", pem[1])
         try:
             context.host_policy.check(config.host, config.port)
+            if config.sentinel_master:
+                host, port = self._ask_sentinel(kwargs)
+                context.host_policy.check(host, port)
+                kwargs |= {"host": host, "port": port}
             self._client: Any = redis.Redis(**kwargs)
             self._client.ping()
         except AdapterError:
@@ -350,6 +379,19 @@ class RedisSession(Session):
         except e.RedisError as exc:
             self.close()
             raise _map_error(exc) from None
+
+    def _ask_sentinel(self, kwargs: dict[str, Any]) -> tuple[str, int]:
+        import redis
+
+        password = self.config.sentinel_password
+        login = {"username": None, "password": password.get_secret_value() if password else None}
+        with redis.Redis(**(kwargs | login | {"db": 0})) as sentinel:
+            found = sentinel.execute_command(
+                "SENTINEL", "GET-MASTER-ADDR-BY-NAME", self.config.sentinel_master
+            )
+        if not found:
+            raise ConnectionFailed(f"Sentinel knows no master '{self.config.sentinel_master}'")
+        return str(found[0]), int(found[1])
 
     def command(self, *args: Any) -> Any:
         assert_read_only_command(args)
@@ -454,7 +496,11 @@ class RedisSession(Session):
             )
         if self.server_info().details.get("mode") != "standalone":
             profile = profile.with_override(
-                cap("connection.basic", P, "Cluster/Sentinel topologies are not supported yet.")
+                cap(
+                    "connection.basic",
+                    P,
+                    "This server is part of a Redis Cluster: only its own keys are seen.",
+                )
             )
         return profile
 
@@ -467,6 +513,7 @@ class RedisSession(Session):
         client = getattr(self, "_client", None)
         if client is not None:
             client.close()
+        self._files.cleanup()
 
 
 class RedisAdapter(Adapter):

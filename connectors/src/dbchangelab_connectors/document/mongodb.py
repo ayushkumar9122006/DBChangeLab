@@ -24,7 +24,13 @@ from dbchangelab_connectors.sdk.capabilities import (
     U,
     cap,
 )
-from dbchangelab_connectors.sdk.common import Host, Pem, pem_field, port_field
+from dbchangelab_connectors.sdk.common import (
+    ClientCertificateFields,
+    Host,
+    Pem,
+    pem_field,
+    port_field,
+)
 from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField, ui
 from dbchangelab_connectors.sdk.errors import (
     AdapterError,
@@ -55,6 +61,7 @@ class AuthMechanism(StrEnum):
     DEFAULT = "DEFAULT"
     SCRAM_SHA_256 = "SCRAM-SHA-256"
     SCRAM_SHA_1 = "SCRAM-SHA-1"
+    X509 = "MONGODB-X509"
 
 
 class ReadPreference(StrEnum):
@@ -65,11 +72,18 @@ class ReadPreference(StrEnum):
     NEAREST = "nearest"
 
 
-class MongoConfig(ConnectionConfig):
+class MongoConfig(ClientCertificateFields):
     host: Host
     port: int = port_field(27017)
     database: str = Field(
         min_length=1, max_length=63, title="Database", json_schema_extra=ui("Connection", 30)
+    )
+    srv: bool = Field(
+        False,
+        title="Find the servers by DNS (mongodb+srv)",
+        description="The host is then the cluster's name; its servers, ports and replica set "
+        "come from DNS, and the port above is not used.",
+        json_schema_extra=ui("Connection", 35),
     )
     replica_set: str | None = Field(
         None,
@@ -106,8 +120,8 @@ class MongoConfig(ConnectionConfig):
 
 
 _CAPS = CapabilityProfile.build(
-    cap("connection.basic", S, "SRV (mongodb+srv) discovery is not supported yet."),
-    cap("connection.tls", S, "Client certificates (X.509 auth) are not configurable yet."),
+    cap("connection.basic", S, "A server, a replica set, or a cluster found by DNS (mongodb+srv)."),
+    cap("connection.tls", S, "Client certificates, also as the login (mechanism MONGODB-X509)."),
     cap("connection.timeouts", S),
     cap(
         "connection.read_only_session",
@@ -270,6 +284,20 @@ def _map_error(exc: Exception) -> AdapterError:
     return QueryError(msg, **kw)
 
 
+def _srv_servers(host: str, timeout_s: int) -> list[tuple[str, int]]:
+    """The servers DNS names for a mongodb+srv host."""
+    import dns.exception
+    import dns.resolver
+
+    try:
+        found = dns.resolver.resolve(f"_mongodb._tcp.{host}", "SRV", lifetime=timeout_s)
+    except dns.exception.DNSException as exc:
+        raise ConnectionFailed(
+            f"DNS names no MongoDB servers for '{host}'", native_class=type(exc).__name__
+        ) from None
+    return [(str(r.target).rstrip("."), int(r.port)) for r in found]
+
+
 class MongoSession(Session):
     config: MongoConfig
 
@@ -294,25 +322,36 @@ class MongoSession(Session):
             "tls": config.tls,
             "maxPoolSize": 2,
         }
+        if config.srv:
+            del kwargs["port"]
+            kwargs["host"] = f"mongodb+srv://{config.host}/"
         if config.replica_set:
             kwargs["replicaSet"] = config.replica_set
-        else:
+        elif not config.srv:
             kwargs["directConnection"] = True
-        if config.username:
+        if config.auth_mechanism is AuthMechanism.X509:
+            kwargs["authMechanism"] = config.auth_mechanism.value
+        elif config.username:
             kwargs["username"] = config.username
             kwargs["authSource"] = config.auth_source
             if config.password is not None:
                 kwargs["password"] = config.password.get_secret_value()
             if config.auth_mechanism is not AuthMechanism.DEFAULT:
                 kwargs["authMechanism"] = config.auth_mechanism.value
+        if config.tls and (pem := config.client_pem()):
+            kwargs["tlsCertificateKeyFile"] = self._files.write("client.pem", pem[0] + pem[1])
         if config.tls and config.ca_certificate:
             kwargs["tlsCAFile"] = self._files.write("ca.pem", config.ca_certificate)
         try:
-            context.host_policy.check(config.host, config.port)
+            if config.srv:
+                for host, port in _srv_servers(config.host, config.connect_timeout_s):
+                    context.host_policy.check(host, port)
+            else:
+                context.host_policy.check(config.host, config.port)
             self._client: Any = MongoClient(**kwargs)
             self._db = self._client[config.database]
             self._hello = self._client.admin.command("hello")
-            if config.username:
+            if config.username or config.auth_mechanism is AuthMechanism.X509:
                 # Authentication is lazy in PyMongo; force it now for a clear error.
                 self._client.admin.command("connectionStatus")
         except AdapterError:

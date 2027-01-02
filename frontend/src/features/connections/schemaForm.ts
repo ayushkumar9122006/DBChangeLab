@@ -46,7 +46,9 @@ export function fieldsFromSchema(schema: Json): FormField[] {
     const main = branches?.find((b) => b.type !== "null") ?? prop;
     const secret = Boolean(main["x-secret"] ?? prop["x-secret"]);
     let kind: FieldKind = "text";
-    if (secret || main.format === "password") kind = "password";
+    // A key of several lines cannot be pasted into a password field, which drops line breaks.
+    if (secret && prop["x-ui-widget"] === "textarea") kind = "textarea";
+    else if (secret || main.format === "password") kind = "password";
     else if (Array.isArray(main.enum)) kind = "enum";
     else if (main.type === "integer") kind = "integer";
     else if (main.type === "boolean") kind = "boolean";

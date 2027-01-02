@@ -1,7 +1,9 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
-export const server = setupServer();
+export const server = setupServer(
+  http.get("*/api/v1/auth/options", () => HttpResponse.json({ sso_label: null })),
+);
 
 export const user = {
   id: "0190a000-0000-7000-8000-000000000001",

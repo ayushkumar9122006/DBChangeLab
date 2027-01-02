@@ -12,9 +12,9 @@ dependencies = [
 
 [project.optional-dependencies]
 # Each engine's driver is optional: a missing or broken driver only disables that adapter.
-postgresql = ["psycopg[binary]>=3.2"]
-mysql = ["PyMySQL>=1.1"]
-mongodb = ["pymongo>=4.8"]
+postgresql = ["psycopg[binary]>=3.2", "paramiko>=3.5"]
+mysql = ["PyMySQL>=1.1", "paramiko>=3.5"]
+mongodb = ["pymongo>=4.8", "dnspython>=2.6"]
 redis = ["redis>=5.0"]
 duckdb = ["duckdb>=1.4"]
 clickhouse = ["clickhouse-connect>=0.8"]
@@ -121,5 +121,5 @@ plugins = ["pydantic.mypy"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["pymysql.*", "cassandra.*"]
+module = ["pymysql.*", "cassandra.*", "paramiko.*"]
 ignore_missing_imports = true

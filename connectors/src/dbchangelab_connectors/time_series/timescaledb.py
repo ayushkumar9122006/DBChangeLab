@@ -29,7 +29,7 @@ from dbchangelab_connectors.sdk.workload import WorkloadData
 
 _CAPS = CapabilityProfile.build(
     cap("connection.basic", S),
-    cap("connection.tls", S, "Client certificates (mTLS) are not configurable yet."),
+    cap("connection.tls", S, "Client certificates can be entered; not tested with this engine."),
     cap("connection.timeouts", S),
     cap("connection.read_only_session", S, "default_transaction_read_only."),
     cap("connection.read_only_guard", S),

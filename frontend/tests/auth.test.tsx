@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -41,6 +41,32 @@ describe("authentication", () => {
     await userEvent.type(screen.getByLabelText("Password"), "wrong");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password");
+  });
+
+  it("offers single sign-on, explains its errors and asks for the code", async () => {
+    server.use(
+      ...signedOut,
+      http.get("*/api/v1/auth/options", () => HttpResponse.json({ sso_label: "Example ID" })),
+    );
+    renderAt("/login?sso_error=link_unverified");
+    expect(await screen.findByRole("link", { name: "Continue with Example ID" })).toHaveAttribute(
+      "href", "/api/v1/auth/oidc/start",
+    );
+    expect(screen.getByText(/the address was never confirmed here/)).toBeInTheDocument();
+    cleanup();
+
+    const sent: unknown[] = [];
+    server.use(
+      http.post("*/api/v1/auth/oidc/code", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(user);
+      }),
+    );
+    const { router } = renderAt("/login?sso=code");
+    await userEvent.type(await screen.findByLabelText("Authentication code"), "123456");
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/login"));
+    expect(sent).toEqual([{ code: "123456" }]);
   });
 
   it("signs in and lands in the user's organization", async () => {

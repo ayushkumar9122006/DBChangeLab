@@ -89,6 +89,17 @@ class Settings(BaseSettings):
         True, description="Allow self-service sign-up. See python -m app.admin create-user."
     )
 
+    # Single sign-on (OpenID Connect). Issuer, client id, secret and public_url are all needed.
+    oidc_issuer: str | None = Field(None, description="Exactly as the provider publishes it.")
+    oidc_client_id: str | None = None
+    oidc_client_secret: SecretStr | None = None
+    oidc_label: str = Field("single sign-on", max_length=60, description="Name on the button.")
+    oidc_allowed_domains: list[str] = Field(
+        default_factory=list,
+        description="Email domains whose people may sign in, and get an account even while "
+        "sign-up is closed. Empty: any, with new accounts only while sign-up is open.",
+    )
+
     # Email (password reset, invitations). All of host, sender and public URL are needed.
     smtp_host: str | None = None
     smtp_port: int = Field(587, ge=1, le=65535)

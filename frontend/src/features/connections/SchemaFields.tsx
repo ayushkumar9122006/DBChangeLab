@@ -61,7 +61,14 @@ export function SchemaFields({
                     ))}
                   </select>
                 ) : f.kind === "textarea" ? (
-                  <Textarea id={id} rows={4} spellCheck={false} {...form.register(f.name, rules)} />
+                  <Textarea
+                    id={id}
+                    rows={4}
+                    spellCheck={false}
+                    autoComplete="off"
+                    placeholder={stored ? "••••••••  (stored)" : undefined}
+                    {...form.register(f.name, rules)}
+                  />
                 ) : (
                   <Input
                     id={id}

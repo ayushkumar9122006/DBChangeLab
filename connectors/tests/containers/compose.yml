@@ -243,6 +243,31 @@ x-solr: &solr
     retries: 60
 
 services:
+  postgresmtls:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: admin-test-password  # gitleaks:allow
+    volumes:
+      - ./.certs:/certs:ro
+    # Every connection needs a certificate signed by the test CA, and a password.
+    entrypoint: ["sh", "-c", "install -o postgres -m 600 /certs/server.key /tmp/server.key && printf 'local all all trust\nhostssl all all all scram-sha-256 clientcert=verify-ca\n' > /tmp/hba.conf && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/certs/server.pem -c ssl_key_file=/tmp/server.key -c ssl_ca_file=/certs/ca.pem -c hba_file=/tmp/hba.conf"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 60
+    ports: ["127.0.0.1:55518:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+  redismtls:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--port", "0", "--tls-port", "6380", "--tls-cert-file", "/certs/server.pem", "--tls-key-file", "/certs/server.key", "--tls-ca-cert-file", "/certs/ca.pem", "--tls-auth-clients", "yes"]
+    volumes:
+      - ./.certs:/certs:ro
+    ports: ["127.0.0.1:63090:6380"]
+  sentinel:
+    image: redis:7.4-alpine
+    # A master on 63091, its replica on 63092 and a Sentinel on 63093, as seen from the host.
+    network_mode: host
+    command: ["sh", "-c", "redis-server --bind 127.0.0.1 --port 63091 --save '' --daemonize yes && redis-server --bind 127.0.0.1 --port 63092 --save '' --replicaof 127.0.0.1 63091 --daemonize yes && printf 'bind 127.0.0.1\nport 63093\nsentinel monitor shop 127.0.0.1 63091 1\n' > /tmp/sentinel.conf && exec redis-sentinel /tmp/sentinel.conf"]
   postgres13:
     image: postgres:13-alpine
     <<: *pg

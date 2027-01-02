@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import os
 import tempfile
+from collections.abc import Callable
 
 
 class PrivateTempFiles:
@@ -12,6 +13,11 @@ class PrivateTempFiles:
 
     def __init__(self) -> None:
         self._dir: str | None = None
+        self._closers: list[Callable[[], None]] = []
+
+    def on_cleanup(self, close: Callable[[], None]) -> None:
+        """Also end something else that lives as long as the files."""
+        self._closers.append(close)
 
     def write(self, name: str, content: str) -> str:
         if self._dir is None:
@@ -23,6 +29,8 @@ class PrivateTempFiles:
         return path
 
     def cleanup(self) -> None:
+        while self._closers:
+            self._closers.pop()()
         if self._dir is None:
             return
         for entry in os.listdir(self._dir):

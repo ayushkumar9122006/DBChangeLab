@@ -155,7 +155,7 @@ class ScheduleRequest(BaseModel):
         ge=2,
         le=1000,
         description="Delete older versions beyond this number after each scheduled snapshot, "
-        "except those an analysis or a compatibility report was made from.",
+        "except those an analysis, a compatibility report or the current graph was made from.",
     )
 
 

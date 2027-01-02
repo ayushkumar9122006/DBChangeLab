@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.audit.service import Outcome, record, record_detached
 from app.auth import service
 from app.auth.account_router import check_login_code, send_verification
+from app.auth.cookies import set_session_cookies, user_out
 from app.auth.deps import CurrentPrincipal, SignedInPrincipal
 from app.auth.models import User
 from app.auth.permissions import Role
@@ -31,34 +32,6 @@ from app.organizations.schemas import InvitationAccepted, InvitationPreview, Inv
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _set_session_cookies(
-    response: Response, settings: Settings, issued: service.IssuedSession
-) -> None:
-    max_age = settings.session_ttl_hours * 3600
-    response.set_cookie(
-        settings.session_cookie_name,
-        issued.token,
-        max_age=max_age,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite="lax",
-        domain=settings.cookie_domain,
-        path="/",
-    )
-    # Readable by the SPA, which echoes it in the CSRF header. The server compares the
-    # header against the hash bound to the session (synchronizer token pattern).
-    response.set_cookie(
-        settings.csrf_cookie_name,
-        issued.csrf_token,
-        max_age=max_age,
-        httponly=False,
-        secure=settings.cookie_secure,
-        samesite="lax",
-        domain=settings.cookie_domain,
-        path="/",
-    )
-
-
 def _clear_session_cookies(response: Response, settings: Settings) -> None:
     for name in (settings.session_cookie_name, settings.csrf_cookie_name):
         response.delete_cookie(
@@ -68,12 +41,6 @@ def _clear_session_cookies(response: Response, settings: Settings) -> None:
             secure=settings.cookie_secure,
             samesite="lax",
         )
-
-
-def _user_out(user: User, settings: Settings) -> UserOut:
-    out = UserOut.model_validate(user)
-    out.must_verify_email = settings.email_verification_required and user.email_verified_at is None
-    return out
 
 
 async def _join(db: AsyncSession, meta: RequestMeta, token: str, user: User) -> uuid.UUID:
@@ -126,8 +93,8 @@ async def register(
         await _join(db, meta, body.invitation, user)
     if mail_configured(settings):
         await send_verification(background, db, settings, meta, user)
-    _set_session_cookies(response, settings, issued)
-    return _user_out(user, settings)
+    set_session_cookies(response, settings, issued)
+    return user_out(user, settings)
 
 
 @router.post("/login", response_model=UserOut)
@@ -169,8 +136,8 @@ async def login(
         resource_type="user",
         resource_id=user.id,
     )
-    _set_session_cookies(response, settings, issued)
-    return _user_out(user, settings)
+    set_session_cookies(response, settings, issued)
+    return user_out(user, settings)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -220,7 +187,7 @@ async def logout_all(
 
 @router.get("/me", response_model=UserOut)
 async def me(principal: SignedInPrincipal, settings: SettingsDep) -> UserOut:
-    return _user_out(principal.user, settings)
+    return user_out(principal.user, settings)
 
 
 @router.post("/invitations/preview", response_model=InvitationPreview)

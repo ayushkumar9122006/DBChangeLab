@@ -90,7 +90,7 @@ async def test_adapter_catalogue(setup: dict[str, Any]) -> None:
     }
     pg = adapters["postgresql"]
     assert pg["status"] == "available" and pg["enabled"] and pg["family"] == "relational"
-    assert pg["secret_fields"] == ["password"]
+    assert sorted(pg["secret_fields"]) == ["client_key", "password", "ssh_private_key"]
     prop = pg["config_schema"]["properties"]["password"]
     assert any(b.get("writeOnly") for b in [prop, *prop.get("anyOf", [])])
     levels = {c["key"]: c for c in pg["capabilities"]}

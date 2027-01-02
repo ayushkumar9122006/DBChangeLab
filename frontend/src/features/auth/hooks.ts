@@ -37,6 +37,27 @@ export function useLogin() {
   });
 }
 
+/** Ways to sign in besides a password. */
+export function useSignInOptions() {
+  return useQuery({
+    queryKey: ["auth", "options"],
+    queryFn: () => unwrap(api.GET("/api/v1/auth/options")),
+    staleTime: Infinity,
+  });
+}
+
+/** The authentication code after single sign-on, for accounts that use one. */
+export function useSsoCode() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => unwrap(api.POST("/api/v1/auth/oidc/code", { body: { code } })),
+    onSuccess: (user) => {
+      qc.clear();
+      qc.setQueryData(meKey, user);
+    },
+  });
+}
+
 export function useRegister() {
   const qc = useQueryClient();
   return useMutation({

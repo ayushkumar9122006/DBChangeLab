@@ -8,6 +8,7 @@ the sqlglot read-only guard. MariaDB and managed variants are not yet verified.
 from __future__ import annotations
 
 import re
+import socket
 from collections.abc import Iterator
 from contextlib import contextmanager
 from enum import StrEnum
@@ -31,7 +32,13 @@ from dbchangelab_connectors.sdk.capabilities import (
     U,
     cap,
 )
-from dbchangelab_connectors.sdk.common import Host, Pem, pem_field, port_field
+from dbchangelab_connectors.sdk.common import (
+    ClientCertificateFields,
+    Host,
+    Pem,
+    pem_field,
+    port_field,
+)
 from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField, ui
 from dbchangelab_connectors.sdk.errors import (
     AdapterError,
@@ -48,6 +55,7 @@ from dbchangelab_connectors.sdk.errors import (
 from dbchangelab_connectors.sdk.files import PrivateTempFiles
 from dbchangelab_connectors.sdk.metadata import DiscoveryMonitor, SnapshotBuilder
 from dbchangelab_connectors.sdk.policy import AdapterContext
+from dbchangelab_connectors.sdk.tunnel import SshTunnel, SshTunnelFields
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
     AdapterInfo,
@@ -74,7 +82,7 @@ class MySQLSslMode(StrEnum):
     VERIFY_IDENTITY = "verify_identity"
 
 
-class MySQLConfig(ConnectionConfig):
+class MySQLConfig(ClientCertificateFields, SshTunnelFields):
     host: Host
     port: int = port_field(3306)
     database: str | None = Field(
@@ -110,7 +118,7 @@ _CAPS = CapabilityProfile.build(
         "Common DDL forms are read statically; other statements are reported as not analysed.",
     ),
     cap("connection.basic", S),
-    cap("connection.tls", S, "Client certificates (mTLS) are not configurable yet."),
+    cap("connection.tls", S, "Client certificates are supported."),
     cap(
         "connection.timeouts",
         S,
@@ -228,6 +236,33 @@ def _map_error(exc: Exception) -> AdapterError:
     return QueryError(msg, **kw)
 
 
+def _tls_arguments(config: MySQLConfig, files: PrivateTempFiles) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    mode_ = config.ssl_mode
+    verified = mode_ in (MySQLSslMode.VERIFY_CA, MySQLSslMode.VERIFY_IDENTITY)
+    if verified and not config.ca_certificate:
+        raise ConfigurationError(f"ssl_mode {mode_.value} needs a CA certificate")
+    pem = config.client_pem()
+    if pem and not verified and mode_ is not MySQLSslMode.REQUIRED:
+        raise ConfigurationError(f"ssl_mode {mode_.value} sends no client certificate")
+    certificate: dict[str, str] = {}
+    if pem:
+        certificate = {
+            "cert": files.write("client.pem", pem[0]),
+            "key": files.write("client.key", pem[1]),
+        }
+    if mode_ is MySQLSslMode.DISABLED:
+        out["ssl_disabled"] = True
+    elif mode_ is MySQLSslMode.REQUIRED:
+        out["ssl"] = {"check_hostname": False, **certificate}
+    elif verified and config.ca_certificate:
+        out["ssl_ca"] = files.write("ca.pem", config.ca_certificate)
+        out["ssl_verify_cert"] = True
+        out["ssl_verify_identity"] = mode_ is MySQLSslMode.VERIFY_IDENTITY
+        out.update({f"ssl_{k}": v for k, v in certificate.items()})
+    return out
+
+
 class MySQLSession(SqlSession):
     dialect = "mysql"
     config: MySQLConfig
@@ -257,20 +292,17 @@ class MySQLSession(SqlSession):
         }
         if config.password is not None:
             kwargs["password"] = config.password.get_secret_value()
-        mode_ = config.ssl_mode
-        if mode_ is MySQLSslMode.DISABLED:
-            kwargs["ssl_disabled"] = True
-        elif mode_ is MySQLSslMode.REQUIRED:
-            kwargs["ssl"] = {"check_hostname": False}
-        elif mode_ in (MySQLSslMode.VERIFY_CA, MySQLSslMode.VERIFY_IDENTITY):
-            if not config.ca_certificate:
-                raise ConfigurationError(f"ssl_mode {mode_.value} needs a CA certificate")
-            kwargs["ssl_ca"] = self._files.write("ca.pem", config.ca_certificate)
-            kwargs["ssl_verify_cert"] = True
-            kwargs["ssl_verify_identity"] = mode_ is MySQLSslMode.VERIFY_IDENTITY
+        kwargs |= _tls_arguments(config, self._files)
         try:
-            context.host_policy.check(config.host, config.port)
-            self._conn = pymysql.connect(**kwargs)
+            if config.ssh_host:
+                tunnel = SshTunnel(config, context)
+                self._files.on_cleanup(tunnel.close)
+                # Keeping the database's own name lets its certificate be checked.
+                self._conn = pymysql.connect(**kwargs, defer_connect=True)
+                self._conn.connect(socket.create_connection(("127.0.0.1", tunnel.port)))
+            else:
+                context.host_policy.check(config.host, config.port)
+                self._conn = pymysql.connect(**kwargs)
         except AdapterError:
             self._files.cleanup()
             raise

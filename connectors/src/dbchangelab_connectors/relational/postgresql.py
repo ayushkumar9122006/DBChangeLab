@@ -30,7 +30,13 @@ from dbchangelab_connectors.sdk.capabilities import (
     S,
     cap,
 )
-from dbchangelab_connectors.sdk.common import Host, Pem, pem_field, port_field
+from dbchangelab_connectors.sdk.common import (
+    ClientCertificateFields,
+    Host,
+    Pem,
+    pem_field,
+    port_field,
+)
 from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField, ui
 from dbchangelab_connectors.sdk.errors import (
     AdapterError,
@@ -51,6 +57,7 @@ from dbchangelab_connectors.sdk.rehearsal import (
     RehearsalResult,
     RehearsalSpec,
 )
+from dbchangelab_connectors.sdk.tunnel import SshTunnel, SshTunnelFields
 from dbchangelab_connectors.sdk.types import (
     AccessMode,
     AdapterInfo,
@@ -77,7 +84,7 @@ class SslMode(StrEnum):
     VERIFY_FULL = "verify-full"
 
 
-class PostgresConfig(ConnectionConfig):
+class PostgresConfig(ClientCertificateFields, SshTunnelFields):
     host: Host
     port: int = port_field(5432)
     database: str = Field(
@@ -126,7 +133,7 @@ _CAPS = CapabilityProfile.build(
         "Common DDL forms are read statically; other statements are reported as not analysed.",
     ),
     cap("connection.basic", S),
-    cap("connection.tls", S, "Client certificates (mTLS) are not configurable yet."),
+    cap("connection.tls", S, "Client certificates are supported."),
     cap("connection.timeouts", S),
     cap(
         "connection.read_only_session",
@@ -223,8 +230,18 @@ def _connection_arguments(
         "connect_timeout": config.connect_timeout_s,
         "application_name": context.application_name,
     }
+    if config.ssh_host:
+        tunnel = SshTunnel(config, context)
+        files.on_cleanup(tunnel.close)
+        # libpq connects to hostaddr and still checks the certificate against host.
+        kwargs["hostaddr"], kwargs["port"] = "127.0.0.1", tunnel.port
+    else:
+        context.host_policy.check(config.host, config.port)
     if config.password is not None:
         kwargs["password"] = config.password.get_secret_value()
+    if pem := config.client_pem():
+        kwargs["sslcert"] = files.write("client.pem", pem[0])
+        kwargs["sslkey"] = files.write("client.key", pem[1])
     if config.ca_certificate:
         kwargs["sslrootcert"] = files.write("ca.pem", config.ca_certificate)
     elif config.sslmode in (SslMode.VERIFY_CA, SslMode.VERIFY_FULL):
@@ -252,7 +269,6 @@ class PostgresSession(SqlSession):
         )
         kwargs["autocommit"] = True
         try:
-            context.host_policy.check(config.host, config.port)
             self._conn = psycopg.connect(**kwargs)
             self._conn.read_only = True
         except AdapterError:

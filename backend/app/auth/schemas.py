@@ -23,6 +23,14 @@ class RegisterRequest(BaseModel):
         return v.strip().lower()
 
 
+class SignInOptionsOut(BaseModel):
+    sso_label: str | None = Field(description="Name of the single sign-on provider, if any.")
+
+
+class SsoCode(BaseModel):
+    code: str = Field(min_length=6, max_length=32)
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)

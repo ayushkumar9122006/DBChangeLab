@@ -79,7 +79,6 @@ def _connect(config: Any, context: AdapterContext, database: str, files: Any) ->
     kwargs["dbname"] = database
     kwargs["options"] = f"-c statement_timeout={timeout_ms} -c lock_timeout={min(timeout_ms, 5000)}"
     try:
-        context.host_policy.check(config.host, config.port)
         return psycopg.connect(**kwargs)
     except psycopg.Error as exc:
         raise _map_error(exc) from None

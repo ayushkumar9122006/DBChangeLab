@@ -27,6 +27,14 @@ DEFAULT_BLOCKED_NETWORKS = (
 class HostPolicy:
     blocked_networks: tuple[str, ...] = DEFAULT_BLOCKED_NETWORKS
 
+    def check_literal(self, host: str) -> None:
+        """Like ``check``, but only for an address; a name is left to whoever resolves it."""
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            return
+        self.check(host)
+
     def check(self, host: str, port: int | None = None) -> None:
         """Resolve ``host`` and refuse if any address is in a blocked network.
 

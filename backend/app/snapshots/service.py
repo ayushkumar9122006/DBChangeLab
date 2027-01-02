@@ -16,6 +16,7 @@ from app.audit.service import record
 from app.changes.models import ChangeAnalysis
 from app.compatibility.models import CompatibilityReport
 from app.core.errors import InvalidInput, NotFound
+from app.graph.models import DependencyGraph, GraphInput
 from app.snapshots.models import SchemaObjectRecord, SchemaSnapshot, SnapshotSchedule
 from app.snapshots.schemas import (
     DiffOut,
@@ -118,6 +119,13 @@ async def apply_retention(db: AsyncSession, org_id: uuid.UUID, connection_id: uu
         .order_by(SchemaSnapshot.version.desc())
         .limit(schedule.keep_versions)
     )
+    graph = (  # deleting an input deletes the graph: the current one must stay
+        select(DependencyGraph.id)
+        .where(DependencyGraph.project_id == schedule.project_id)
+        .order_by(DependencyGraph.version.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
     removed = list(
         await db.scalars(
             delete(SchemaSnapshot)
@@ -125,6 +133,9 @@ async def apply_retention(db: AsyncSession, org_id: uuid.UUID, connection_id: uu
                 SchemaSnapshot.connection_id == connection_id,
                 SchemaSnapshot.id.not_in(newest),
                 ~exists().where(ChangeAnalysis.snapshot_id == SchemaSnapshot.id),
+                ~exists().where(
+                    GraphInput.snapshot_id == SchemaSnapshot.id, GraphInput.graph_id == graph
+                ),
                 ~exists().where(CompatibilityReport.snapshot_id == SchemaSnapshot.id),
             )
             .returning(SchemaSnapshot.version)

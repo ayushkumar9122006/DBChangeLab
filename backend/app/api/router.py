@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.assistant.router import router as assistant_router
 from app.audit.router import router as audit_router
 from app.auth.account_router import router as account_router
+from app.auth.oidc_router import router as oidc_router
 from app.auth.router import router as auth_router
 from app.changes.router import router as changes_router
 from app.compatibility.router import router as compatibility_router
@@ -23,6 +24,7 @@ from app.workload.router import router as workload_router
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(auth_router)
 api_v1.include_router(account_router)
+api_v1.include_router(oidc_router)
 api_v1.include_router(organizations_router)
 api_v1.include_router(projects_router)
 api_v1.include_router(connections_router)
@@ -50,6 +52,11 @@ PUBLIC_ENDPOINTS = frozenset(
         ("POST", "/api/v1/auth/password-reset"),
         ("POST", "/api/v1/auth/invitations/preview"),
         ("POST", "/api/v1/auth/password-reset/confirm"),
+        # Single sign-on: the provider's answer, or a cookie signed by this server, decides.
+        ("GET", "/api/v1/auth/options"),
+        ("GET", "/api/v1/auth/oidc/start"),
+        ("GET", "/api/v1/auth/oidc/callback"),
+        ("POST", "/api/v1/auth/oidc/code"),
         # Authenticated by the webhook secret of the one repository it names.
         ("POST", "/api/v1/webhooks/push/{org}/{repository_id}"),
     }
