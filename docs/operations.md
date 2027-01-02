@@ -36,7 +36,9 @@ Schedule it, for example `0 2 * * * /path/infrastructure/production/backup.sh`, 
 files off the host, encrypted: they contain user accounts, audit events, schema metadata and
 encrypted connection secrets. The script does not do the off-host copy.
 
-Back up `secrets/secrets_kek`, `secrets_kek_id` and `secrets_previous_keks` **separately**. A database backup
+After an upgrade run `init-secrets.sh` again: it adds new secret files and keeps the existing ones.
+
+Back up `secrets/secrets_kek`, `secrets_kek_id`, `secrets_previous_keks` and `passport_signing_key` **separately**. A database backup
 without the key loses every stored credential; both together expose them.
 
 Redis is not backed up. Job state is in PostgreSQL, and lost queue messages are sent again.

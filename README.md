@@ -14,7 +14,7 @@ analytical, graph and time-series), without forcing them into a single relationa
 > SQLite, DuckDB, ClickHouse, TimescaleDB, MongoDB, CouchDB, Redis, Valkey, Elasticsearch,
 > OpenSearch, Neo4j, Cassandra, ScyllaDB, Trino, ArangoDB, InfluxDB, Firebird, QuestDB, Prometheus, Solr, Memgraph, Presto, Apache Druid) for connecting, testing,
 > read-only access, metadata discovery, schema snapshots, fingerprints and diffs. Python,
-> JavaScript, TypeScript, Java, Kotlin, Go, C#, Ruby and PHP code from GitHub can be analysed for database usage, and the
+> JavaScript, TypeScript, Java, Kotlin, Go, C#, Ruby and PHP code from GitHub, GitLab and Bitbucket can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.
 > Migrations can be analysed statically for their impact and for compatibility across
 > application versions, data contracts can be run against the SQL engines, and workload statistics, plans and
@@ -57,7 +57,7 @@ A change goes through evidence before it gets a verdict, and is checked again af
 flowchart LR
     DB[(Your database)] -->|read-only| SNAP[Schema snapshot]
     SNAP -->|scheduled| DRIFT[Drift detection]
-    REPO[GitHub repository] --> SCAN[Source analysis]
+    REPO[Code repository] --> SCAN[Source analysis]
     SNAP --> GRAPH[Dependency graph]
     SCAN --> GRAPH
     CHANGE[Proposed migration or SQL] --> IMPACT[Impact analysis]
@@ -82,7 +82,7 @@ flowchart LR
     R --> W[Worker and scheduler]
     W --> PG
     W -->|read-only| T[(Target databases)]
-    W --> GH[GitHub API]
+    W --> GH[GitHub, GitLab, Bitbucket]
 ```
 
 Drift detection: pick a connection in the database explorer and turn on **Automatic snapshots**
@@ -98,11 +98,12 @@ schema differs from the latest one. No alert is sent: look at the history or the
 - Organizations, membership and role-based access control (owner, admin, maintainer, analyst,
   viewer), and projects.
 - Tenant isolation, enforced in the service layer **and** by PostgreSQL row-level security.
+- Sign-in with a password and two-factor authentication, or through an OpenID Connect provider.
 - An append-only audit log of security-relevant actions, viewable by organization admins.
 - Database connections for all 34 engines (not every feature works on every engine, see the
   [support matrix](docs/database-support-matrix.md)): a pluggable adapter
   SDK with engine-specific capabilities, read-only sessions enforced on the server where the
-  engine allows it, TLS, SSRF protection, envelope-encrypted credentials and connection tests
+  engine allows it, TLS, client certificates and SSH tunnels (main engines), SSRF protection, envelope-encrypted credentials and connection tests
   that report version, permissions and effective capabilities. Every claimed engine version is
   verified by a conformance suite against real instances.
 - Metadata discovery in each engine's own terms (PostgreSQL schemas, tables, partitions,
@@ -111,10 +112,11 @@ schema differs from the latest one. No alert is sent: look at the history or the
   structure; Redis server settings, modules, keyspaces, functions and sampled key patterns), run
   as cancellable background jobs with progress and retries.
 - Versioned, immutable schema snapshots with canonical fingerprints, a database explorer,
-  schema diffs (also across environments of the same engine), and a capability matrix showing
+  schema diffs (also across environments of the same engine), scheduled drift checks with alerts
+  by email or webhook, and a capability matrix showing
   on which engine versions each capability level was confirmed.
-- Static source analysis of GitHub repositories (public anonymously, private through a
-  least-privilege GitHub App): which endpoints, background jobs, ORM models and migrations touch
+- Static source analysis of public GitHub, GitLab and Bitbucket repositories (private ones through a
+  least-privilege GitHub App), by hand or on every push: which endpoints, background jobs, ORM models and migrations touch
   which tables, collections and Redis key patterns. Each finding has a certainty
   (exact / inferred / uncertain) and links to the lines at the scanned commit. Code is not stored.
   Supported languages and libraries, and what is not covered, are listed in
@@ -145,8 +147,8 @@ schema differs from the latest one. No alert is sent: look at the history or the
 - Post-deployment verification: whether the change arrived, what else changed, query latency,
   contracts and prediction against outcome. See
   [docs/post-deployment-verification.md](docs/post-deployment-verification.md).
-- Change passports: the evidence about a change, sealed with a hash, exported as JSON, Markdown
-  or HTML. See [docs/change-passport.md](docs/change-passport.md).
+- Change passports: the evidence about a change, sealed with a hash, optionally signed, exported as JSON,
+  Markdown, HTML or PDF. See [docs/change-passport.md](docs/change-passport.md).
 - An assistant that answers questions about a change from stored evidence, with citations; an
   optional, off-by-default Claude layer for free-form questions. See
   [docs/assistant.md](docs/assistant.md).

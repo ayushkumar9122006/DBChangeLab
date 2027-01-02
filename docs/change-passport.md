@@ -32,12 +32,17 @@ python3 -c 'import hashlib,json,sys; b=json.load(open(sys.argv[1])); d=json.dump
 ```
 
 The hash shows that a file matches what was sealed only when you compare it with the hash in
-DBChangeLab. It is **not a signature**: anyone who edits a file can recompute it.
+DBChangeLab: anyone who edits a file can recompute it.
+
+With `DBCL_PASSPORT_SIGNING_KEY` set (the production stack generates one), a new passport is also
+signed with Ed25519 over the text `dbchangelab-passport-v1:<sha256>`. Exports contain the signature
+and `GET /projects/{id}/passport-signing-key` gives the public key. Get that key through a channel
+you trust, not with the file. Passports made before the key was set stay unsigned.
 
 ## Exports
 
-JSON, Markdown and HTML (one file, no scripts, no external resources). There is no PDF export:
-print the HTML file to PDF from a browser.
+JSON, Markdown, HTML (one file, no scripts, no external resources) and PDF. The PDF covers Latin,
+Greek and Cyrillic text; a character its fonts lack is shown as its code (`\u8868`).
 
 ## Secrets and private data
 

@@ -25,6 +25,7 @@ x-backend-env: &backend-env
   DBCL_AI_MODEL: ${DBCL_AI_MODEL:-claude-opus-5-6}
   # Optional, for public repositories only: avoids GitHub's anonymous request limit.
   DBCL_GITHUB_PUBLIC_TOKEN: ${DBCL_GITHUB_PUBLIC_TOKEN:-}
+  DBCL_PASSPORT_SIGNING_KEY: ${DBCL_PASSPORT_SIGNING_KEY:-}
   # Directories SQLite connections may read (inside the container). Empty disables SQLite.
   DBCL_SQLITE_ALLOWED_DIRS: ${DBCL_SQLITE_ALLOWED_DIRS:-[]}
 

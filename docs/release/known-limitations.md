@@ -5,7 +5,7 @@ release.
 
 ## Databases
 
-- 23 engines work: see the [support matrix](../database-support-matrix.md). SQL Server, Oracle,
+- 34 engines work: see the [support matrix](../database-support-matrix.md). SQL Server, Oracle,
   DynamoDB, Snowflake, BigQuery and the other engines in the original
   plan are **not implemented**.
 - Change impact, compatibility and risk need PostgreSQL, MySQL, MariaDB or SQLite. Compatibility reports
@@ -65,7 +65,11 @@ release.
 - ArangoDB and InfluxDB have no read-only session either: the adapter checks each query on the
   server's own syntax tree, and the account's rights must do the rest.
 - Workload capture needs PostgreSQL or MySQL.
-- No SSH tunnels, cloud IAM, client certificates, MongoDB SRV or Redis Cluster/Sentinel.
+- SSH tunnels work for the PostgreSQL and MySQL families only, client certificates for those,
+  MongoDB and Redis. They were tested with PostgreSQL, MySQL, MariaDB, MongoDB and Redis, not with
+  the compatible engines (CockroachDB, YugabyteDB, TimescaleDB, TiDB, Valkey).
+- No cloud IAM sign-in and no Redis Cluster. MongoDB SRV was tested with a local stand-in for the
+  DNS answer.
 
 ## Source code
 
@@ -74,8 +78,9 @@ release.
   [source analysis](../source-analysis.md).
 - Static analysis misses dynamically built queries. Findings are marked exact, inferred or
   uncertain; no finding does not prove that nothing uses a table.
-- GitHub only. The private repository flow has not run against a real GitHub App. Scans are
-  started by hand.
+- GitHub, GitLab.com and Bitbucket Cloud; private repositories on GitHub only, and that flow has
+  not run against a real GitHub App. Scans start by hand or from a push webhook. A push that
+  arrives while a scan runs is not scanned separately.
 - In framework migrations, loops over records and computed names are reported as not analysed.
   JavaScript and TypeScript helpers in other files are followed when they are given the database
   handle; helpers chosen at run time (Directus) or reached through an object (n8n) are not. Other
@@ -87,20 +92,23 @@ release.
   have not been checked against real deployments.
 - The rehearsed failures are a lost connection and a lock timeout; not disk, server or
   replication failures.
-- Scheduled snapshots record drift but send no alert. The shortest interval is an hour, and a
+- Drift alerts go to one email address and one webhook per schedule. The shortest interval is an hour, and a
   change made and undone between two of them is not seen. An incomplete snapshot (object limit)
   is stored but not compared. There is no continuous monitoring after deployment.
 - The assistant's rule-based answers are tested. Free-form questions through Claude have **never
   run against the real provider**.
-- Passports are hashed, not signed. Export is JSON, Markdown or HTML; no PDF.
+- Passports are signed only when a key is configured.
+- Renames in schema diffs are suggestions: one object gone and one new with the same definition.
 
 ## Accounts and operation
 
 - Email addresses can be confirmed, and confirmation can be required for the installation; both are
   off in effect until a mail server is set up. Tested with a local mail server only.
-- No single sign-on. Two-factor authentication can be required per
+- Single sign-on: one OpenID Connect provider, tested with Dex. No SAML, no sign-out at the provider,
+  no roles from the provider. Two-factor authentication can be required per
   organization, not for a whole installation. Password reset and invitations by email were tested with a local mail server only.
 - One host, short interruptions on upgrade, no high availability or point-in-time recovery.
 - No cloud platform has been tested. Alert rules exist, but nothing delivers alerts.
-- Stored data is never pruned, and there is no storage quota.
+- Old snapshots and graphs are deleted only when a limit is set; other data is never pruned. There
+  is no storage quota.
 - No capacity test and no independent security review.

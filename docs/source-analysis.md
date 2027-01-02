@@ -6,7 +6,7 @@ file, line range, symbol, repository, ref and commit for every finding.
 
 The analyser is the `analysis/` package (`dbchangelab-analysis`). It has no database and no
 network access: it reads a directory. The backend's `app.source` module fetches a repository
-from GitHub into a temporary directory, runs the analyser, stores the findings and deletes the
+from GitHub, GitLab.com or Bitbucket Cloud into a temporary directory, runs the analyser, stores the findings and deletes the
 checkout.
 
 ## What a finding is

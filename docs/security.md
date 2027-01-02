@@ -311,10 +311,27 @@ capabilities, keeps secrets in files, and closes registration. The web server ov
 a token and is not proxied. CI scans the built images and fails on a fixable high or critical
 vulnerability.
 
-## Known gaps (release 0.1.0)
+## Single sign-on, webhooks, tunnels and signatures
+
+- **Single sign-on** uses the authorization code flow with PKCE, a state and a nonce bound to the
+  browser by a signed cookie. ID tokens are checked for signature (asymmetric algorithms only),
+  issuer, audience, expiry and nonce. People are recognised by the provider's identifier. An
+  existing account is linked only when the provider **and** DBChangeLab have both confirmed the
+  address. Two-factor authentication of the account is still asked for.
+- **Push webhooks** are public endpoints. A wrong secret, repository or organization all answer
+  404. A push only queues a scan of the configured branch; nothing in its body is trusted.
+- **Alert webhooks** must be public `https://` addresses. The address is resolved once, checked and
+  pinned, redirects are not followed, and the stored address is encrypted and never shown again.
+- **SSH tunnels** refuse a server whose host key differs from the one entered. Both the SSH
+  server and the database behind it are checked against the address rules.
+- **Passport signatures** show that this installation made the document. They are only as good as
+  the protection of the key file and of the way the public key was obtained.
+
+## Known gaps (after round ten)
 
 - Two-factor authentication can be required per organization, not for a whole installation.
-  No single sign-on, and no account lockout beyond rate limiting.
+  No account lockout beyond rate limiting. An account created through single sign-on has no
+  password, and turning on two-factor authentication here needs one (use the reset link).
 - Rate limits are fixed-window per process configuration; no global abuse detection.
 - Registration is open unless closed by configuration. Invited people can still register then,
   unless `DBCL_INVITATION_REGISTRATION_ENABLED` is off.
@@ -323,11 +340,9 @@ vulnerability.
   without TLS, and containers reach them over a network with no route outside the host.
 - Secret files on the host are readable by anyone who can run Docker.
 - No penetration test or external review has been done.
-- No client-certificate (mTLS) authentication for external databases yet.
 - DNS rebinding is not mitigated by the host policy (see above).
 - [Failure rehearsals](failure-rehearsal.md) use the same write path and rules. The only
   server-level action is terminating the rehearsal's own session on its copy.
-- GitHub webhooks (scan on push) are not implemented; scans are started by users.
 - The GitHub App flow is tested against a protocol-level fake of GitHub (JWT, token scoping,
   OAuth, redirects); it has not been exercised against a real registered App.
 

@@ -24,6 +24,24 @@ Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** 
 | 17 | Production hardening | Done (approved) |
 | 18 | Final validation and release | Done (approved; [test report](release/test-report.md)) |
 
+## After release 0.1.0, tenth round
+
+[Report](reports/post-0.1.0-round-10-report.md). Waiting for approval.
+
+| Capability | Backend | Frontend | Tests |
+|---|---|---|---|
+| Drift alerts by email and webhook | ✅ | ✅ | ✅ local receivers; no real mail or chat provider |
+| Snapshot export, retention, rename suggestions | ✅ | ✅ | ✅ |
+| Dependency graph retention (a setting) | ✅ | — | ✅ |
+| Path finder in the graph page | ✅ | ✅ | ✅ |
+| Passport signatures and PDF export | ✅ | ✅ | ✅ |
+| Push webhooks (GitHub, GitLab, Bitbucket) | ✅ | ✅ | ✅ signed requests made by the tests; not sent by a real host |
+| Public GitLab.com and Bitbucket Cloud repositories | ✅ | ✅ | ✅ Bitbucket live; GitLab see the report |
+| SSH tunnels (PostgreSQL and MySQL families) | ✅ | ✅ | ✅ real OpenSSH server |
+| Client certificates (PostgreSQL, MySQL, MariaDB, MongoDB, Redis), MongoDB X.509 | ✅ | ✅ | ✅ real servers |
+| MongoDB SRV, Redis Sentinel | ✅ | ✅ | ✅ real servers; the DNS answer is a stand-in |
+| Single sign-on (OpenID Connect) | ✅ | ✅ | ✅ real Dex server |
+
 ## After release 0.1.0, ninth and final round
 
 [Report](reports/post-0.1.0-round-9-report.md). Approved.
@@ -317,13 +335,10 @@ analysis, compatibility or experiments. SQL Server, Oracle, DynamoDB, Snowflake,
 
 ## Not implemented
 
-Drift alerts (drift is recorded, nothing is sent), rename detection in diffs,
-snapshot export/retention policies, SSH tunnels, cloud IAM authentication, client
-certificates (mTLS), MongoDB SRV/replica-set and Redis Cluster/Sentinel discovery, cloud KMS, GitHub
-webhooks (scan on push), GitLab/Bitbucket, graph version retention, a standalone path
-finder in the UI, cross-repository call resolution,
-analysis of
-MongoDB/Redis migrations, compatibility, data contracts and workload analysis for document and key-value databases, MySQL experiments, data and workload generation, disk and server failure injection,
-server-side PDF export and signing of passports, ML models beyond the duration ratio, single sign-on,
-GitHub/OIDC sign-in, object storage,
-Kubernetes/Helm manifests, high availability, point-in-time recovery, alert delivery.
+Cloud IAM authentication and cloud KMS; Redis Cluster; private GitLab and Bitbucket repositories;
+cross-repository call resolution; analysis of MongoDB and Redis migrations; compatibility, data
+contracts and workload analysis for document and key-value databases; MySQL experiments; data and
+workload generation; disk and server failure injection; ML models beyond the duration ratio; SAML;
+object storage; Kubernetes/Helm manifests; high availability; point-in-time recovery; delivery of
+the operational (Prometheus) alerts; 14 of the 48 planned databases, several of which need a
+licence or a paid account.

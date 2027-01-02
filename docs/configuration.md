@@ -102,6 +102,7 @@ Behind a TLS-intercepting egress proxy, give the API and worker containers the p
 | Variable | Default | Meaning |
 |---|---|---|
 | `DBCL_GRAPH_AUTO_BUILD` | `true` | Queue a graph build for the project after every successful scan or snapshot. |
+| `DBCL_GRAPH_KEEP_VERSIONS` | unset | Keep this many graphs per project, plus older ones a change analysis was made from. Unset: keep all. |
 | `DBCL_GRAPH_BUILD_TIMEOUT_S` | `600` | Deadline for one build (loading inputs, building, storing). |
 | `DBCL_GRAPH_BUILD_MAX_ATTEMPTS` | `2` | Attempts for a build whose failure is retryable. |
 | `DBCL_GRAPH_BUILD_RATE_PER_HOUR` | `60` | Manual build requests per project per hour (automatic builds are not counted). |
@@ -134,6 +135,28 @@ Needed for password resets, invitations and address confirmation by email. Witho
 | `DBCL_PASSWORD_RESET_TTL_MINUTES` | `30` | |
 | `DBCL_EMAIL_VERIFICATION_TTL_HOURS` | `48` | How long a confirmation link works. |
 | `DBCL_EMAIL_VERIFICATION_REQUIRED` | `false` | Accounts can only confirm their address until they have. The server does not start with it unless email is set up. Existing accounts are affected too. |
+
+### Single sign-on
+
+One OpenID Connect provider for the installation (authorization code flow with PKCE). Register
+`<DBCL_PUBLIC_URL>/api/v1/auth/oidc/callback` as the redirect address. The issuer, client id,
+client secret and public URL must all be set. The provider must send a verified email address
+on the first sign-in.
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_OIDC_ISSUER` | unset | Exactly as the provider publishes it. |
+| `DBCL_OIDC_CLIENT_ID`, `DBCL_OIDC_CLIENT_SECRET` | unset | In the production stack the secret goes in `secrets/oidc_client_secret`. |
+| `DBCL_OIDC_LABEL` | `single sign-on` | Name on the button. |
+| `DBCL_OIDC_ALLOWED_DOMAINS` | `[]` | JSON list. People of these email domains only; they get an account even while sign-up is closed. Empty: any domain, and new accounts only while sign-up is open. |
+
+### Drift alerts and passport signing
+
+| Variable | Default | Description |
+|---|---|---|
+| `DBCL_ALERT_WEBHOOK_ALLOW_PRIVATE` | `false` | Let alert webhooks use `http://` and private addresses. Anyone who may take snapshots can then make the server call them. |
+| `DBCL_ALERT_RETRY_BASE_S` | `2` | Wait before the first retry of a webhook. |
+| `DBCL_PASSPORT_SIGNING_KEY` | unset | Ed25519 private key: 32 random bytes, base64 (`openssl rand -base64 32`). Signs new passports. |
 
 ### Operations and quotas
 

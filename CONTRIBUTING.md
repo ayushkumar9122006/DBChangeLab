@@ -95,12 +95,10 @@ flowchart LR
 
 Nothing here is built yet. Open an issue before a large one.
 
-- Alerts when drift or a failed check is found (today it is only recorded).
-- Rename detection in schema diffs.
-- Snapshot export and retention.
-- GitHub webhooks, and GitLab or Bitbucket as sources.
-- SSH tunnels, mutual TLS and cloud IAM for database connections.
-- A path finder in the dependency graph's interface (the API has it).
+- Private repositories on GitLab and Bitbucket.
+- SSH tunnels for more engines, Redis Cluster, and cloud IAM for database connections.
+- Experiments on MySQL.
+- Kubernetes manifests.
 - Data contracts and workload analysis for document and key-value databases.
 
 The full list is in [docs/status.md](docs/status.md).

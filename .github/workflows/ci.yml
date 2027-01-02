@@ -105,6 +105,14 @@ jobs:
           # Anonymous access allows 60 requests an hour per IP, which shared runners use up.
           DBCL_GITHUB_PUBLIC_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: uv run pytest -q tests/test_source.py -k live
+      - name: Live source scans of public GitLab and Bitbucket repositories
+        if: matrix.python == '3.12'
+        # Their anonymous limits are shared by every runner, so a refusal must not fail the build.
+        # Read this step's log before relying on it.
+        continue-on-error: true
+        env:
+          DBCL_LIVE_HOSTS: "1"
+        run: uv run pytest -q tests/test_source.py -k live_scan_of_other_hosts
 
   connectors:
     name: Connectors SDK (Python ${{ matrix.python }})

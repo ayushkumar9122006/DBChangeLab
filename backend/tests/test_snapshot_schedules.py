@@ -192,6 +192,15 @@ async def test_drift_is_announced_to_a_webhook(
     assert gone.json()["webhook_host"] is None
 
 
+async def test_every_address_of_a_host_is_tried(
+    app: Any, receiver: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = app.state.settings.model_copy(update={"alert_webhook_allow_private": True})
+    monkeypatch.setattr(alerts, "_addresses", lambda *_: ["127.0.0.2", "127.0.0.1"])
+    assert await alerts.post(receiver["url"], {"event": "test"}, settings) is None
+    assert len(receiver["got"]) == 1
+
+
 async def test_drift_is_mailed_to_whoever_saved_the_schedule(
     ctx: dict[str, Any],  # noqa: F811
     inbox: Any,  # noqa: F811

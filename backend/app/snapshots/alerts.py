@@ -91,18 +91,23 @@ async def post(url: str, payload: dict[str, Any], settings: Settings) -> str | N
             addresses = await asyncio.to_thread(
                 _addresses, host, port, settings.alert_webhook_allow_private
             )
-            # Connect to the address that was checked; TLS still verifies the host name.
-            target = httpx.URL(url).copy_with(host=addresses[0])
             default = 443 if parts.scheme == "https" else 80
             async with httpx.AsyncClient(
                 timeout=TIMEOUT_S, follow_redirects=False, trust_env=False
             ) as client:
-                response = await client.post(
-                    target,
-                    json=payload,
-                    headers={"host": host if port == default else f"{host}:{port}"},
-                    extensions={"sni_hostname": host},
-                )
+                for position, address in enumerate(addresses, 1):
+                    try:
+                        # Connect to a checked address; TLS still verifies the host name.
+                        response = await client.post(
+                            httpx.URL(url).copy_with(host=address),
+                            json=payload,
+                            headers={"host": host if port == default else f"{host}:{port}"},
+                            extensions={"sni_hostname": host},
+                        )
+                        break
+                    except (httpx.ConnectError, httpx.ConnectTimeout):
+                        if position == len(addresses):  # e.g. IPv6 that leads nowhere
+                            raise
         except AlertRefused as exc:
             return str(exc)
         except httpx.HTTPError as exc:

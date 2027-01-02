@@ -18,9 +18,11 @@ write redis_password "$(random)"
 write metrics_token "$(random)"
 write secrets_kek "$(openssl rand -base64 32)"
 write secrets_kek_id local-1
+write passport_signing_key "$(openssl rand -base64 32)"
 # Empty until a key is rotated.
 [[ -e "$dir/secrets_previous_keks" ]] || install -m 644 /dev/null "$dir/secrets_previous_keks"
 [[ -e "$dir/smtp_password" ]] || install -m 644 /dev/null "$dir/smtp_password"
+[[ -e "$dir/oidc_client_secret" ]] || install -m 644 /dev/null "$dir/oidc_client_secret"
 write database_url "postgresql+asyncpg://dbchangelab_owner:$(cat "$dir/db_owner_password")@postgres:5432/dbchangelab"
 write redis_url "redis://:$(cat "$dir/redis_password")@redis:6379/0"
 if [[ ! -s "$dir/tls_cert.pem" ]]; then

@@ -39,11 +39,19 @@ x-backend: &backend
     DBCL_MAIL_FROM: ${DBCL_MAIL_FROM:-}
     DBCL_PUBLIC_URL: ${DBCL_PUBLIC_URL:-}
     DBCL_EMAIL_VERIFICATION_REQUIRED: ${DBCL_EMAIL_VERIFICATION_REQUIRED:-false}
+    DBCL_GITHUB_PUBLIC_TOKEN: ${DBCL_GITHUB_PUBLIC_TOKEN:-}
+    DBCL_PASSPORT_SIGNING_KEY_FILE: /run/secrets/passport_signing_key
+    DBCL_OIDC_ISSUER: ${DBCL_OIDC_ISSUER:-}
+    DBCL_OIDC_CLIENT_ID: ${DBCL_OIDC_CLIENT_ID:-}
+    DBCL_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+    DBCL_OIDC_LABEL: ${DBCL_OIDC_LABEL:-single sign-on}
+    DBCL_OIDC_ALLOWED_DOMAINS: ${DBCL_OIDC_ALLOWED_DOMAINS:-[]}
+    DBCL_ALERT_WEBHOOK_ALLOW_PRIVATE: ${DBCL_ALERT_WEBHOOK_ALLOW_PRIVATE:-false}
     DBCL_LOG_LEVEL: ${DBCL_LOG_LEVEL:-INFO}
     DBCL_OTEL_EXPORTER_OTLP_ENDPOINT: ${DBCL_OTEL_EXPORTER_OTLP_ENDPOINT:-}
   secrets:
     [database_url, redis_url, secrets_kek, secrets_kek_id, secrets_previous_keks, metrics_token,
-     smtp_password]
+     smtp_password, passport_signing_key, oidc_client_secret]
   networks: [edge, data]
 
 services:
@@ -192,6 +200,8 @@ secrets:
   secrets_kek_id: { file: "${SECRETS_DIR:-./secrets}/secrets_kek_id" }
   secrets_previous_keks: { file: "${SECRETS_DIR:-./secrets}/secrets_previous_keks" }
   smtp_password: { file: "${SECRETS_DIR:-./secrets}/smtp_password" }
+  passport_signing_key: { file: "${SECRETS_DIR:-./secrets}/passport_signing_key" }
+  oidc_client_secret: { file: "${SECRETS_DIR:-./secrets}/oidc_client_secret" }
   metrics_token: { file: "${SECRETS_DIR:-./secrets}/metrics_token" }
   tls_cert: { file: "${SECRETS_DIR:-./secrets}/tls_cert.pem" }
   tls_key: { file: "${SECRETS_DIR:-./secrets}/tls_key.pem" }
