@@ -74,7 +74,7 @@ repository, a mail provider, a webhook sent by GitHub, GitLab or Bitbucket, a cl
 ## Security
 
 - Repository tokens are encrypted with the organization's data key, left out of responses, job
-  records, logs of the request and the audit trail, and sent only to the repository's host.
+  records and the audit trail, and sent only to the repository's host.
 - Data is generated only in the disposable copy. The connection's database is not written to.
 - Kubernetes pods run without root or added capabilities, the namespace enforces the `restricted`
   level, and network policies limit who reaches PostgreSQL, Redis and the API.
