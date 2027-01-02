@@ -33,7 +33,7 @@ async def _source_scan(
     job_id: uuid.UUID,
     org_id: uuid.UUID,
 ) -> JobOutcome:
-    outcome = await run_source_scan_job(database, runtime.settings, job_id, org_id)
+    outcome = await run_source_scan_job(database, runtime.settings, vault, job_id, org_id)
     return JobOutcome(retry_in=outcome.retry_in)
 
 

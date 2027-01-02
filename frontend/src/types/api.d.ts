@@ -1598,9 +1598,9 @@ export interface paths {
         put?: never;
         /**
          * Add Repository
-         * @description Register a GitHub repository. Its metadata is checked on GitHub first: with
-         *     ``access: public`` the repository must be public; private repositories need a linked
-         *     GitHub App installation that includes them.
+         * @description Register a repository. Its host is asked about it first: with ``access: public`` it must
+         *     be public. A private GitHub repository needs a linked GitHub App installation that includes
+         *     it; a private GitLab or Bitbucket repository needs an access token (``access: token``).
          */
         post: operations["add_repository_api_v1_organizations__org_id__projects__project_id__repositories_post"];
         delete?: never;
@@ -1648,6 +1648,27 @@ export interface paths {
          *     returned instead of starting another one.
          */
         post: operations["start_scan_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__scans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/projects/{project_id}/repositories/{repository_id}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Token
+         * @description Replace the access token of a repository that is read with one, after checking that the
+         *     new token can read it.
+         */
+        put: operations["replace_token_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__token_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5101,7 +5122,7 @@ export interface components {
              * @default public
              * @enum {string}
              */
-            access: "public" | "github_app";
+            access: "public" | "github_app" | "token";
             /**
              * Installation Id
              * @description Linked installation (required for access 'github_app')
@@ -5118,6 +5139,11 @@ export interface components {
              * @default false
              */
             store_query_text: boolean;
+            /**
+             * Token
+             * @description For access 'token' (GitLab, Bitbucket): an access token that can read this repository, or 'email:api_token' for Bitbucket. Stored encrypted; never returned.
+             */
+            token?: string | null;
         };
         /** RepositoryMigrationsOut */
         RepositoryMigrationsOut: {
@@ -5956,6 +5982,14 @@ export interface components {
             operations: {
                 [key: string]: number;
             };
+        };
+        /** TokenIn */
+        TokenIn: {
+            /**
+             * Token
+             * Format: password
+             */
+            token: string;
         };
         /** TraversalOut */
         TraversalOut: {
@@ -9935,6 +9969,41 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_token_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__token_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                repository_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

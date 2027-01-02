@@ -95,7 +95,7 @@ flowchart LR
 
 Nothing here is built yet. Open an issue before a large one.
 
-- Private repositories on GitLab and Bitbucket.
+- Verifying private GitLab and Bitbucket repositories against real ones.
 - SSH tunnels for more engines, and cloud IAM for database connections.
 - Experiments on more engines.
 - Kubernetes manifests.

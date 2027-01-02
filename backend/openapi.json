@@ -8370,7 +8370,8 @@
             "default": "public",
             "enum": [
               "public",
-              "github_app"
+              "github_app",
+              "token"
             ],
             "title": "Access",
             "type": "string"
@@ -8400,6 +8401,20 @@
             "description": "Store the text of SQL queries found in the code (clipped, credentials redacted). Off by default: only hashes, paths and line numbers are stored.",
             "title": "Store Query Text",
             "type": "boolean"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For access 'token' (GitLab, Bitbucket): an access token that can read this repository, or 'email:api_token' for Bitbucket. Stored encrypted; never returned.",
+            "title": "Token"
           }
         },
         "required": [
@@ -10394,6 +10409,22 @@
           "components"
         ],
         "title": "TargetSummaryOut",
+        "type": "object"
+      },
+      "TokenIn": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "format": "password",
+            "title": "Token",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "TokenIn",
         "type": "object"
       },
       "TraversalOut": {
@@ -17289,7 +17320,7 @@
         ]
       },
       "post": {
-        "description": "Register a GitHub repository. Its metadata is checked on GitHub first: with\n``access: public`` the repository must be public; private repositories need a linked\nGitHub App installation that includes them.",
+        "description": "Register a repository. Its host is asked about it first: with ``access: public`` it must\nbe public. A private GitHub repository needs a linked GitHub App installation that includes\nit; a private GitLab or Bitbucket repository needs an access token (``access: token``).",
         "operationId": "add_repository_api_v1_organizations__org_id__projects__project_id__repositories_post",
         "parameters": [
           {
@@ -17708,6 +17739,73 @@
           }
         },
         "summary": "Start Scan",
+        "tags": [
+          "source"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/projects/{project_id}/repositories/{repository_id}/token": {
+      "put": {
+        "description": "Replace the access token of a repository that is read with one, after checking that the\nnew token can read it.",
+        "operationId": "replace_token_api_v1_organizations__org_id__projects__project_id__repositories__repository_id__token_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "repository_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Repository Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replace Token",
         "tags": [
           "source"
         ]

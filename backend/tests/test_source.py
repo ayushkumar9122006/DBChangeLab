@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.config import Settings
 from app.jobs.runner import execute_job
-from app.source import executor, webhooks
+from app.source import executor, providers, webhooks
 from app.source.archive import ArchiveError, extract
 from app.source.github import GithubClient, check_state, make_state, split_full_name, validate_ref
 from app.source.providers import code_url, parse_repository
@@ -719,6 +719,59 @@ async def test_push_webhook_starts_a_scan(
     assert (await viewer.post(hook)).status_code == 403
     assert (await src["owner"].delete(hook)).status_code == 204
     assert (await push("refs/heads/main", again["secret"])).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("url", "token", "authorization"),
+    [
+        ("https://gitlab.com/acme/tools/shop", "glpat-secret-value", "Bearer glpat-secret-value"),
+        ("https://bitbucket.org/acme/shop", "me@example.com:api-secret", "Basic "),
+    ],
+)
+async def test_private_repository_with_a_token(
+    src: dict[str, Any], url: str, token: str, authorization: str
+) -> None:
+    """Against a stand-in for the host: what is sent, and that the token stays hidden."""
+    sent: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        sent.append(request.headers.get("authorization", ""))
+        if not sent[-1].startswith(authorization):
+            return httpx.Response(404)
+        path = request.url.path
+        if "archive" in path or "/get/" in path:
+            return httpx.Response(404)  # the scan need not finish for this test
+        if "commit" in path:
+            return httpx.Response(200, json={"id": SHA, "hash": SHA})
+        name = url.split(".", 1)[1].split("/", 1)[1]
+        return httpx.Response(200, json={
+            "id": 7, "path_with_namespace": name, "full_name": name, "visibility": "private",
+            "is_private": True, "default_branch": "main", "mainbranch": {"name": "main"},
+        })  # fmt: skip
+
+    provider = "gitlab" if "gitlab" in url else "bitbucket"
+    original = providers.CLIENTS[provider]
+    providers.CLIENTS[provider] = lambda s: original(s, httpx.MockTransport(handle))  # type: ignore[call-arg]
+    try:
+        add = {"repository": url, "access": "token", "token": token}
+        bad = await src["owner"].post(src["repos"], json={**add, "token": "has a space in it"})
+        assert bad.status_code == 422 and "space in it" not in bad.text
+        public = await src["owner"].post(src["repos"], json={"repository": url})
+        assert public.status_code == 422  # anonymous requests see nothing
+        resp = await src["owner"].post(src["repos"], json=add)
+        assert resp.status_code == 201, resp.text
+        repo = resp.json()
+        assert repo["private"] is True and repo["access"] == "token" and token not in resp.text
+        sent.clear()
+        job = await _scan(src, repo)
+        assert sent and all(h.startswith(authorization) for h in sent)
+        assert token not in json.dumps(job)
+        one = f"{src['repos']}/{repo['id']}"
+        assert token not in (await src["owner"].get(one)).text
+        replaced = await src["owner"].put(f"{one}/token", json={"token": token})
+        assert replaced.status_code == 204, replaced.text
+    finally:
+        providers.CLIENTS[provider] = original
 
 
 @pytest.mark.skipif(os.environ.get("DBCL_LIVE_HOSTS") != "1", reason="set DBCL_LIVE_HOSTS=1")

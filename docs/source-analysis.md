@@ -9,6 +9,14 @@ network access: it reads a directory. The backend's `app.source` module fetches 
 from GitHub, GitLab.com or Bitbucket Cloud into a temporary directory, runs the analyser, stores the findings and deletes the
 checkout.
 
+## Private repositories
+
+GitHub repositories are read through a GitHub App. A GitLab.com or Bitbucket Cloud repository
+is read with an access token entered when it is added (`access: token`): on GitLab a project or
+personal access token that can read the repository and its API; on Bitbucket `email:api_token`.
+The token is stored encrypted, never returned, and replaced with
+`PUT .../repositories/{id}/token`. Give it read access only.
+
 ## What a finding is
 
 Each **fact** links a code location to a **target** (`table`, `collection`, `key_pattern`, or

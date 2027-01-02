@@ -79,8 +79,10 @@ release.
   [source analysis](../source-analysis.md).
 - Static analysis misses dynamically built queries. Findings are marked exact, inferred or
   uncertain; no finding does not prove that nothing uses a table.
-- GitHub, GitLab.com and Bitbucket Cloud; private repositories on GitHub only, and that flow has
-  not run against a real GitHub App. Scans start by hand or from a push webhook. A push that
+- GitHub, GitLab.com and Bitbucket Cloud. Neither way into a private repository has run against
+  a real one: not the GitHub App, and not the GitLab or Bitbucket access token, which were tested
+  against stand-ins for the hosts. Atlassian's users report that a Bitbucket *repository access
+  token* cannot download archives; use an API token as `email:api_token`. Scans start by hand or from a push webhook. A push that
   arrives while a scan runs is not scanned separately.
 - In framework migrations, loops over records and computed names are reported as not analysed.
   JavaScript and TypeScript helpers in other files are followed when they are given the database

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 
 class GithubStatusOut(BaseModel):
@@ -43,13 +43,26 @@ class InstallationRepoOut(BaseModel):
     default_branch: str
 
 
+def _checked_token(value: SecretStr) -> SecretStr:
+    text = value.get_secret_value()
+    # Printable ASCII only: the token goes into a request header.
+    if not 8 <= len(text) <= 512 or any(not "!" <= c <= "~" for c in text):
+        raise ValueError("a token is 8 to 512 characters without spaces")
+    return value
+
+
 class RepositoryCreate(BaseModel):
     repository: str = Field(
         min_length=3,
         max_length=300,
         description="'owner/name' on GitHub, or a github.com, gitlab.com or bitbucket.org URL",
     )
-    access: Literal["public", "github_app"] = "public"
+    access: Literal["public", "github_app", "token"] = "public"
+    token: SecretStr | None = Field(
+        None,
+        description="For access 'token' (GitLab, Bitbucket): an access token that can read this "
+        "repository, or 'email:api_token' for Bitbucket. Stored encrypted; never returned.",
+    )
     installation_id: uuid.UUID | None = Field(
         None, description="Linked installation (required for access 'github_app')"
     )
@@ -58,6 +71,22 @@ class RepositoryCreate(BaseModel):
         description="Store the text of SQL queries found in the code (clipped, credentials "
         "redacted). Off by default: only hashes, paths and line numbers are stored.",
     )
+
+    @field_validator("token")
+    @classmethod
+    def _token(cls, value: SecretStr | None) -> SecretStr | None:
+        return None if value is None else _checked_token(value)
+
+
+class TokenIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: SecretStr
+
+    @field_validator("token")
+    @classmethod
+    def _token(cls, value: SecretStr) -> SecretStr:
+        return _checked_token(value)
 
 
 class RepositoryUpdate(BaseModel):

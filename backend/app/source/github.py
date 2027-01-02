@@ -118,13 +118,16 @@ class GithubClient:
             "User-Agent": "dbchangelab-source-analysis",
         }
         if token:
-            headers["Authorization"] = f"Bearer {token}"
+            headers["Authorization"] = self._authorization(token)
         return httpx.AsyncClient(
             headers=headers,
             timeout=self.settings.github_request_timeout_s,
             transport=self._transport,
             follow_redirects=False,
         )
+
+    def _authorization(self, token: str) -> str:
+        return f"Bearer {token}"
 
     def public_token(self) -> str | None:
         """For public repositories only: the caller must refuse one that is private."""

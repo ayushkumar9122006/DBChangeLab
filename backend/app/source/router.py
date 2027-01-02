@@ -21,7 +21,7 @@ from app.jobs.router import DispatcherDep
 from app.jobs.schemas import JobOut
 from app.organizations.deps import OrgContext, require_permission, require_permission_detached
 from app.projects.service import get_project
-from app.source import executor, service, webhooks
+from app.source import executor, service, tokens, webhooks
 from app.source.github import (
     GithubClient,
     GithubError,
@@ -47,6 +47,7 @@ from app.source.schemas import (
     ScanOut,
     ScanRequest,
     TargetSummaryOut,
+    TokenIn,
     WebhookResultOut,
     WebhookSecretOut,
 )
@@ -89,11 +90,11 @@ def _github_failure(exc: GithubError) -> Exception:
 
 
 def _not_public(client: GithubClient, name: str) -> InvalidInput:
-    hint = " Private repositories need a GitHub App installation."
-    return InvalidInput(
-        f"{name} is not a public {client.label} repository."
-        + (hint if client.label == "GitHub" else "")
-    )
+    if client.label == "GitHub":
+        hint = " Private repositories need a GitHub App installation."
+    else:
+        hint = " A private repository needs an access token."
+    return InvalidInput(f"{name} is not a public {client.label} repository.{hint}")
 
 
 # -- GitHub App -----------------------------------------------------------------------------
@@ -221,20 +222,28 @@ async def add_repository(
     database: DatabaseDep,
     settings: SettingsDep,
     github: GithubDep,
+    vault: VaultDep,
     meta: RequestMetaDep,
 ) -> RepositoryOut:
-    """Register a GitHub repository. Its metadata is checked on GitHub first: with
-    ``access: public`` the repository must be public; private repositories need a linked
-    GitHub App installation that includes them."""
+    """Register a repository. Its host is asked about it first: with ``access: public`` it must
+    be public. A private GitHub repository needs a linked GitHub App installation that includes
+    it; a private GitLab or Bitbucket repository needs an access token (``access: token``)."""
     org_id, user_id = ctx.organization.id, ctx.principal.user.id
     try:
         provider, owner, name = parse_repository(body.repository)
     except ValueError as exc:
         raise InvalidInput(str(exc)) from exc
+    given = body.token.get_secret_value() if body.token else None
+    if (body.access == "token") != (given is not None):
+        raise InvalidInput("Give a token with access 'token', and only then.")
     if provider != "github":
-        if body.access != "public":
-            raise InvalidInput("Only public repositories can be read from this host.")
+        if body.access == "github_app":
+            raise InvalidInput("The GitHub App reads GitHub repositories only.")
         github = executor.client_for(provider, settings)
+    elif given is not None:
+        raise InvalidInput("Private GitHub repositories are read through the GitHub App.")
+    if given is not None:
+        vault.require_configured()
     installation_github_id: int | None = None
     async with database.sessionmaker() as db, db.begin():
         await set_tenant_context(db, user_id=user_id, org_id=org_id)
@@ -249,7 +258,7 @@ async def add_repository(
         if installation_github_id is not None:
             token = await github.installation_token(installation_github_id, name)
         else:
-            token = github.public_token()
+            token = given or github.public_token()
         info = await github.repository(owner, name, token)
     except GithubError as exc:
         if body.access == "public" and exc.category in ("not_found", "access_denied"):
@@ -270,6 +279,8 @@ async def add_repository(
                 store_query_text=body.store_query_text, created_by=user_id,
             ),
         )  # fmt: skip
+        if given is not None:
+            await tokens.store(db, vault, repo, given)
         await record(
             db, "repository.create", meta=meta, org_id=org_id, actor_user_id=user_id,
             resource_type="source_repository", resource_id=repo.id,
@@ -278,6 +289,44 @@ async def add_repository(
         )  # fmt: skip
         await db.refresh(repo)
         return service.repository_out(settings, repo)
+
+
+@router.put(REPO + "/token", status_code=204)
+async def replace_token(
+    project_id: uuid.UUID,
+    repository_id: uuid.UUID,
+    body: TokenIn,
+    ctx: ManageReposDetached,
+    database: DatabaseDep,
+    settings: SettingsDep,
+    vault: VaultDep,
+    meta: RequestMetaDep,
+) -> Response:
+    """Replace the access token of a repository that is read with one, after checking that the
+    new token can read it."""
+    org_id, user_id = ctx.organization.id, ctx.principal.user.id
+    async with database.sessionmaker() as db, db.begin():
+        await set_tenant_context(db, user_id=user_id, org_id=org_id)
+        repo = await service.get_repository(db, org_id, project_id, repository_id)
+        if repo.access != "token":
+            raise InvalidInput("This repository is not read with a token.")
+        full_name = repo.full_name
+    provider, owner, name = parse_repository(full_name)
+    given = body.token.get_secret_value()
+    try:
+        await executor.client_for(provider, settings).repository(owner, name, given)
+    except GithubError as exc:
+        raise _github_failure(exc) from exc
+    async with database.sessionmaker() as db, db.begin():
+        await set_tenant_context(db, user_id=user_id, org_id=org_id)
+        repo = await service.get_repository(db, org_id, project_id, repository_id)
+        await tokens.store(db, vault, repo, given)
+        await record(
+            db, "repository.token.replace", meta=meta, org_id=org_id, actor_user_id=user_id,
+            resource_type="source_repository", resource_id=repo.id,
+            details={"full_name": repo.full_name},
+        )  # fmt: skip
+    return Response(status_code=204)
 
 
 @router.get(REPO, response_model=RepositoryOut)

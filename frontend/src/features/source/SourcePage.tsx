@@ -234,7 +234,7 @@ function RepositoryCard({ orgId, projectId, repo }: { orgId: string; projectId: 
               {repo.full_name}
             </a>
             {repo.private ? <Badge tone="amber">private</Badge> : <Badge>public</Badge>}
-            <Badge tone="sky">{repo.access === "github_app" ? "GitHub App" : "anonymous"}</Badge>
+            <Badge tone="sky">{repo.access === "github_app" ? "GitHub App" : repo.access === "token" ? "access token" : "anonymous"}</Badge>
           </h2>
           <p className="text-xs text-slate-500">Default branch {repo.default_branch}</p>
         </div>
@@ -276,7 +276,8 @@ function AddRepositoryForm({ orgId, projectId }: { orgId: string; projectId: str
   const appReady = status.data?.app_configured ?? false;
   const installations = useInstallations(orgId, appReady);
   const [repository, setRepository] = useState("");
-  const [access, setAccess] = useState<"public" | "github_app">("public");
+  const [access, setAccess] = useState<"public" | "github_app" | "token">("public");
+  const [token, setToken] = useState("");
   const [installationId, setInstallationId] = useState("");
   const [storeText, setStoreText] = useState(false);
   const installs = installations.data ?? [];
@@ -292,9 +293,15 @@ function AddRepositoryForm({ orgId, projectId }: { orgId: string; projectId: str
               repository: repository.trim(),
               access,
               installation_id: access === "github_app" ? installationId || installs[0]?.id : null,
+              ...(access === "token" ? { token } : {}),
               store_query_text: storeText,
             },
-            { onSuccess: () => setRepository("") },
+            {
+              onSuccess: () => {
+                setRepository("");
+                setToken("");
+              },
+            },
           );
         }}
       >
@@ -314,14 +321,27 @@ function AddRepositoryForm({ orgId, projectId }: { orgId: string; projectId: str
               id="repo-access"
               className={`${selectClass} w-full py-2`}
               value={access}
-              onChange={(e) => setAccess(e.target.value as "public" | "github_app")}
+              onChange={(e) => setAccess(e.target.value as "public" | "github_app" | "token")}
             >
               <option value="public">Public (anonymous)</option>
               <option value="github_app" disabled={!appReady || installs.length === 0}>
                 GitHub App{appReady ? "" : " (not configured)"}
               </option>
+              <option value="token">Access token (GitLab, Bitbucket)</option>
             </select>
           </Field>
+          {access === "token" ? (
+            <Field label="Access token" htmlFor="repo-token" hint="Read access to this repository. Bitbucket: email:api_token. Stored encrypted.">
+              <Input
+                id="repo-token"
+                type="password"
+                autoComplete="off"
+                required
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+              />
+            </Field>
+          ) : null}
           {access === "github_app" ? (
             <Field label="Installation" htmlFor="repo-installation">
               <select

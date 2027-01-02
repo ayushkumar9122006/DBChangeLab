@@ -2,12 +2,14 @@
 
 A repository on GitHub is named ``owner/name``; one elsewhere carries its host,
 ``gitlab.com/group/project``. A GitHub owner cannot contain a dot, so a name always says where it
-belongs. GitLab.com and Bitbucket.org are read anonymously: public repositories only.
+belongs. GitLab.com and Bitbucket.org are read anonymously when public, or with the repository's
+own access token.
 """
 
 from __future__ import annotations
 
 import re
+from base64 import b64encode
 from collections.abc import Callable
 from urllib.parse import quote
 
@@ -35,7 +37,7 @@ class GitlabClient(GithubClient):
         return "/projects/" + quote(f"{owner}/{name}", safe="")
 
     async def repository(self, owner: str, name: str, token: str | None = None) -> RepoInfo:
-        async with self._client() as client:
+        async with self._client(token) as client:
             data = await self._get_json(
                 client, self._project(owner, name), f"Repository {owner}/{name}"
             )
@@ -61,12 +63,18 @@ class BitbucketClient(GithubClient):
         super().__init__(settings, transport)
         self.api = f"https://api.{BITBUCKET}/2.0"
 
+    def _authorization(self, token: str) -> str:
+        # "email:api_token" is Bitbucket's basic authentication; anything else is a bearer token.
+        if ":" in token:
+            return "Basic " + b64encode(token.encode()).decode()
+        return f"Bearer {token}"
+
     def public_token(self) -> str | None:
         return None
 
     async def repository(self, owner: str, name: str, token: str | None = None) -> RepoInfo:
         path = f"/repositories/{quote(owner)}/{quote(name)}"
-        async with self._client() as client:
+        async with self._client(token) as client:
             data = await self._get_json(client, path, f"Repository {owner}/{name}")
         return RepoInfo(
             full_name=f"{BITBUCKET}/{data['full_name']}",

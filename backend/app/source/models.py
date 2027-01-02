@@ -73,6 +73,9 @@ class SourceRepository(IdMixin, TimestampMixin, Base):
     webhook_key_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("org_data_keys.id"))
     webhook_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
     webhook_received_at: Mapped[datetime | None]
+    # access "token": a GitLab or Bitbucket access token, encrypted.
+    token_key_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("org_data_keys.id"))
+    token_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )

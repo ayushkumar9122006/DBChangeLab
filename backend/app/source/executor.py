@@ -33,11 +33,12 @@ from app.core.db import Database, set_tenant_context
 from app.jobs.models import FINAL_STATUSES, BackgroundJob, JobStatus
 from app.jobs.service import finish, utcnow
 from app.observability.logging import get_logger
-from app.source import service
+from app.source import service, tokens
 from app.source.archive import ArchiveError, extract
 from app.source.github import GithubClient, GithubError, validate_ref
 from app.source.models import GithubInstallation, SourceRepository
 from app.source.providers import CLIENTS, parse_repository
+from app.vault.service import Vault
 
 log = get_logger(__name__)
 
@@ -70,6 +71,7 @@ class _Claim:
     default_branch: str
     access: str
     installation: int | None
+    token: str | None = field(repr=False)
     ref: str | None
     created_by: uuid.UUID | None
     attempt: int
@@ -88,7 +90,7 @@ class _Fetched:
 
 
 async def _claim(
-    database: Database, settings: Settings, job_id: uuid.UUID, org_id: uuid.UUID
+    database: Database, settings: Settings, vault: Vault, job_id: uuid.UUID, org_id: uuid.UUID
 ) -> _Claim | None:
     async with database.sessionmaker() as db, db.begin():
         await set_tenant_context(db, org_id=org_id)
@@ -144,10 +146,19 @@ async def _claim(
                 })  # fmt: skip
                 return None
             installation = inst.installation_id
+        stored: str | None = None
+        if repo.access == "token":
+            stored = await tokens.read(db, vault, repo)
+            if stored is None:
+                finish(job, JobStatus.FAILED, error={
+                    "category": "configuration_error",
+                    "message": "The repository has no access token.",
+                })  # fmt: skip
+                return None
         return _Claim(
             repository_id=repo.id, project_id=repo.project_id, full_name=repo.full_name,
             provider=repo.provider,
-            default_branch=repo.default_branch, access=repo.access, installation=installation,
+            default_branch=repo.default_branch, access=repo.access, installation=installation, token=stored,
             ref=job.params.get("ref"), created_by=job.created_by, attempt=job.attempts,
             max_attempts=job.max_attempts,
         )  # fmt: skip
@@ -203,9 +214,9 @@ async def _fetch_and_scan(
             assert claim.installation is not None
             token = await client.installation_token(claim.installation, name)
         else:
-            token = client.public_token()
+            token = claim.token or client.public_token()
         # With the server's token, a repository made private since it was added is readable.
-        public_with_token = claim.access != "github_app" and token is not None
+        public_with_token = claim.access == "public" and token is not None
         if public_with_token and (await client.repository(owner, name, token)).private:
             raise GithubError("not_found", f"{claim.full_name} is not a public repository.")
         out.ref = validate_ref(claim.ref or claim.default_branch)
@@ -273,9 +284,9 @@ async def _fetch_and_scan(
 
 
 async def run_source_scan_job(
-    database: Database, settings: Settings, job_id: uuid.UUID, org_id: uuid.UUID
+    database: Database, settings: Settings, vault: Vault, job_id: uuid.UUID, org_id: uuid.UUID
 ) -> ScanOutcome:
-    claim = await _claim(database, settings, job_id, org_id)
+    claim = await _claim(database, settings, vault, job_id, org_id)
     if claim is None:
         return ScanOutcome()
     try:

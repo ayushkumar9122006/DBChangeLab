@@ -115,8 +115,8 @@ schema differs from the latest one. No alert is sent: look at the history or the
   schema diffs (also across environments of the same engine), scheduled drift checks with alerts
   by email or webhook, and a capability matrix showing
   on which engine versions each capability level was confirmed.
-- Static source analysis of public GitHub, GitLab and Bitbucket repositories (private ones through a
-  least-privilege GitHub App), by hand or on every push: which endpoints, background jobs, ORM models and migrations touch
+- Static source analysis of public GitHub, GitLab and Bitbucket repositories (private GitHub ones through a
+  least-privilege GitHub App, GitLab and Bitbucket ones with an access token), by hand or on every push: which endpoints, background jobs, ORM models and migrations touch
   which tables, collections and Redis key patterns. Each finding has a certainty
   (exact / inferred / uncertain) and links to the lines at the scanned commit. Code is not stored.
   Supported languages and libraries, and what is not covered, are listed in
