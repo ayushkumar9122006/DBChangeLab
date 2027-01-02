@@ -49,7 +49,7 @@ from app.projects.service import get_project
 router = APIRouter(tags=["experiments"])
 PROJECT = "/organizations/{org_id}/projects/{project_id}"
 ENVIRONMENTS = ("development", "test")
-DIALECTS = {"postgresql": "postgres", "sqlite": "sqlite"}
+DIALECTS = {"postgresql": "postgres", "mysql": "mysql", "sqlite": "sqlite"}
 
 Read = Annotated[OrgContext, Depends(require_permission(Permission.EXPERIMENT_READ))]
 Run = Annotated[OrgContext, Depends(require_permission_detached(Permission.EXPERIMENT_RUN))]

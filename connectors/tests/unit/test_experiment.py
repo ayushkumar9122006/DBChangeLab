@@ -5,12 +5,14 @@ from typing import Any
 
 import pytest
 
+from dbchangelab_connectors.relational.mysql_experiment import check_grants
 from dbchangelab_connectors.relational.sqlite import SQLiteAdapter
 from dbchangelab_connectors.sdk.experiment import (
     ExperimentCancelled,
     ExperimentRefused,
     ExperimentSpec,
     QueryMeasure,
+    check_statement,
     compare_query,
     overall,
     split_statements,
@@ -157,3 +159,50 @@ def test_drop_falls_back_when_force_is_refused() -> None:
         f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)',
         f'DROP DATABASE IF EXISTS "{name}"',
     ]
+
+
+MYSQL_ACCOUNT = [
+    "GRANT USAGE ON *.* TO `exp`@`%`",
+    "GRANT SELECT, SHOW VIEW ON `shop`.* TO `exp`@`%`",
+    "GRANT ALL PRIVILEGES ON `dbcl\\_exp\\_%`.* TO `exp`@`%`",
+]
+
+
+def test_mysql_account_that_can_only_change_copies() -> None:
+    check_grants(MYSQL_ACCOUNT)
+    check_grants([*MYSQL_ACCOUNT, "REVOKE SELECT ON `mysql`.* FROM `exp`@`%`"])
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "GRANT ALL PRIVILEGES ON *.* TO `exp`@`%`",
+        "GRANT INSERT (`a`), SELECT (`a`, `b`) ON `shop`.`t` TO `exp`@`%`",
+        "GRANT ALL PRIVILEGES ON `shop`.* TO `exp`@`%`",
+        "GRANT ALL PRIVILEGES ON `dbcl%`.* TO `exp`@`%`",
+        "GRANT SELECT ON `shop`.* TO `exp`@`%` WITH GRANT OPTION",
+        "GRANT FILE ON *.* TO `exp`@`%`",
+        "GRANT EXECUTE ON `shop`.* TO `exp`@`%`",
+        "GRANT SYSTEM_VARIABLES_ADMIN ON *.* TO `exp`@`%`",
+        "GRANT PROXY ON ``@`` TO `exp`@`%`",
+        "GRANT `writer`@`%` TO `exp`@`%`",
+    ],
+)
+def test_mysql_account_that_could_change_more_is_refused(line: str) -> None:
+    with pytest.raises(ExperimentRefused):
+        check_grants([*MYSQL_ACCOUNT, line])
+
+
+def test_mysql_account_without_rights_on_copies_is_refused() -> None:
+    with pytest.raises(ExperimentRefused, match="cannot create"):
+        check_grants(MYSQL_ACCOUNT[:2])
+
+
+@pytest.mark.parametrize(
+    "statement",
+    ["ALTER TABLE shop.orders ADD c INT", "DROP TABLE t /*! , u */", "CREATE DATABASE other",
+     "GRANT ALL ON *.* TO x", "SET GLOBAL read_only = 0", "UPDATE t SET a = LOAD_FILE('/x')"],
+)  # fmt: skip
+def test_mysql_statements_that_leave_the_copy_are_refused(statement: str) -> None:
+    with pytest.raises(ExperimentRefused):
+        check_statement(statement, "mysql")

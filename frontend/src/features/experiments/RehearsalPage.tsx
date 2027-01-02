@@ -43,7 +43,7 @@ function Rehearsals({ orgId, projectId, selected, onOpen }: ProjectViewProps) {
         <p className="text-sm text-slate-400">Your role can read rehearsals but not run them.</p>
       ) : usable.length === 0 ? (
         <p className="text-sm text-slate-400">
-          Rehearsals need a PostgreSQL or SQLite connection marked development or test.
+          Rehearsals need a PostgreSQL, MySQL or SQLite connection marked development or test.
         </p>
       ) : (
         <NewRehearsal orgId={orgId} projectId={projectId} connections={usable} />

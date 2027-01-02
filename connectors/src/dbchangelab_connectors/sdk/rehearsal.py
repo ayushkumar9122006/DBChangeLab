@@ -126,7 +126,7 @@ def validate(spec: RehearsalSpec, dialect: str) -> tuple[list[str], list[str]]:
         check_statement(statement, dialect)
     if spec.failure == "interruption" and spec.after_statement > len(statements):
         raise ExperimentRefused(f"the change has only {len(statements)} statements")
-    if spec.failure == "lock_timeout" and dialect == "postgres" and not spec.lock_table:
+    if spec.failure == "lock_timeout" and dialect != "sqlite" and not spec.lock_table:
         raise ExperimentRefused("name the table that another session locks")
     return statements, recovery
 

@@ -3,7 +3,7 @@
 A rehearsal answers: if this change is stopped part-way, what is left, and does the recovery
 work? It runs only on disposable copies, made as for
 [experiments](experiments.md#isolation-by-engine), with the same
-[setup and safety rules](experiments.md#safety-rules). PostgreSQL and SQLite only.
+[setup and safety rules](experiments.md#safety-rules). PostgreSQL, MySQL and SQLite only.
 
 ## What happens
 
@@ -16,14 +16,15 @@ work? It runs only on disposable copies, made as for
 
 ## Failures that can be injected
 
-| Failure | PostgreSQL | SQLite |
-|---|---|---|
-| Connection lost after statement *n* | the server terminates the session | the connection is closed without commit |
-| Another session holds a lock | `SHARE ROW EXCLUSIVE` on the table you name | a write lock on the whole database |
+| Failure | PostgreSQL | MySQL | SQLite |
+|---|---|---|---|
+| Connection lost after statement *n* | the server terminates the session | the server kills the session | the connection is closed without commit |
+| Another session holds a lock | `SHARE ROW EXCLUSIVE` on the table you name | `LOCK TABLES … READ` on the table you name | a write lock on the whole database |
 
 The connection is lost **between** statements, never in the middle of one. With "one
 transaction" on, losing it after the last statement happens before the commit. The lock timeout
-is 500 ms. Disk-full, memory, server crash and replication failures are **not** simulated.
+is 500 ms (1 s on MySQL, which counts in seconds). MySQL commits before and after every DDL
+statement, so "one transaction" does not undo those. Disk-full, memory, server crash and replication failures are **not** simulated.
 
 ## Outcomes
 

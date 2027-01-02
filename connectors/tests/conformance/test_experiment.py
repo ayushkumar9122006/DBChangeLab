@@ -1,4 +1,4 @@
-"""Experiments on a disposable clone of a real PostgreSQL database."""
+"""Experiments on a disposable clone of a real PostgreSQL or MySQL database."""
 
 from __future__ import annotations
 
@@ -15,6 +15,18 @@ from tests.conformance.targets import Target
 pytestmark = pytest.mark.conformance
 
 SOURCE = {"database": "experiments", "username": "dbcl_exp"}
+DROP = {
+    "postgresql": "DROP INDEX orders_customer",
+    "mysql": "ALTER TABLE orders DROP INDEX orders_customer",
+}
+# The source's index, and the copies that still exist.
+LEFT = {
+    "postgresql": "SELECT (SELECT count(*) FROM pg_indexes WHERE indexname = 'orders_customer'), "
+    "(SELECT count(*) FROM pg_database WHERE datname LIKE 'dbcl!_exp!_%' ESCAPE '!')",
+    "mysql": "SELECT (SELECT count(*) FROM information_schema.statistics WHERE "
+    "index_name = 'orders_customer' AND table_schema = 'experiments'), (SELECT count(*) "
+    "FROM information_schema.schemata WHERE schema_name LIKE 'dbcl!_exp!_%' ESCAPE '!')",
+}
 
 
 def _run(adapter: Adapter, config: Any, context: AdapterContext, change: str, query: str) -> Any:
@@ -29,30 +41,58 @@ def _run(adapter: Adapter, config: Any, context: AdapterContext, change: str, qu
 def test_clone_change_measure_and_drop(
     target: Target, adapter: Adapter, context: AdapterContext
 ) -> None:
-    if target.adapter_id != "postgresql":
-        pytest.skip("the clone method is PostgreSQL only")
+    if target.adapter_id not in LEFT:
+        pytest.skip("experiments copy PostgreSQL and MySQL databases only")
     public, _ = target.ro
     config = adapter.parse_config({**public, **SOURCE}, {"password": "exp-test-password"})
     query = "SELECT id FROM orders WHERE customer_id = 7"
-    result = _run(adapter, config, context, "DROP INDEX orders_customer", query)
+    result = _run(adapter, config, context, DROP[target.adapter_id], query)
     assert result.cleaned and result.outcome == "slower", result.model_dump()
     # The source keeps its index, and no clone is left behind.
     with adapter.open(config, context=context) as session:
-        left = session.query(  # type: ignore[attr-defined]
-            "SELECT (SELECT count(*) FROM pg_indexes WHERE indexname = 'orders_customer'), "
-            "(SELECT count(*) FROM pg_database WHERE datname LIKE 'dbcl!_exp!_%' ESCAPE '!')"
-        )
+        left = session.query(LEFT[target.adapter_id])  # type: ignore[attr-defined]
     assert left.rows == [[1, 0]]
-    failed = _run(adapter, config, context, "DROP INDEX missing_index", query)
+    failed = _run(
+        adapter, config, context, DROP[target.adapter_id].replace("orders_c", "no_c"), query
+    )
     assert failed.outcome == "change_failed" and failed.cleaned
 
 
 def test_powerful_or_unrelated_accounts_are_refused(
     target: Target, adapter: Adapter, context: AdapterContext
 ) -> None:
-    if target.adapter_id != "postgresql":
-        pytest.skip("the clone method is PostgreSQL only")
+    if target.adapter_id not in LEFT:
+        pytest.skip("experiments copy PostgreSQL and MySQL databases only")
     for public, secrets in (target.admin, target.ro):
         config = adapter.parse_config(public, secrets)
         with pytest.raises(ExperimentRefused):
             _run(adapter, config, context, "DROP TABLE t", "SELECT 1")
+
+
+def test_mysql_copy_is_complete_and_isolated(
+    target: Target, adapter: Adapter, context: AdapterContext
+) -> None:
+    if target.adapter_id != "mysql":
+        pytest.skip("MySQL only")
+    public, _ = target.ro
+    config = adapter.parse_config({**public, **SOURCE}, {"password": "exp-test-password"})
+    change = "DELETE FROM orders WHERE id > 10; DELETE FROM notes"
+    spec = ExperimentSpec(
+        change=change,
+        queries=["SELECT id, tax, extra FROM orders", "SELECT id FROM a_big LIMIT 5"],
+        iterations=5,
+    )
+    result, _ = adapter.run_experiment(
+        config, context, spec, lambda stage, fraction: None,
+        sandbox_name=f"dbcl_exp_{uuid.uuid4().hex}", leftovers=[], max_bytes=10**9,
+    )  # fmt: skip
+    assert [q.before.error for q in result.queries] == [None, None]
+    assert [(q.before.rows, q.after.rows if q.after else None) for q in result.queries] == [
+        (10000, 10), (5, 0),
+    ]  # fmt: skip
+    with adapter.open(config, context=context) as session:
+        count = session.query("SELECT count(*) FROM orders")  # type: ignore[attr-defined]
+    assert count.rows == [[60000]]
+    for bad in ("DELETE FROM experiments.orders", "DELETE FROM orders /*! WHERE 1 */"):
+        with pytest.raises(ExperimentRefused):
+            _run(adapter, config, context, bad, "SELECT 1")

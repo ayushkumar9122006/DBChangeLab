@@ -36,10 +36,11 @@ Last updated: after release 0.1.0 (2027-01-01). Only what is listed as **done** 
 | Path finder in the graph page | ✅ | ✅ | ✅ |
 | Passport signatures and PDF export | ✅ | ✅ | ✅ |
 | Push webhooks (GitHub, GitLab, Bitbucket) | ✅ | ✅ | ✅ signed requests made by the tests; not sent by a real host |
-| Public GitLab.com and Bitbucket Cloud repositories | ✅ | ✅ | ✅ Bitbucket live; GitLab see the report |
+| Public GitLab.com and Bitbucket Cloud repositories | ✅ | ✅ | ✅ live scans of both in CI |
 | SSH tunnels (PostgreSQL and MySQL families) | ✅ | ✅ | ✅ real OpenSSH server |
 | Client certificates (PostgreSQL, MySQL, MariaDB, MongoDB, Redis), MongoDB X.509 | ✅ | ✅ | ✅ real servers |
 | MongoDB SRV, Redis Sentinel | ✅ | ✅ | ✅ real servers; the DNS answer is a stand-in |
+| Experiments and failure rehearsals on MySQL | ✅ | ✅ | ✅ real MySQL 8.0 and 8.4 |
 | Single sign-on (OpenID Connect) | ✅ | ✅ | ✅ real Dex server |
 
 ## After release 0.1.0, ninth and final round
@@ -337,7 +338,7 @@ analysis, compatibility or experiments. SQL Server, Oracle, DynamoDB, Snowflake,
 
 Cloud IAM authentication and cloud KMS; Redis Cluster; private GitLab and Bitbucket repositories;
 cross-repository call resolution; analysis of MongoDB and Redis migrations; compatibility, data
-contracts and workload analysis for document and key-value databases; MySQL experiments; data and
+contracts and workload analysis for document and key-value databases; experiments on other engines; data and
 workload generation; disk and server failure injection; ML models beyond the duration ratio; SAML;
 object storage; Kubernetes/Helm manifests; high availability; point-in-time recovery; delivery of
 the operational (Prometheus) alerts; 14 of the 48 planned databases, several of which need a

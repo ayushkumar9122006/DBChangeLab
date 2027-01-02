@@ -31,7 +31,8 @@ FACTOR = 1.5
 MIN_DELTA_MS = 1.0
 SANDBOX_NAME = re.compile(r"^dbcl_exp_[a-f0-9]{32}$")
 _FORBIDDEN_FUNCTIONS = ("pg_", "dblink", "lo_", "set_config", "load_extension", "readfile",
-                        "writefile", "query_to_xml")  # fmt: skip
+                        "writefile", "query_to_xml", "load_file", "get_lock")  # fmt: skip
+
 _CREATE_KINDS = {"TABLE", "INDEX", "VIEW", "SEQUENCE"}
 
 
@@ -130,7 +131,7 @@ def split_statements(sql: str, dialect: str) -> list[str]:
     return [p.strip() for p in parts if sqlglot.tokenize(p, read=dialect)]
 
 
-def _forbidden(node: exp.Expr) -> str | None:
+def _forbidden(node: exp.Expr, dialect: str) -> str | None:
     if isinstance(node, exp.Command):
         return "it uses syntax that cannot be checked"
     if isinstance(node, exp.Func):
@@ -142,10 +143,19 @@ def _forbidden(node: exp.Expr) -> str | None:
             return "references to another database are not allowed"
         if node.db.lower() in ("pg_catalog", "information_schema"):
             return "system catalogs cannot be used"
+        if node.db and dialect == "mysql":
+            # It would name the real database instead of the copy.
+            return "table names must not include the database"
     return None
 
 
+def _check_comments(text: str, dialect: str) -> None:
+    if dialect == "mysql" and "/*!" in text:  # MySQL runs what is inside
+        raise ExperimentRefused("executable comments (/*! ... */) are not allowed")
+
+
 def check_statement(statement: str, dialect: str) -> None:
+    _check_comments(statement, dialect)
     try:
         parsed = [s for s in sqlglot.parse(statement, read=dialect) if s is not None]
     except (SqlglotError, RecursionError) as exc:
@@ -165,7 +175,7 @@ def check_statement(statement: str, dialect: str) -> None:
             f"{statement[:80]}"
         )
     for node in tree.walk():
-        problem = _forbidden(node)
+        problem = _forbidden(node, dialect)
         if problem:
             raise ExperimentRefused(f"statement refused, {problem}: {statement[:80]}")
 
@@ -179,12 +189,13 @@ def validate(spec: ExperimentSpec, dialect: str) -> tuple[list[str], list[str]]:
         check_statement(statement, dialect)
     queries = []
     for query in spec.queries:
+        _check_comments(query, dialect)
         try:
             text = check_explainable(query, dialect)
         except (AdapterError, SqlglotError) as exc:
             raise ExperimentRefused(f"workload queries must each be one SELECT: {exc}") from exc
         for node in sqlglot.parse_one(text, read=dialect).walk():
-            problem = _forbidden(node)
+            problem = _forbidden(node, dialect)
             if problem:
                 raise ExperimentRefused(f"query refused, {problem}: {query[:80]}")
         queries.append(text)

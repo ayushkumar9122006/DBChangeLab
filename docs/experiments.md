@@ -10,7 +10,8 @@ to the copy.
 |---|---|---|
 | PostgreSQL 13+ | `CREATE DATABASE dbcl_exp_… TEMPLATE <database>`, dropped afterwards | read only |
 | SQLite | the file copied to a temporary directory, removed afterwards | read only |
-| MySQL, MongoDB, Redis | none: the experiment is refused | — |
+| MySQL 8.0, 8.4 | a new database `dbcl_exp_…` with the same tables, rows and views, dropped afterwards | read only |
+| All others | none: the experiment is refused | — |
 
 ## Setting up PostgreSQL
 
@@ -30,6 +31,24 @@ has foreign servers or `dblink`/`postgres_fdw`; or when it is larger than the si
 PostgreSQL will not copy a database that other sessions are connected to; the experiment then
 fails and says so.
 
+## Setting up MySQL
+
+Use a test server, and an account that can read the database to copy and change only the copies:
+
+```sql
+CREATE USER 'experimenter'@'%' IDENTIFIED BY '...';
+GRANT SELECT, SHOW VIEW ON `shop_test`.* TO 'experimenter'@'%';
+GRANT ALL PRIVILEGES ON `dbcl\_exp\_%`.* TO 'experimenter'@'%';
+```
+
+Name the database in the connection. An account with any other right to change something, or with
+roles, is **refused**: the server itself then keeps every statement inside the copy. Statements
+and queries must name tables without their database, and `/*! ... */` comments are refused.
+
+Triggers, routines and events are not copied, so their effect is not seen. Tables are copied one
+after the other, without locks: writes to the source meanwhile can leave them out of step.
+Federated and merge tables, and views that read another database, are refused.
+
 ## Safety rules
 
 - Development and test connections only; never staging or production.
@@ -40,7 +59,7 @@ fails and says so.
 - Workload queries are single `SELECT`s and run in read-only transactions.
 - Time limits per statement and per experiment; limits on size, concurrency and rate.
 - The copy is deleted on success, failure and cancellation. If a worker dies, the list shows
-  that a copy may remain, and the next experiment on that connection drops it (PostgreSQL).
+  that a copy may remain, and the next experiment on that connection drops it (PostgreSQL and MySQL).
 
 ## What is measured
 
@@ -69,4 +88,4 @@ CPU, memory and I/O are not measured.
 - No synthetic data or workload generator: you provide the data and the queries.
 - Writes are not benchmarked.
 - A migration is run statement by statement, not through its migration tool.
-- PostgreSQL copies are made on the same server, so they compete with its other databases.
+- PostgreSQL and MySQL copies are made on the same server, so they compete with its other databases.

@@ -6,6 +6,7 @@ import os
 import sqlite3
 from typing import Any
 
+import pymysql
 import pytest
 from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -165,3 +166,59 @@ async def test_experiment_on_disposable_copies(
     async with owner_engine.connect() as conn:
         await conn.execute(text("SET ROLE dbchangelab_app"))
         assert (await conn.execute(text("SELECT count(*) FROM experiments"))).scalar() == 0
+
+
+MYSQL = os.environ.get("DBCL_TEST_MYSQL_URL")
+
+
+@pytest.mark.skipif(MYSQL is None, reason="needs DBCL_TEST_MYSQL_URL")
+async def test_experiment_on_a_mysql_copy(demo: dict[str, Any]) -> None:  # noqa: F811
+    server = make_url(MYSQL or "")
+    root = pymysql.connect(
+        host=server.host or "", port=server.port or 3306, user=server.username,
+        password=server.password or "", autocommit=True,
+    )  # fmt: skip
+    account = {"username": "dbcl_experimenter", "database": "dbcl_source"}
+    setup = [
+        "DROP DATABASE IF EXISTS dbcl_source", "DROP USER IF EXISTS dbcl_experimenter",
+        "CREATE DATABASE dbcl_source",
+        "CREATE TABLE dbcl_source.orders (id INT PRIMARY KEY, status VARCHAR(10))",
+        "INSERT INTO dbcl_source.orders VALUES (1, 'new'), (2, 'paid')",
+        f"CREATE USER dbcl_experimenter IDENTIFIED BY '{PASSWORD}'",
+        "GRANT SELECT, SHOW VIEW ON dbcl_source.* TO dbcl_experimenter",
+        r"GRANT ALL PRIVILEGES ON `dbcl\_exp\_%`.* TO dbcl_experimenter",
+    ]  # fmt: skip
+    with root, root.cursor() as cur:
+        for statement in setup:
+            cur.execute(statement)
+        config = {"host": server.host, "port": server.port or 3306, "ssl_mode": "preferred"}
+        made = [
+            await _connection(demo, name, adapter_id="mysql", config={**config, **who},
+                              secrets={"password": secret})
+            for name, who, secret in (
+                ("exp-mysql", account, PASSWORD),
+                ("exp-root", {**account, "username": server.username}, server.password),
+            )
+        ]  # fmt: skip
+        results = []
+        for connection in made:
+            resp = await demo["owner"].post(f"{demo['project_url']}/experiments", json={
+                "connection_id": connection, "change": "ALTER TABLE orders DROP COLUMN status",
+                "queries": ["SELECT status FROM orders"], "iterations": 5, "authorized": True,
+            })  # fmt: skip
+            assert resp.status_code == 202, resp.text
+            await _run_all(demo["app"], resp.json())
+            listed = await demo["owner"].get(f"{demo['project_url']}/experiments")
+            latest = listed.json()["items"][0]["id"]
+            full = await demo["owner"].get(f"{demo['project_url']}/experiments/{latest}")
+            results.append(full.json())
+        cur.execute("SHOW COLUMNS FROM dbcl_source.orders")
+        assert len(cur.fetchall()) == 2  # the source keeps its column
+        cur.execute("SHOW DATABASES LIKE 'dbcl\\_exp\\_%'")
+        assert not cur.fetchall()
+        for statement in setup[:2]:
+            cur.execute(statement)
+    done, refused = results
+    assert done["status"] == "completed" and done["cleaned"], done
+    assert done["result"]["outcome"] == "queries_broke", done
+    assert refused["status"] == "refused" and "could change more" in refused["error"], refused
