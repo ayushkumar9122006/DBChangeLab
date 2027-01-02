@@ -1,8 +1,8 @@
 # Data contracts
 
 A data contract is a rule the data must satisfy beyond what the schema enforces. Contracts are
-defined per project, versioned, and run read-only against a PostgreSQL, MySQL or SQLite
-connection. MongoDB and Redis are not supported.
+defined per project, versioned, and run read-only against an SQL or MongoDB connection (see the
+[support matrix](database-support-matrix.md)). Redis is not supported.
 
 ## Rule types
 
@@ -22,6 +22,18 @@ no free-form SQL: statements are generated from the rule, names are quoted and v
 escaped literals. Each contract has a severity: critical, high, medium or low.
 
 Time bounds are fixed values; "not older than 30 days" relative to now cannot be expressed.
+
+## MongoDB
+
+The table is a collection of the connection's database and a column is a field (`note.by` reaches
+into a sub-document). The rules run as read-only aggregations.
+
+- A missing field counts as null.
+- Values are compared within one BSON type: a string is outside a number range.
+- A field that no document has is an error, so a mistyped name cannot pass.
+- `compare` between values of different types follows BSON's type order.
+- Bounds are numbers or strings; date fields cannot be given a range yet.
+- Rows are identified by `_id`.
 
 ## Versions and history
 

@@ -1,8 +1,9 @@
-"""Data contracts against every real SQL target: the compiled statements must run on the
+"""Data contracts against every real target that runs them: the statements must run on the
 engine, read-only, as the least-privileged account."""
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -43,7 +44,10 @@ def test_every_rule_type_runs(target: Target, ro_session: Session) -> None:
     table = customers_table(target)
     results = {}
     for spec in RULES:
-        rule = RULE.validate_python({k: table if v == "{table}" else v for k, v in spec.items()})
+        named = {k: table if v == "{table}" else v for k, v in spec.items()}
+        if target.adapter_id == "mongodb":  # its documents are identified by _id
+            named = json.loads(json.dumps(named).replace('"id"', '"_id"'))
+        rule = RULE.validate_python(named)
         results[rule.type] = check(table, rule, identify=["id"])
     errors = {k: r.error for k, r in results.items() if r.outcome == "error"}
     assert not errors, errors

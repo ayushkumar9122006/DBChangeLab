@@ -99,7 +99,7 @@ Nothing here is built yet. Open an issue before a large one.
 - SSH tunnels for more engines, and cloud IAM for database connections.
 - Experiments on more engines.
 - Kubernetes manifests.
-- Data contracts and workload analysis for document and key-value databases.
+- Data contracts for key-value databases, and workload analysis for document and key-value ones.
 
 The full list is in [docs/status.md](docs/status.md).
 

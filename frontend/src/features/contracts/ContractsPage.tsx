@@ -32,6 +32,7 @@ const ENGINES = [
   "tidb",
   "trino",
   "sqlite",
+  "mongodb",
   "duckdb",
   "clickhouse",
 ];

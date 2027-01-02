@@ -9,11 +9,13 @@ MongoDB has no server-enforced read-only session. Read-only operation relies on:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any
 
 from pydantic import Field
 
+from dbchangelab_connectors.document import mongodb_contracts
 from dbchangelab_connectors.document.mongodb_discovery import CANONICALIZATION, discover_mongodb
 from dbchangelab_connectors.sdk.adapter import Adapter, QueryResult, Session
 from dbchangelab_connectors.sdk.capabilities import (
@@ -32,6 +34,7 @@ from dbchangelab_connectors.sdk.common import (
     port_field,
 )
 from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField, ui
+from dbchangelab_connectors.sdk.contracts import CheckResult
 from dbchangelab_connectors.sdk.errors import (
     AdapterError,
     AuthenticationFailed,
@@ -120,6 +123,12 @@ class MongoConfig(ClientCertificateFields):
 
 
 _CAPS = CapabilityProfile.build(
+    cap(
+        "contracts.execute",
+        P,
+        "The rules run as aggregations on one collection. A missing field counts as null, and a "
+        "field no document has is an error.",
+    ),
     cap("connection.basic", S, "A server, a replica set, or a cluster found by DNS (mongodb+srv)."),
     cap("connection.tls", S, "Client certificates, also as the login (mechanism MONGODB-X509)."),
     cap("connection.timeouts", S),
@@ -423,6 +432,13 @@ class MongoSession(Session):
             return dict(target.command(name, value, **kwargs))
         except e.PyMongoError as exc:
             raise _map_error(exc) from None
+
+    def check_contract(
+        self, table: str, rule: Any, *, sample_limit: int = 5, identify: Sequence[str] = ()
+    ) -> CheckResult:
+        return mongodb_contracts.evaluate_rule(
+            self, table, rule, sample_limit=sample_limit, identify=identify
+        )
 
     # ----- contract -----
     def server_info(self) -> ServerInfo:

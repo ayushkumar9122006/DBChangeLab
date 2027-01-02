@@ -32,6 +32,7 @@ Waiting for approval.
 |---|---|---|---|
 | Experiments and failure rehearsals on MariaDB | ✅ | ✅ | ✅ real MariaDB 10.11 and 11.4 |
 | Redis Cluster | ✅ | ✅ | ✅ real three-node cluster (Redis 7.4) |
+| Data contracts on MongoDB | ✅ | ✅ | ✅ real MongoDB 6.0, 7.0, 8.0 |
 
 ## After release 0.1.0, tenth round
 
@@ -346,8 +347,8 @@ analysis, compatibility or experiments. SQL Server, Oracle, DynamoDB, Snowflake,
 ## Not implemented
 
 Cloud IAM authentication and cloud KMS; private GitLab and Bitbucket repositories;
-cross-repository call resolution; analysis of MongoDB and Redis migrations; compatibility, data
-contracts and workload analysis for document and key-value databases; experiments on other engines; data and
+cross-repository call resolution; analysis of MongoDB and Redis migrations; compatibility and
+workload analysis for document and key-value databases; data contracts on Redis; experiments on other engines; data and
 workload generation; disk and server failure injection; ML models beyond the duration ratio; SAML;
 object storage; Kubernetes/Helm manifests; high availability; point-in-time recovery; delivery of
 the operational (Prometheus) alerts; 14 of the 48 planned databases, several of which need a

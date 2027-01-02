@@ -17,7 +17,7 @@ analytical, graph and time-series), without forcing them into a single relationa
 > JavaScript, TypeScript, Java, Kotlin, Go, C#, Ruby and PHP code from GitHub, GitLab and Bitbucket can be analysed for database usage, and the
 > results are joined with schema snapshots into a dependency graph with blast-radius analysis.
 > Migrations can be analysed statically for their impact and for compatibility across
-> application versions, data contracts can be run against the SQL engines, and workload statistics, plans and
+> application versions, data contracts can be run against SQL engines and MongoDB, and workload statistics, plans and
 > index advice are available for PostgreSQL, MySQL and SQLite.
 > Changes can be tried on disposable copies of PostgreSQL, MySQL, MariaDB and SQLite test databases. Lost connections and lock
 > timeouts can be rehearsed there too. An analysed change gets a
