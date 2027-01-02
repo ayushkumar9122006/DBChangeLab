@@ -96,7 +96,7 @@ flowchart LR
 Nothing here is built yet. Open an issue before a large one.
 
 - Private repositories on GitLab and Bitbucket.
-- SSH tunnels for more engines, Redis Cluster, and cloud IAM for database connections.
+- SSH tunnels for more engines, and cloud IAM for database connections.
 - Experiments on more engines.
 - Kubernetes manifests.
 - Data contracts and workload analysis for document and key-value databases.

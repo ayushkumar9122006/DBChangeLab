@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 from dbchangelab_connectors.sdk.errors import PermissionDenied, QueryError
@@ -90,16 +91,23 @@ def discover_redis(
     ):
         builder.add("module", [str(value["name"])], definition={"version": value.get("ver")})
 
-    keyspace = _info(raw, "keyspace").get(f"db{db}", {})
+    nodes = session.nodes()
+    found = [_info(partial(raw, node=n), "keyspace").get(f"db{db}", {}) for n in nodes]
+    spaces = [k for k in found if isinstance(k, dict)]
     db_obj = builder.add(
         "keyspace",
         [f"db{db}"],
         statistics={
-            "keys": keyspace.get("keys", 0) if isinstance(keyspace, dict) else None,
-            "keys_with_expiry": keyspace.get("expires", 0) if isinstance(keyspace, dict) else None,
-            "average_ttl_ms": keyspace.get("avg_ttl") if isinstance(keyspace, dict) else None,
+            "keys": sum(k.get("keys", 0) for k in spaces),
+            "keys_with_expiry": sum(k.get("expires", 0) for k in spaces),
+            "average_ttl_ms": spaces[0].get("avg_ttl") if len(nodes) == 1 and spaces else None,
         },
     )
+    if session.config.cluster:
+        builder.limitation(
+            f"Redis Cluster with {len(nodes)} masters: keys are counted and sampled on all of "
+            "them; settings, modules and function libraries are read from one node."
+        )
 
     monitor.step(0.15, "Reading function libraries")
     version = tuple(int(p) for p in str(server.get("redis_version", "0")).split(".")[:2])
@@ -175,25 +183,30 @@ def _patterns(
 ) -> None:
     from redis import exceptions as e
 
-    keys: list[str] = []
-    cursor = 0
-    try:
-        while True:
-            cursor, batch = session.command("SCAN", cursor, "COUNT", SCAN_COUNT)
-            keys.extend(batch)
-            cursor = int(cursor)
-            if cursor == 0 or len(keys) >= limit:
-                break
-            monitor.step(0.25 + 0.4 * min(1.0, len(keys) / limit), "Sampling key patterns")
-    except UnicodeDecodeError:
-        builder.warn("Some key names are not valid UTF-8; key sampling stopped early.")
-    keys = keys[:limit]
-    exhaustive = cursor == 0 and len(keys) < limit
+    nodes = session.nodes()
+    share = -(-limit // len(nodes))  # each master gets its part of the sample
+    sampled: list[tuple[Any, list[str]]] = []
+    exhaustive = True
+    for node in nodes:
+        keys: list[str] = []
+        cursor = 0
+        try:
+            while True:
+                cursor, batch = session._raw("SCAN", cursor, "COUNT", SCAN_COUNT, node=node)
+                keys.extend(batch)
+                cursor = int(cursor)
+                if cursor == 0 or len(keys) >= share:
+                    break
+                monitor.step(0.25 + 0.4 * min(1.0, len(keys) / share), "Sampling key patterns")
+        except UnicodeDecodeError:
+            builder.warn("Some key names are not valid UTF-8; key sampling stopped early.")
+        exhaustive = exhaustive and cursor == 0 and len(keys) < share
+        keys = keys[:share]
+        sampled += [(node, keys[i : i + BATCH]) for i in range(0, len(keys), BATCH)]
     stats: dict[str, dict[str, Any]] = {}
     memory_denied = False
-    for start in range(0, len(keys), BATCH):
-        chunk = keys[start : start + BATCH]
-        pipe = session._client.pipeline(transaction=False)
+    for number, (node, chunk) in enumerate(sampled, 1):
+        pipe = node.pipeline(transaction=False)
         for k in chunk:
             pipe.type(k)
             pipe.pttl(k)
@@ -226,7 +239,7 @@ def _patterns(
                 s["with_ttl"] += 1
             if isinstance(mem, int):
                 s["memory"].append(mem)
-        monitor.step(0.65 + 0.3 * min(1.0, (start + BATCH) / max(1, len(keys))), "Typing keys")
+        monitor.step(0.65 + 0.3 * number / len(sampled), "Typing keys")
     if memory_denied:
         builder.limitation("MEMORY USAGE is not permitted; per-pattern memory is missing.")
     for pattern, s in sorted(stats.items()):

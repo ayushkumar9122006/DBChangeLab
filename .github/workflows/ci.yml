@@ -180,7 +180,7 @@ jobs:
         include:
           - group: operational
             targets: postgresql,mysql,mariadb,cockroachdb,mongodb,redis,sqlite,duckdb
-            services: postgres13 postgres14 postgres15 postgres16 postgres17 mysql80 mysql84 mariadb1011 mariadb114 cockroach243 cockroach252 mongo6 mongo7 mongo8 redis62 redis72 redis74 postgresmtls redismtls sentinel
+            services: postgres13 postgres14 postgres15 postgres16 postgres17 mysql80 mysql84 mariadb1011 mariadb114 cockroach243 cockroach252 mongo6 mongo7 mongo8 redis62 redis72 redis74 postgresmtls redismtls sentinel rediscluster
           - group: distributed, time-series and key-value
             targets: valkey,couchdb,tidb,yugabytedb,timescaledb
             services: valkey81 couchdb34 tidb85 yugabyte2024 yugabyte2025 timescale217

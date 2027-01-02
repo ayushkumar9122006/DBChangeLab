@@ -31,6 +31,7 @@ Waiting for approval.
 | Capability | Backend | Frontend | Tests |
 |---|---|---|---|
 | Experiments and failure rehearsals on MariaDB | ✅ | ✅ | ✅ real MariaDB 10.11 and 11.4 |
+| Redis Cluster | ✅ | ✅ | ✅ real three-node cluster (Redis 7.4) |
 
 ## After release 0.1.0, tenth round
 
@@ -344,7 +345,7 @@ analysis, compatibility or experiments. SQL Server, Oracle, DynamoDB, Snowflake,
 
 ## Not implemented
 
-Cloud IAM authentication and cloud KMS; Redis Cluster; private GitLab and Bitbucket repositories;
+Cloud IAM authentication and cloud KMS; private GitLab and Bitbucket repositories;
 cross-repository call resolution; analysis of MongoDB and Redis migrations; compatibility, data
 contracts and workload analysis for document and key-value databases; experiments on other engines; data and
 workload generation; disk and server failure injection; ML models beyond the duration ratio; SAML;

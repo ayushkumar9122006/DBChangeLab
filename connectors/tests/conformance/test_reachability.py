@@ -20,6 +20,7 @@ import dns.message
 import dns.resolver
 import dns.rrset
 import pytest
+import redis
 
 from dbchangelab_connectors.sdk.adapter import Adapter
 from dbchangelab_connectors.sdk.errors import (
@@ -213,6 +214,34 @@ def test_redis_sentinel_names_the_master(
         adapter.open(
             adapter.parse_config(public | {"sentinel_master": "other"}, {}), context=context
         )
+
+
+def test_redis_cluster_is_read_whole(registry: AdapterRegistry, context: AdapterContext) -> None:
+    _port(53101)
+    adapter = _adapter(registry, "redis")
+    public = {"host": "127.0.0.1", "port": 53101, "tls": False, "cluster": True}
+    # Keys that hash to every one of the three masters.
+    writers = [redis.Redis(HOST, port) for port in (53101, 53102, 53103)]
+    for n in range(300):
+        for writer in writers:
+            try:
+                writer.set(f"shop:order:{n}", "x")
+                break
+            except redis.exceptions.MovedError:
+                continue
+    assert all(writer.dbsize() for writer in writers)
+    with adapter.open(adapter.parse_config(public, {}), context=context) as session:
+        # A key on another master is followed there.
+        assert {session.command("GET", f"shop:order:{n}") for n in range(20)} == {"x"}  # type: ignore[attr-defined]
+        found = session.discover()
+        pattern = next(o for o in found.objects if o.kind == "key_pattern")
+        assert pattern.statistics["sampled_keys"] == 300
+        assert next(o for o in found.objects if o.kind == "keyspace").statistics["keys"] == 300
+    with pytest.raises(ConfigurationError, match="database 0"):
+        adapter.open(adapter.parse_config(public | {"db": 1}, {}), context=context)
+    for writer in writers:
+        writer.flushdb()
+        writer.close()
 
 
 # --- SSH tunnels ---------------------------------------------------------------------------

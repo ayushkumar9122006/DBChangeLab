@@ -268,6 +268,15 @@ services:
     # A master on 63091, its replica on 63092 and a Sentinel on 63093, as seen from the host.
     network_mode: host
     command: ["sh", "-c", "redis-server --bind 127.0.0.1 --port 63091 --save '' --daemonize yes && redis-server --bind 127.0.0.1 --port 63092 --save '' --replicaof 127.0.0.1 63091 --daemonize yes && printf 'bind 127.0.0.1\nport 63093\nsentinel monitor shop 127.0.0.1 63091 1\n' > /tmp/sentinel.conf && exec redis-sentinel /tmp/sentinel.conf"]
+  rediscluster:
+    image: redis:7.4-alpine
+    # Three masters on 53101-53103, as seen from the host.
+    network_mode: host
+    command: ["sh", "-c", "for p in 53101 53102 53103; do mkdir -p /tmp/$$p && redis-server --bind 127.0.0.1 --port $$p --dir /tmp/$$p --save '' --cluster-enabled yes --cluster-config-file nodes.conf --daemonize yes; done; sleep 1; redis-cli --cluster create 127.0.0.1:53101 127.0.0.1:53102 127.0.0.1:53103 --cluster-yes && exec tail -f /dev/null"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -p 53101 cluster info | grep -q cluster_state:ok"]
+      interval: 2s
+      retries: 30
   postgres13:
     image: postgres:13-alpine
     <<: *pg

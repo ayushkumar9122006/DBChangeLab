@@ -32,6 +32,7 @@ from dbchangelab_connectors.sdk.config import ConnectionConfig, SecretField, ui
 from dbchangelab_connectors.sdk.errors import (
     AdapterError,
     AuthenticationFailed,
+    ConfigurationError,
     ConnectionFailed,
     PermissionDenied,
     QueryError,
@@ -53,6 +54,8 @@ from dbchangelab_connectors.sdk.types import (
     parse_version,
 )
 
+MAX_MASTERS = 100
+
 
 class RedisConfig(ClientCertificateFields):
     host: Host
@@ -71,6 +74,13 @@ class RedisConfig(ClientCertificateFields):
         title="Sentinel password",
         description="Only if Sentinel itself asks for one.",
         json_schema_extra=ui("Authentication", 30),
+    )
+    cluster: bool = Field(
+        False,
+        title="Redis Cluster",
+        description="The host above is one node of a cluster: all its masters are read. Use "
+        "database 0.",
+        json_schema_extra=ui("Connection", 50),
     )
     username: str | None = Field(
         None,
@@ -96,7 +106,7 @@ _CAPS = CapabilityProfile.build(
     cap(
         "connection.basic",
         S,
-        "A single server, or the master named by a Sentinel. Redis Cluster is not supported yet.",
+        "A single server, the master named by a Sentinel, or the masters of a Redis Cluster.",
     ),
     cap("connection.tls", S, "Client certificates are supported."),
     cap(
@@ -365,14 +375,19 @@ class RedisSession(Session):
             if pem := config.client_pem():
                 kwargs["ssl_certfile"] = self._files.write("client.pem", pem[0])
                 kwargs["ssl_keyfile"] = self._files.write("client.key", pem[1])
+        self._masters: dict[tuple[str, int], Any] = {}
         try:
             context.host_policy.check(config.host, config.port)
+            if config.cluster and (config.db or config.sentinel_master):
+                raise ConfigurationError("A Redis Cluster has only database 0 and no Sentinel.")
             if config.sentinel_master:
                 host, port = self._ask_sentinel(kwargs)
                 context.host_policy.check(host, port)
                 kwargs |= {"host": host, "port": port}
             self._client: Any = redis.Redis(**kwargs)
             self._client.ping()
+            if config.cluster:
+                self._open_masters(kwargs, context)
         except AdapterError:
             self.close()
             raise
@@ -393,15 +408,44 @@ class RedisSession(Session):
             raise ConnectionFailed(f"Sentinel knows no master '{self.config.sentinel_master}'")
         return str(found[0]), int(found[1])
 
+    def _open_masters(self, kwargs: dict[str, Any], context: AdapterContext) -> None:
+        """A client for each master the cluster names, each address checked like the first."""
+        import redis
+
+        if self._client.info("server").get("redis_mode") != "cluster":
+            raise ConfigurationError("This server is not part of a Redis Cluster.")
+        for _, _, master, *_ in self._client.execute_command("CLUSTER SLOTS"):
+            # An empty host means the address the question was sent to.
+            address = (str(master[0] or kwargs["host"]), int(master[1]))
+            if address not in self._masters:
+                if len(self._masters) >= MAX_MASTERS:
+                    raise ConfigurationError(f"More than {MAX_MASTERS} masters are not supported.")
+                context.host_policy.check(*address)
+                node = redis.Redis(**(kwargs | {"host": address[0], "port": address[1]}))
+                self._masters[address] = node
+                node.ping()
+        if not self._masters:
+            raise ConnectionFailed("The cluster serves no hash slots yet.")
+
+    def nodes(self) -> list[Any]:
+        """The clients that hold data."""
+        return list(self._masters.values()) or [self._client]
+
     def command(self, *args: Any) -> Any:
         assert_read_only_command(args)
         return self._raw(*args)
 
-    def _raw(self, *args: Any) -> Any:
+    def _raw(self, *args: Any, node: Any = None) -> Any:
         from redis import exceptions as e
 
         try:
-            return self._client.execute_command(*args)
+            try:
+                return (node or self._client).execute_command(*args)
+            except e.MovedError as moved:  # another master holds the key
+                other = self._masters.get((moved.host, moved.port))
+                if other is None:
+                    raise
+                return other.execute_command(*args)
         except e.RedisError as exc:
             raise _map_error(exc) from None
 
@@ -494,12 +538,13 @@ class RedisSession(Session):
             profile = profile.with_override(
                 cap("connection.tls", P, "This connection is not encrypted.")
             )
-        if self.server_info().details.get("mode") != "standalone":
+        if not self.config.cluster and self.server_info().details.get("mode") != "standalone":
             profile = profile.with_override(
                 cap(
                     "connection.basic",
                     P,
-                    "This server is part of a Redis Cluster: only its own keys are seen.",
+                    "This server is part of a Redis Cluster: only its own keys are seen. "
+                    "Turn on the Redis Cluster setting to read every master.",
                 )
             )
         return profile
@@ -510,6 +555,8 @@ class RedisSession(Session):
         return discover_redis(self, builder, monitor, db=self.config.db)
 
     def _close(self) -> None:
+        for node in getattr(self, "_masters", {}).values():
+            node.close()
         client = getattr(self, "_client", None)
         if client is not None:
             client.close()
@@ -524,7 +571,7 @@ class RedisAdapter(Adapter):
         engine="redis",
         driver=DriverInfo(package="redis", license="MIT"),
         query_languages=["redis-commands"],
-        description="Redis 6.2-7.4 (standalone) via redis-py.",
+        description="Redis 6.2-7.4 (single server, Sentinel or Cluster) via redis-py.",
         documentation_url="https://redis.io/docs/latest/",
     )
     config_model = RedisConfig

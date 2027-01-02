@@ -68,7 +68,8 @@ release.
 - SSH tunnels work for the PostgreSQL and MySQL families only, client certificates for those,
   MongoDB and Redis. They were tested with PostgreSQL, MySQL, MariaDB, MongoDB and Redis, not with
   the compatible engines (CockroachDB, YugabyteDB, TimescaleDB, TiDB, Valkey).
-- No cloud IAM sign-in and no Redis Cluster. MongoDB SRV was tested with a local stand-in for the
+- Redis Cluster was tested with three masters and no replicas, on Redis 7.4 only; settings and
+  functions are read from one node. No cloud IAM sign-in. MongoDB SRV was tested with a local stand-in for the
   DNS answer.
 
 ## Source code
